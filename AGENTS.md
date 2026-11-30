@@ -21,7 +21,9 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `vorlagen/<shop>/*.yml` – Textvorlagen. `standard` ist zeitlos (Galerie + Reel), Saisonvorlagen nur für Reels
 - `stil/<shop>/stil.yml` – Farben, Schrift, Domain, Formate; `logo.png` daneben
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
+- `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
 - `tests/` – `python3 -m unittest discover -s tests`
+- `.agents/skills/` – maßgebliche Skills (`produktvideo`: Regeln für Bewegung, Schnitt, Text, SEO). `.claude/skills/` ist eine Kopie; nur in `.agents/skills/` bearbeiten und danach kopieren
 
 ## Regeln für Vorlagen
 - Kein Preis im Video (Angebote wechseln wöchentlich, Währungsumschaltung).

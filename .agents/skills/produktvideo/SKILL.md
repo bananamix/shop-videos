@@ -1,0 +1,65 @@
+---
+name: produktvideo
+description: Regeln für professionelle, SEO-optimierte Produktvideos (15 s, Galerie 1:1 und Reels 9:16) aus Produktbildern – Kamerabewegung, Schnitt, Übergänge, Text, Abschluss, Dateinamen, Metadaten und Prüfung. Anwenden, wenn Videos gerendert, Vorlagen geändert oder der Renderer angepasst wird.
+---
+# Produktvideos erstellen
+
+Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ein Video, das in den ersten Sekunden das Produkt zeigt, ruhig, aber nie stehend wirkt, in 15 s die wichtigsten Fakten nennt und für Suchmaschinen sauber beschrieben ist.
+
+## 1. Dramaturgie (15 s)
+| Abschnitt | Dauer | Inhalt |
+|---|---|---|
+| Hook | 0–2,5 s | **Hauptbild sofort**, kein Schwarzbild, kein Logo zuerst. Bewegung *heraus* (Zoom out), damit das ganze Motiv sichtbar wird. Name als Text ab 0,3 s |
+| Details | 2,5–11,5 s | 3–4 Einstellungen à 2–2,5 s, Detailfotos (Stiche, Struktur). Je Einstellung **eine** Textzeile |
+| Abschluss | 11,5–15 s | Logo, Call to Action („Download now“), Domain. Hintergrund bewegt sich weiter |
+
+- Schnittlänge 1,8–3 s. Unter 1,5 s wirkt hektisch, über 3,5 s langweilig.
+- Wenige Bilder: dasselbe Bild mit **anderem Ausschnitt und anderer Bewegung** wiederverwenden, nie zweimal gleich.
+
+## 2. Kamerabewegung (Ken Burns)
+- **Jede Einstellung bewegt sich.** Kein Standbild, auch nicht im Abschluss.
+- Bewegungen abwechseln, **nie zweimal dieselbe hintereinander**: Zoom in, Zoom out, Schwenk links/rechts, Schwenk hoch/runter, Diagonale, Zoom auf einen Bildbereich (Detail).
+- Stärke: Zoom 1,0 → 1,15–1,3; Schwenk über 15–30 % der Bildbreite. Mehr wirkt unruhig, weniger fällt nicht auf.
+- Weich beschleunigen und abbremsen (Easing), nie ruckartig.
+- Auswahl ist zufällig, aber **reproduzierbar** (Startwert = Produkt-ID + Format), damit dasselbe Produkt beim erneuten Rendern dasselbe Video ergibt.
+
+## 3. Übergänge
+- 0,4–0,6 s, mit Easing.
+- Zur Auswahl: Blende, Schieben (links/rechts/hoch), Wischen mit weicher Kante, Kreisöffnung, Zoom-Blende.
+- **Abwechseln**, nie zweimal derselbe Übergang hintereinander. Höchstens 4 verschiedene Arten pro Video, sonst wirkt es verspielt.
+- Zum Abschluss immer eine ruhige Blende.
+
+## 4. Text
+- Englisch, kurz: höchstens 2 Zeilen, ca. 28 Zeichen je Zeile, gut lesbar auf dem Handy (≥ 48 px bei 1080 px Breite).
+- Kontrast: weißer Text auf Petrol-Band (Logo-Farbe), abgerundet; nie direkt auf unruhigem Bild ohne Band oder Kontur.
+- Text bewegt sich mit: kurz einblenden und 20–30 px nach oben gleiten (0,4 s), nicht hart erscheinen.
+- **Kein Preis**, keine Rabatte, keine Daten, die veralten (Angebote wechseln wöchentlich).
+- Reels: oben ~220 px, unten ~400 px, rechts ~160 px frei lassen (Instagram-Bedienelemente, ungeprüft).
+- Galerie-Videos sind zeitlos (keine Saison), Saison nur in Reels.
+
+## 5. Abschluss
+- Hintergrund: Hauptbild hell überlagert, bewegt sich langsam weiter.
+- Logo, Knopf „Download now“, Domain blenden nacheinander ein (je ~0,2 s versetzt).
+- Mindestens 2,5 s ruhig stehen lassen, damit man den CTA lesen kann.
+
+## 6. Technik
+- H.264 (High), `yuv420p`, 30 fps, CRF 22–24, `+faststart`, AAC-Tonspur (leer, wenn keine lizenzierte Musik).
+- Galerie 1080×1080, Reels 1080×1920. Ziel < 6 MB pro 15 s.
+- Vorschaubild (Poster): ein Bild aus dem Hook mit voll sichtbarem Produkt, **ohne** Abschluss-Karte.
+
+## 7. SEO
+Ein Video hilft der Produktseite nur, wenn Suchmaschinen verstehen, was es zeigt:
+- **Dateiname** mit Suchbegriffen, klein, Bindestriche: `<slug>-machine-embroidery-design.mp4`, Poster `…-poster.jpg`. Nie `video1.mp4`.
+- **Titel** (Medien-Titel in WordPress, MP4-Metadaten `title`): `<Produktname> – Machine Embroidery Design`.
+- **Beschreibung** (1–2 Sätze, eigener Text, nicht nur der Name): aus der Produktbeschreibung, plus Formate.
+- **Alt-Text des Posters**: beschreibt das Motiv, z. B. „Freshly Hatched Chick machine embroidery design stitched on fabric“.
+- **Strukturierte Daten** `VideoObject` (JSON-LD) mit `name`, `description`, `thumbnailUrl`, `contentUrl`, `uploadDate`, `duration` (`PT15S`). Der Renderer schreibt eine Vorlage nach `seo.json`; die URLs füllt der Upload-Schritt. Ob das SEO-Plugin des Shops `VideoObject` selbst ausgibt, ist zu prüfen, bevor wir es zusätzlich einbauen (keine doppelten Angaben).
+- Erstes Bild = Produkt (Google nimmt oft ein frühes Bild als Vorschau).
+- Video nicht automatisch mit Ton starten; Galerie-Video stumm, Schleife erlaubt.
+
+## 8. Prüfen vor der Freigabe
+1. `python3 -m unittest discover -s tests` grün.
+2. Kontaktbogen ansehen (Bilder bei 1, 4, 7, 10, 13 s): Bewegung erkennbar, Text lesbar, nichts abgeschnitten.
+3. Dauer 15,0 s, Größe < 6 MB, Poster vorhanden, `seo.json` vollständig.
+4. Bewegungen und Übergänge im Log: keine Wiederholung direkt hintereinander.
+5. Fremde Fotos (z. B. von Kundinnen) nur mit bestätigtem Recht (`auftrag.yml: ohne_bilder`).

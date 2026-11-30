@@ -1,30 +1,52 @@
-"""Clip aus Bildern und Texten bauen: Bilder als Einzelbilder in Python (Pillow) erzeugen, an ffmpeg pipen.
+"""Clip aus Bildern und Texten bauen (Regeln: .agents/skills/produktvideo/SKILL.md).
+
+Einzelbilder entstehen in Python (Pillow) und gehen per Pipe an ffmpeg.
 
 Formate:
   galerie  1080×1080 (1:1), Produktgalerie im Shop
   reel     1080×1920 (9:16), Instagram/Facebook Reels
 
-Ablauf (15 s): hook 3 s (erstes Bild) → info 8 s (weitere Bilder, je eine Textzeile) → ende 4 s (Logo, Call to Action).
+Ablauf (15 s): Hook 2,5 s (Hauptbild, Zoom out) → 4 Detail-Einstellungen à 2,25 s (je eine Textzeile)
+→ Abschluss 3,5 s (Logo, Call to Action). Jede Einstellung bewegt sich, Bewegungen und Übergänge
+wechseln und werden reproduzierbar aus der Produkt-ID gewählt.
 """
 from __future__ import annotations
 
 import math
+import random
 import subprocess
-import textwrap
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS = 30
-UEBERBLENDUNG = 0.4  # Sekunden
+UEBERGANG = 0.5        # Sekunden
+TEXT_EIN = 0.4         # Sekunden für Einblenden/Hochgleiten
+TEXT_HUB = 28          # Pixel, um die Text nach oben gleitet
 
 FORMATE = {"galerie": (1080, 1080), "reel": (1080, 1920)}
 
-# Reels: Bereiche, die Instagram mit Bedienelementen überdeckt (ungefähr, ungeprüft gegen echte Screenshots).
+# Reels: Bereiche, die Instagram mit Bedienelementen überdeckt (ungefähr, ungeprüft).
 REEL_OBEN_FREI = 220
 REEL_UNTEN_FREI = 400
 REEL_RECHTS_FREI = 160
+
+BASIS = 1400           # Arbeitsgröße der Bilder (Reserve für Zoom/Schwenk)
+
+# Bewegungen: (Zoom Start, Zoom Ende, Mittelpunkt Start, Mittelpunkt Ende).
+# Mittelpunkt in Anteilen des freien Raums (0 = links/oben, 1 = rechts/unten).
+BEWEGUNGEN = {
+    "zoom_in":      (1.00, 1.22, (0.5, 0.5), (0.5, 0.5)),
+    "zoom_out":     (1.25, 1.00, (0.5, 0.5), (0.5, 0.5)),
+    "schwenk_re":   (1.22, 1.22, (0.0, 0.5), (1.0, 0.5)),
+    "schwenk_li":   (1.22, 1.22, (1.0, 0.5), (0.0, 0.5)),
+    "schwenk_hoch": (1.22, 1.22, (0.5, 1.0), (0.5, 0.0)),
+    "schwenk_runter": (1.22, 1.22, (0.5, 0.0), (0.5, 1.0)),
+    "diagonal":     (1.28, 1.20, (0.0, 0.0), (1.0, 1.0)),
+    "detail":       (1.05, 1.32, (0.5, 0.5), None),  # Ziel: zufälliger Bildbereich
+}
+UEBERGAENGE = ["blende", "schieben_li", "schieben_re", "schieben_hoch", "wischen", "kreis", "zoom"]
 
 
 def farbe(hexwert: str, alpha: int = 255) -> tuple[int, int, int, int]:
@@ -32,12 +54,21 @@ def farbe(hexwert: str, alpha: int = 255) -> tuple[int, int, int, int]:
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha
 
 
+def weich(t: float) -> float:
+    """Easing in-out (kubisch)."""
+    t = max(0.0, min(1.0, t))
+    return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+
+
 @dataclass
 class Szene:
-    bild: Image.Image | None   # None = Abschluss-Karte
+    bild: Image.Image
     dauer: float
     zeilen: list[str]
-    art: str                   # hook | info | ende
+    art: str                       # hook | info | ende
+    bewegung: tuple = ()
+    uebergang: str = "blende"      # Übergang *in* diese Szene
+    cache: dict = field(default_factory=dict)
 
 
 class Zeichner:
@@ -59,16 +90,12 @@ class Zeichner:
     def font(self, groesse: int, fett: bool = True) -> ImageFont.FreeTypeFont:
         return ImageFont.truetype(self.pfad_fett if fett else self.pfad_halb, groesse)
 
-    # --- Textbausteine -------------------------------------------------------
+    # --- Text ----------------------------------------------------------------
     def umbrechen(self, text: str, font: ImageFont.FreeTypeFont, max_breite: int) -> list[str]:
-        """Auf höchstens 2 Zeilen umbrechen; passt es nicht, Schrift verkleinern lässt der Aufrufer.
-
-        Zwei Zeilen werden möglichst gleich lang gemacht. Ein Trennpunkt "·" am Zeilenrand fällt weg,
-        damit nicht "· vp3" allein in der zweiten Zeile steht.
-        """
-        woerter = text.split()
+        """Höchstens 2 möglichst gleich lange Zeilen; "·" am Zeilenrand fällt weg."""
         if font.getlength(text) <= max_breite:
             return [text]
+        woerter = text.split()
         beste = None
         for i in range(1, len(woerter)):
             a = " ".join(woerter[:i]).rstrip(" ·").strip()
@@ -78,25 +105,11 @@ class Zeichner:
             breite = max(font.getlength(a), font.getlength(b))
             if breite <= max_breite and (beste is None or breite < beste[0]):
                 beste = (breite, [a, b])
-        if beste:
-            return beste[1]
-        zeilen, aktuell = [], ""
-        for w in woerter:
-            probe = f"{aktuell} {w}".strip()
-            if font.getlength(probe) <= max_breite:
-                aktuell = probe
-            else:
-                if aktuell:
-                    zeilen.append(aktuell)
-                aktuell = w
-        if aktuell:
-            zeilen.append(aktuell)
-        return zeilen
+        return beste[1] if beste else [text]
 
-    def textblock(self, text: str, max_breite: int, groesse: int, fett: bool = True,
-                  min_groesse: int = 30) -> tuple[list[str], ImageFont.FreeTypeFont]:
+    def textblock(self, text: str, max_breite: int, groesse: int, min_groesse: int = 34):
         while True:
-            font = self.font(groesse, fett)
+            font = self.font(groesse)
             zeilen = self.umbrechen(text, font, max_breite)
             if len(zeilen) <= 2 and all(font.getlength(z) <= max_breite for z in zeilen):
                 return zeilen, font
@@ -104,77 +117,76 @@ class Zeichner:
                 return zeilen[:2], font
             groesse -= 4
 
-    def band(self, breite: int, text: str, groesse: int, max_breite: int) -> Image.Image:
-        """Abgerundetes Petrol-Band mit weißem Text, als RGBA-Ebene in passender Größe."""
+    def band(self, text: str, groesse: int, max_breite: int) -> Image.Image:
+        """Abgerundetes Petrol-Band mit weißem Text als RGBA-Ebene."""
         zeilen, font = self.textblock(text, max_breite - 80, groesse)
-        hoehe_zeile = int(font.size * 1.25)
+        zh = int(font.size * 1.25)
         b = int(max(font.getlength(z) for z in zeilen)) + 80
-        h = hoehe_zeile * len(zeilen) + 48
+        h = zh * len(zeilen) + 48
         ebene = Image.new("RGBA", (b, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(ebene)
-        d.rounded_rectangle([0, 0, b - 1, h - 1], radius=28, fill=farbe(self.stil["farben"]["petrol"], 228))
+        d.rounded_rectangle([0, 0, b - 1, h - 1], radius=28, fill=farbe(self.stil["farben"]["petrol"], 232))
         y = 24
         for z in zeilen:
-            w = font.getlength(z)
-            d.text(((b - w) / 2, y), z, font=font, fill=farbe(self.stil["farben"]["text_hell"]))
-            y += hoehe_zeile
+            d.text(((b - font.getlength(z)) / 2, y), z, font=font, fill=farbe(self.stil["farben"]["text_hell"]))
+            y += zh
         return ebene
 
-    def abschluss(self, groesse: tuple[int, int], zeilen: list[str], hintergrund: Image.Image) -> Image.Image:
-        """Abschluss-Karte: weicher, aufgehellter Hintergrund, Logo, Knopf mit Call to Action, Domain."""
+    def abschluss_ebenen(self, groesse: tuple[int, int], zeilen: list[str]) -> list[tuple[Image.Image, int, int]]:
+        """Logo, Knopf und Domain als einzelne Ebenen (für versetztes Einblenden)."""
         b, h = groesse
-        karte = hintergrund.copy().convert("RGBA")
-        schleier = Image.new("RGBA", groesse, farbe(self.stil["farben"]["hintergrund_ende"], 225))
-        karte = Image.alpha_composite(karte, schleier)
-        d = ImageDraw.Draw(karte)
-        nutzbar_b = b - 2 * 140 if h > b else b - 2 * 110
+        nutzbar = b - 2 * (REEL_RECHTS_FREI if h > b else 110)
         mitte_y = h * 0.42 if h > b else h * 0.36
-        # Logo oder Domainname
+        ebenen = []
         if self.logo is not None:
             logo = self.logo.copy()
-            logo.thumbnail((nutzbar_b, int(h * 0.22)), Image.LANCZOS)
-            karte.alpha_composite(logo, (int((b - logo.width) / 2), int(mitte_y - logo.height / 2)))
-            unter_logo = mitte_y + logo.height / 2
+            logo.thumbnail((nutzbar, int(h * 0.22)), Image.LANCZOS)
+            ebenen.append((logo, int((b - logo.width) / 2), int(mitte_y - logo.height / 2)))
+            unter = mitte_y + logo.height / 2
         else:
             font = self.font(96)
             text = self.stil.get("domain", "")
-            d.text(((b - font.getlength(text)) / 2, mitte_y - 60), text, font=font,
-                   fill=farbe(self.stil["farben"]["petrol"]))
-            unter_logo = mitte_y + 60
-        # Call to Action als Knopf
+            e = Image.new("RGBA", (int(font.getlength(text)) + 4, 130), (0, 0, 0, 0))
+            ImageDraw.Draw(e).text((2, 0), text, font=font, fill=farbe(self.stil["farben"]["petrol"]))
+            ebenen.append((e, int((b - e.width) / 2), int(mitte_y - 60)))
+            unter = mitte_y + 70
         cta = zeilen[0] if zeilen else ""
         font = self.font(64)
-        w = font.getlength(cta)
-        kb, kh = int(w + 120), 120
-        kx, ky = int((b - kb) / 2), int(unter_logo + 70)
-        d.rounded_rectangle([kx, ky, kx + kb, ky + kh], radius=60, fill=farbe(self.stil["farben"]["petrol"]))
-        d.text((kx + 60, ky + (kh - font.size * 1.2) / 2), cta, font=font, fill=farbe(self.stil["farben"]["text_hell"]))
-        # weitere Zeilen (Domain)
+        kb, kh = int(font.getlength(cta) + 120), 120
+        knopf = Image.new("RGBA", (kb, kh), (0, 0, 0, 0))
+        d = ImageDraw.Draw(knopf)
+        d.rounded_rectangle([0, 0, kb - 1, kh - 1], radius=60, fill=farbe(self.stil["farben"]["petrol"]))
+        d.text((60, (kh - font.size * 1.2) / 2), cta, font=font, fill=farbe(self.stil["farben"]["text_hell"]))
+        ky = int(unter + 70)
+        ebenen.append((knopf, int((b - kb) / 2), ky))
         font2 = self.font(46, fett=False)
         y = ky + kh + 44
         for z in zeilen[1:]:
-            d.text(((b - font2.getlength(z)) / 2, y), z, font=font2, fill=farbe(self.stil["farben"]["petrol"]))
+            e = Image.new("RGBA", (int(font2.getlength(z)) + 4, int(font2.size * 1.3)), (0, 0, 0, 0))
+            ImageDraw.Draw(e).text((2, 0), z, font=font2, fill=farbe(self.stil["farben"]["petrol"]))
+            ebenen.append((e, int((b - e.width) / 2), y))
             y += int(font2.size * 1.4)
-        return karte.convert("RGB")
+        return ebenen
 
 
-# --- Bildbewegung -------------------------------------------------------------
+# --- Bild und Bewegung ------------------------------------------------------
 def quadrat(bild: Image.Image, kante: int) -> Image.Image:
-    """Mittig quadratisch zuschneiden und auf Kantenlänge bringen."""
     b, h = bild.size
     s = min(b, h)
     bild = bild.crop(((b - s) // 2, (h - s) // 2, (b - s) // 2 + s, (h - s) // 2 + s))
     return bild.resize((kante, kante), Image.LANCZOS)
 
 
-def ken_burns(basis: Image.Image, t: float, kante: int, richtung: int) -> Image.Image:
-    """Langsamer Zoom 1,00 → 1,08 mit leichter Verschiebung. t von 0 bis 1."""
-    z = 1.0 + 0.08 * (0.5 - 0.5 * math.cos(math.pi * t))
+def kamera(basis: Image.Image, t: float, kante: int, bewegung: tuple) -> Image.Image:
+    """Ausschnitt nach Bewegung (Zoom + Mittelpunkt) mit Easing."""
+    z0, z1, (x0, y0), (x1, y1) = bewegung
+    e = weich(t)
+    z = z0 + (z1 - z0) * e
     seite = basis.width / z
-    rest = basis.width - seite
-    dx = rest * (0.5 + 0.35 * richtung * (t - 0.5))
-    dy = rest * 0.5
-    return basis.resize((kante, kante), Image.BILINEAR, box=(dx, dy, dx + seite, dy + seite))
+    frei = basis.width - seite
+    cx = (x0 + (x1 - x0) * e) * frei
+    cy = (y0 + (y1 - y0) * e) * frei
+    return basis.resize((kante, kante), Image.BILINEAR, box=(cx, cy, cx + seite, cy + seite))
 
 
 def unscharf_hintergrund(bild: Image.Image, groesse: tuple[int, int]) -> Image.Image:
@@ -185,56 +197,140 @@ def unscharf_hintergrund(bild: Image.Image, groesse: tuple[int, int]) -> Image.I
     return Image.blend(hg, Image.new("RGB", groesse, (20, 40, 38)), 0.35)
 
 
-# --- Zusammenbau ------------------------------------------------------------
-def einblenden(alpha_ebene: Image.Image, faktor: float) -> Image.Image:
-    if faktor >= 1:
-        return alpha_ebene
-    e = alpha_ebene.copy()
-    e.putalpha(e.getchannel("A").point(lambda a: int(a * faktor)))
-    return e
+# --- Übergänge -------------------------------------------------------------
+def uebergang(alt: Image.Image, neu: Image.Image, p: float, art: str) -> Image.Image:
+    p = weich(p)
+    b, h = neu.size
+    if art == "blende":
+        return Image.blend(alt, neu, p)
+    if art in ("schieben_li", "schieben_re", "schieben_hoch"):
+        rahmen = Image.new("RGB", (b, h))
+        if art == "schieben_li":      # neues Bild kommt von rechts
+            rahmen.paste(alt, (int(-p * b), 0)); rahmen.paste(neu, (int(b - p * b), 0))
+        elif art == "schieben_re":    # neues Bild kommt von links
+            rahmen.paste(alt, (int(p * b), 0)); rahmen.paste(neu, (int(-b + p * b), 0))
+        else:                         # neues Bild kommt von unten
+            rahmen.paste(alt, (0, int(-p * h))); rahmen.paste(neu, (0, int(h - p * h)))
+        return rahmen
+    if art == "wischen":
+        kante = 120
+        maske = Image.new("L", (b, h), 0)
+        d = ImageDraw.Draw(maske)
+        grenze = -kante + p * (b + 2 * kante)
+        links = int(grenze - kante)
+        if links > 0:
+            d.rectangle([0, 0, links, h], fill=255)
+        for i in range(kante):  # weiche Kante: links neues Bild (255), rechts altes (0)
+            x = links + i
+            if 0 <= x < b:
+                d.line([(x, 0), (x, h)], fill=int(255 * (1 - i / kante)))
+        return Image.composite(neu, alt, maske)
+    if art == "kreis":
+        maske = Image.new("L", (b, h), 0)
+        r = p * math.hypot(b, h) / 2 * 1.05
+        ImageDraw.Draw(maske).ellipse([b / 2 - r, h / 2 - r, b / 2 + r, h / 2 + r], fill=255)
+        maske = maske.filter(ImageFilter.GaussianBlur(18))
+        return Image.composite(neu, alt, maske)
+    if art == "zoom":
+        z = 1 + 0.25 * p
+        s = b / z, h / z
+        gross = alt.resize((b, h), Image.BILINEAR, box=((b - s[0]) / 2, (h - s[1]) / 2, (b + s[0]) / 2, (h + s[1]) / 2))
+        return Image.blend(gross, neu, p)
+    return Image.blend(alt, neu, p)
 
 
-def szenen_bauen(bilder: list[Image.Image], texte: dict[str, list[str]], dauer: float = 15.0) -> list[Szene]:
-    hook, ende = 3.0, 4.0
-    info_bilder = bilder[1:5] or bilder[:1]
+# --- Schnittplan ------------------------------------------------------------
+def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int = 4) -> tuple[float, float]:
+    """Bildbereich mit den meisten Kanten (Stiche statt leerer Stoff) als Ziel für den Detail-Zoom.
+
+    Gibt den Mittelpunkt als Anteil des freien Raums zurück (wie in BEWEGUNGEN).
+    """
+    klein = quadrat(bild, raster * 30).convert("L").filter(ImageFilter.FIND_EDGES)
+    zellen = []
+    for gy in range(raster):
+        for gx in range(raster):
+            ausschnitt = klein.crop((gx * 30, gy * 30, gx * 30 + 30, gy * 30 + 30))
+            zellen.append((sum(ausschnitt.getdata()), gx, gy))
+    zellen.sort(reverse=True)
+    _, gx, gy = rng.choice(zellen[:3])
+    halb = 0.5 / zoom
+    def anteil(p: float) -> float:
+        return max(0.0, min(1.0, (p - halb) / (1 - 2 * halb)))
+    return anteil((gx + 0.5) / raster), anteil((gy + 0.5) / raster)
+
+
+
+def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
+                dauer: float = 15.0) -> list[Szene]:
+    """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen."""
+    rng = random.Random(seed)
+    hook_d, ende_d = 2.5, 3.5
     info_zeilen = texte.get("info", [])
-    n = max(len(info_bilder), len(info_zeilen), 1)
-    n = min(n, 4)
-    je = (dauer - hook - ende) / n
-    szenen = [Szene(bilder[0], hook, texte.get("hook", []), "hook")]
+    n = 4
+    je = (dauer - hook_d - ende_d) / n
+    # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
+    weitere = bilder[1:] or bilder[:1]
+    info_bilder = [weitere[i % len(weitere)] for i in range(n)]
+
+    szenen = [Szene(bilder[0], hook_d, texte.get("hook", []), "hook", BEWEGUNGEN["zoom_out"], "blende")]
+    letzte_bew, letzter_ueb = "zoom_out", None
+    benutzte_ueb: list[str] = []
     for i in range(n):
+        kandidaten = [k for k in BEWEGUNGEN if k not in (letzte_bew, "zoom_out")]
+        # wird ein Bild wiederverwendet, eine deutlich andere Bewegung nehmen
+        name = rng.choice(kandidaten)
+        z0, z1, start, ziel = BEWEGUNGEN[name]
+        if ziel is None:  # Detail: auf einen Bildbereich mit viel Struktur (Stiche) zoomen
+            ziel = fokus_ziel(info_bilder[i], z1, rng)
+        erlaubt = [u for u in UEBERGAENGE if u != letzter_ueb and (len(set(benutzte_ueb)) < 3 or u in benutzte_ueb)]
+        ueb = rng.choice(erlaubt)
+        benutzte_ueb.append(ueb)
         zeile = [info_zeilen[i]] if i < len(info_zeilen) else []
-        szenen.append(Szene(info_bilder[i % len(info_bilder)], je, zeile, "info"))
-    szenen.append(Szene(None, ende, texte.get("ende", []), "ende"))
+        szenen.append(Szene(info_bilder[i], je, zeile, "info", (z0, z1, start, ziel), ueb))
+        letzte_bew, letzter_ueb = name, ueb
+    szenen.append(Szene(bilder[0], ende_d, texte.get("ende", []), "ende", (1.06, 1.16, (0.3, 0.4), (0.7, 0.6)), "blende"))
     return szenen
 
 
-def bild_einer_szene(z: Zeichner, sz: Szene, fmt: str, t: float, nr: int,
-                     cache: dict) -> Image.Image:
+def beschreibung(szenen: list[Szene]) -> list[str]:
+    """Für das Log: welche Bewegung und welcher Übergang je Szene."""
+    aus = []
+    for s in szenen:
+        bew = next((k for k, v in BEWEGUNGEN.items() if v[0] == s.bewegung[0] and v[1] == s.bewegung[1]
+                    and v[2] == s.bewegung[2]), "abschluss")
+        aus.append(f"{s.art}:{bew}/{s.uebergang}")
+    return aus
+
+
+# --- Einzelbild -------------------------------------------------------------
+def mit_alpha(ebene: Image.Image, faktor: float) -> Image.Image:
+    if faktor >= 1:
+        return ebene
+    e = ebene.copy()
+    e.putalpha(e.getchannel("A").point(lambda a: int(a * max(0.0, faktor))))
+    return e
+
+
+def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Image.Image:
     b, h = FORMATE[fmt]
-    schluessel = (id(sz), fmt)
-    if schluessel not in cache:
-        c: dict = {}
-        if sz.bild is not None:
-            c["basis"] = quadrat(sz.bild, 1200)
-            if fmt == "reel":
-                c["hg"] = unscharf_hintergrund(sz.bild, (b, h))
+    c = sz.cache
+    if not c:
+        c["basis"] = quadrat(sz.bild, BASIS)
+        if fmt == "reel":
+            c["hg"] = unscharf_hintergrund(sz.bild, (b, h))
         if sz.art == "hook" and sz.zeilen:
             if fmt == "reel":
-                zeilen, font = z.textblock(sz.zeilen[0], b - 2 * REEL_RECHTS_FREI, 76)
-                c["titel"] = (zeilen, font)
+                c["titel"] = z.textblock(sz.zeilen[0], b - 2 * REEL_RECHTS_FREI, 76)
             else:
-                c["band"] = z.band(b, sz.zeilen[0], 64, b - 120)
-        if sz.art == "info" and sz.zeilen:
-            c["band"] = z.band(b, sz.zeilen[0], 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
-        cache[schluessel] = c
-    c = cache[schluessel]
-
-    if sz.art == "ende":
-        return c["karte"]
+                c["band"] = z.band(sz.zeilen[0], 64, b - 120)
+        elif sz.art == "info" and sz.zeilen:
+            c["band"] = z.band(sz.zeilen[0], 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
+        elif sz.art == "ende":
+            c["ebenen"] = z.abschluss_ebenen((b, h), sz.zeilen)
+            c["schleier"] = Image.new("RGBA", (b, h), farbe(z.stil["farben"]["hintergrund_ende"], 222))
 
     kante = 1080
-    vorder = ken_burns(c["basis"], t, kante, 1 if nr % 2 == 0 else -1)
+    vorder = kamera(c["basis"], t, kante, sz.bewegung)
     if fmt == "galerie":
         rahmen = vorder.convert("RGBA")
         bild_y = 0
@@ -242,11 +338,23 @@ def bild_einer_szene(z: Zeichner, sz: Szene, fmt: str, t: float, nr: int,
         rahmen = c["hg"].convert("RGBA")
         bild_y = int((h - kante) / 2) - 40
         rahmen.paste(vorder, (0, bild_y))
-    einblend = min(1.0, (t * sz.dauer) / 0.5)
+
+    if sz.art == "ende":
+        rahmen = Image.alpha_composite(rahmen, c["schleier"])
+        for i, (ebene, x, y) in enumerate(c["ebenen"]):
+            p = weich((sek - 0.25 - 0.2 * i) / TEXT_EIN)
+            rahmen.alpha_composite(mit_alpha(ebene, p), (x, int(y + (1 - p) * TEXT_HUB)))
+        return rahmen.convert("RGB")
+
+    p = weich((sek - 0.3) / TEXT_EIN)
+    hub = int((1 - p) * TEXT_HUB)
     if "band" in c:
-        band = einblenden(c["band"], einblend)
-        y = (bild_y + kante - band.height - 60) if fmt == "galerie" else min(bild_y + kante - band.height / 2, h - REEL_UNTEN_FREI - band.height)
-        rahmen.alpha_composite(band, (int((b - band.width) / 2), int(y)))
+        band = c["band"]
+        if fmt == "galerie":
+            y = bild_y + kante - band.height - 60
+        else:
+            y = min(bild_y + kante - band.height / 2, h - REEL_UNTEN_FREI - band.height)
+        rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), int(y + hub)))
     if "titel" in c:
         zeilen, font = c["titel"]
         ebene = Image.new("RGBA", (b, h), (0, 0, 0, 0))
@@ -254,50 +362,53 @@ def bild_einer_szene(z: Zeichner, sz: Szene, fmt: str, t: float, nr: int,
         zh = int(font.size * 1.2)
         y = max(REEL_OBEN_FREI, bild_y - zh * len(zeilen) - 50)
         for zl in zeilen:
-            d.text(((b - font.getlength(zl)) / 2, y), zl, font=font, fill=(255, 255, 255, 255),
+            d.text(((b - font.getlength(zl)) / 2, y + hub), zl, font=font, fill=(255, 255, 255, 255),
                    stroke_width=3, stroke_fill=(16, 66, 64, 255))
             y += zh
-        rahmen.alpha_composite(einblenden(ebene, einblend))
+        rahmen.alpha_composite(mit_alpha(ebene, p))
     return rahmen.convert("RGB")
 
 
-def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str,
-            stil: dict, stil_ordner: Path, ziel: Path, cover: Path | None = None) -> None:
+# --- Rendern ----------------------------------------------------------------
+def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
+            stil_ordner: Path, ziel: Path, cover: Path | None = None, seed: int = 0,
+            metadaten: dict[str, str] | None = None) -> list[str]:
     b, h = FORMATE[fmt]
     z = Zeichner(stil, stil_ordner)
-    szenen = szenen_bauen(bilder, texte)
-    cache: dict = {}
-    # Abschluss-Karte einmal vorbereiten (Hintergrund = erstes Bild)
-    hg = quadrat(bilder[0], max(b, h)).crop((0, 0, b, h)) if fmt == "galerie" else unscharf_hintergrund(bilder[0], (b, h))
-    karte = z.abschluss((b, h), szenen[-1].zeilen, hg)
-    cache[(id(szenen[-1]), fmt)] = {"karte": karte}
+    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0))
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
+    meta = []
+    for k, v in (metadaten or {}).items():
+        meta += ["-metadata", f"{k}={v}"]
     befehl = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{b}x{h}", "-r", str(FPS), "-i", "-",
         "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
         "-shortest", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
         "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "64k",
-        "-movflags", "+faststart", str(ziel),
+        *meta, "-movflags", "+faststart", str(ziel),
     ]
     prozess = subprocess.Popen(befehl, stdin=subprocess.PIPE)
     vorher: Image.Image | None = None
     cover_bild = None
-    for nr, sz in enumerate(szenen):
+    ueber = int(UEBERGANG * FPS)
+    for sz in szenen:
         frames = int(round(sz.dauer * FPS))
+        letztes = None
         for i in range(frames):
-            t = i / max(frames - 1, 1)
-            bild = bild_einer_szene(z, sz, fmt, t, nr, cache)
-            ueber = int(UEBERBLENDUNG * FPS)
+            bild = bild_der_szene(z, sz, fmt, i / max(frames - 1, 1), i / FPS)
             if vorher is not None and i < ueber:
-                bild = Image.blend(vorher, bild, (i + 1) / (ueber + 1))
+                bild = uebergang(vorher, bild, (i + 1) / (ueber + 1), sz.uebergang)
             prozess.stdin.write(bild.tobytes())
-            if sz.art == "hook" and i == int(frames * 0.7):
+            if sz.art == "hook" and i == int(frames * 0.8):
                 cover_bild = bild
-        vorher = bild
+            letztes = bild
+        vorher = letztes
+        sz.cache.clear()
     prozess.stdin.close()
     if prozess.wait() != 0:
         raise RuntimeError(f"ffmpeg ist fehlgeschlagen ({ziel})")
     if cover and cover_bild is not None:
         cover_bild.save(cover, quality=90)
+    return beschreibung(szenen)
