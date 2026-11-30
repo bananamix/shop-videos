@@ -1,0 +1,15 @@
+# Stil von elvesideas. Farben aus dem Logo (30.11.2026).
+domain: elvesideas.com
+formate: "dst · exp · hus · jef · pes · vp3"   # laut Kasten auf der Produktseite (gekürzt)
+farben:
+  petrol: "#16524F"
+  petrol_hell: "#6C9593"
+  herz: "#E0262B"
+  text_hell: "#FFFFFF"
+  hintergrund_ende: "#F6F3EE"
+schrift:
+  # Inter (SIL Open Font License); im Container über das Debian-Paket fonts-inter
+  fett: /usr/share/fonts/opentype/inter/Inter-Bold.otf
+  halbfett: /usr/share/fonts/opentype/inter/Inter-SemiBold.otf
+  ersatz: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+logo: logo.png      # transparentes PNG, liegt neben dieser Datei; fehlt es, steht dort der Domainname
