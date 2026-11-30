@@ -35,4 +35,16 @@ Datei `vorlagen/elvesideas/<name>.yml` anlegen (Muster: `standard.yml`, `xmas.ym
 
 ## Stand
 
-Phase 1 (Prototyp lokal) – siehe Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`.
+Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 6 „Phasen“. Kurzfassung (Stand 30.11.2026):
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 0 Bestandsaufnahme | Artikel, Attribute, Videofelder, Upload-Grenze; Anzeige über WooCommerce-Galerie-Video (Weg B) | ✅ erledigt |
+| 1 Prototyp lokal | Renderer, Vorlagen `standard` + `xmas`, Skill `produktvideo`, SEO-Angaben, Tests | 🟡 gemergt; Abnahme: 3 Clips gefallen, 15 s, Text im sicheren Bereich. Reels (9:16) noch erste Fassung |
+| 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | offen |
+| 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | offen, Server nötig |
+| 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | offen, Server nötig |
+| 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |
+| 6 Ausbau | eigene Medien, A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |
+
+Phasen 1 und 2 brauchen weder Server noch Zugangsdaten. Den Stand bitte im Konzept pflegen und diese Tabelle danach nachziehen.
