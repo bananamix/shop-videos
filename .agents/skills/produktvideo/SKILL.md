@@ -15,6 +15,7 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 
 - Schnittlänge 1,8–3 s. Unter 1,5 s wirkt hektisch, über 3,5 s langweilig.
 - Wenige Bilder: dasselbe Bild mit **anderem Ausschnitt und anderer Bewegung** wiederverwenden, nie zweimal gleich.
+- **Keine Datenblätter** (Tabellen mit Stichzahl, Maßen, Datum): Sie sind im Shop nützlich, im Video Fremdkörper. Der Renderer erkennt sie am hohen Anteil reinweißen Hintergrunds (> 50 %) und lässt sie weg; `auftrag.yml: mit_bilder` erzwingt ein Bild trotzdem.
 
 ## 2. Kamerabewegung (Ken Burns)
 - **Jede Einstellung bewegt sich.** Kein Standbild, auch nicht im Abschluss.

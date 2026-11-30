@@ -60,5 +60,14 @@ class TestSeo(unittest.TestCase):
         self.assertLessEqual(len(seo.slugify("wort " * 40)), 70)
 
 
+
+class TestDatenblatt(unittest.TestCase):
+    def test_beispiele(self):
+        from renderer.render import ist_datenblatt
+        datenblaetter = {"vegetable-set1/bilder/04-2225.jpg", "bread-and-croissant/bilder/08-870.jpg"}
+        for f in sorted((WURZEL / "beispiele").glob("*/bilder/*.jpg")):
+            rel = str(f.relative_to(WURZEL / "beispiele"))
+            self.assertEqual(ist_datenblatt(Image.open(f)), rel in datenblaetter, rel)
+
 if __name__ == "__main__":
     unittest.main()

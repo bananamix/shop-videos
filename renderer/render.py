@@ -3,7 +3,8 @@
 Der Artikelordner enthält produkt.json (Store API) und bilder/. Optional auftrag.yml:
   vorlage_galerie: standard     # Vorlage erzwingen
   vorlage_reel: xmas
-  ohne_bilder: [856]            # Bild-IDs nicht verwenden (z. B. fremde Fotos)
+  ohne_bilder: [856]            # Bild-IDs nicht verwenden
+  mit_bilder: [870]             # Bild trotz Datenblatt-Erkennung verwenden
   video: false                  # Artikel überspringen
 """
 from __future__ import annotations
@@ -24,7 +25,24 @@ from .vorlagen import VorlagenFehler, alle_vorlagen, fuelle, texte, waehle
 WURZEL = Path(__file__).resolve().parent.parent
 
 
-def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int]) -> list[Image.Image]:
+DATENBLATT_WEISS = 0.5  # Anteil reinweißer Pixel, ab dem ein Bild als Datenblatt gilt
+
+
+def ist_datenblatt(bild: Image.Image, grenze: float = DATENBLATT_WEISS) -> bool:
+    """Datenblätter (Tabellen mit Stichzahl, Maßen) haben viel reinweißen Hintergrund.
+
+    Fotos von Stickereien auf Stoff liegen bei 0–10 % reinweiß, Datenblätter bei ~78 % (gemessen 30.11.2026).
+    """
+    klein = bild.convert("L")
+    klein.thumbnail((200, 200))
+    hist = klein.histogram()
+    return sum(hist[245:]) / max(sum(hist), 1) > grenze
+
+
+def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int], mit: set[int] | None = None,
+                 meldungen: list[str] | None = None) -> list[Image.Image]:
+    """Bilder in Shop-Reihenfolge; ohne_bilder und Datenblätter fallen weg (mit_bilder erzwingt ein Bild)."""
+    mit = mit or set()
     dateien = sorted((ordner / "bilder").glob("*"))
     nach_id: dict[int, Path] = {}
     for f in dateien:
@@ -36,7 +54,12 @@ def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int]) -> list[Image.I
     for bid in produkt.bild_ids:
         if bid in ohne or bid not in nach_id:
             continue
-        bilder.append(Image.open(nach_id[bid]).convert("RGB"))
+        bild = Image.open(nach_id[bid]).convert("RGB")
+        if bid not in mit and ist_datenblatt(bild):
+            if meldungen is not None:
+                meldungen.append(f"{produkt.slug}: Bild {bid} als Datenblatt erkannt, nicht verwendet")
+            continue
+        bilder.append(bild)
     if not bilder:
         raise VorlagenFehler("keine verwendbaren Bilder")
     return bilder
@@ -53,11 +76,12 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     if auftrag.get("video") is False:
         return [f"{produkt.slug}: übersprungen (video: false)"]
     werte = produkt.platzhalter(stil)
-    bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])))
+    meldungen: list[str] = []
+    bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])),
+                          set(auftrag.get("mit_bilder", [])), meldungen)
     ziel = ausgabe / produkt.slug
     ziel.mkdir(parents=True, exist_ok=True)
     seo_info = seo.angaben(produkt, stil)
-    meldungen = []
     seo_dateien = {}
     for verwendung, fmt, endung in (("galerie", "galerie", ""), ("reel", "reel", "-reel")):
         if fmt not in formate:
