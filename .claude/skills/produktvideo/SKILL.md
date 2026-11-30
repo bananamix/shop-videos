@@ -62,4 +62,4 @@ Ein Video hilft der Produktseite nur, wenn Suchmaschinen verstehen, was es zeigt
 2. Kontaktbogen ansehen (Bilder bei 1, 4, 7, 10, 13 s): Bewegung erkennbar, Text lesbar, nichts abgeschnitten.
 3. Dauer 15,0 s, Größe < 6 MB, Poster vorhanden, `seo.json` vollständig.
 4. Bewegungen und Übergänge im Log: keine Wiederholung direkt hintereinander.
-5. Fremde Fotos (z. B. von Kundinnen) nur mit bestätigtem Recht (`auftrag.yml: ohne_bilder`).
+5. Bildrechte: Für alle Shop-Bilder liegen sie vor (schriftliche Zusage der Ersteller, 30.11.2026). Bilder aus anderen Quellen nur nach Rückfrage. Ungeeignete Bilder (z. B. Datenblätter mit Stichzahlen) mit `auftrag.yml: ohne_bilder` ausschließen.
