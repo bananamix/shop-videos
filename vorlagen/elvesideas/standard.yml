@@ -1,0 +1,26 @@
+# Standardvorlage: zeitlos, passt zu jedem Artikel. Für Galerie (1:1) und Reels (9:16).
+name: standard
+prioritaet: 0
+verwendung: [galerie, reel]
+regeln:
+  max_zeichen_zeile: 28      # pro Bildschirmzeile; erlaubt sind höchstens 2 Zeilen
+szenen:
+  hook:                      # 0–3 s, erstes Bild
+    - text: "{name_satz}"
+      pflicht: true
+  info:                      # 3–11 s, weitere Bilder, eine Zeile je Bild
+    - text: "Machine embroidery design"
+    - text: "{varianten}"
+    - text: "Formats: {formate}"
+  ende:                      # 11–15 s, Abschluss mit Logo
+    - text: "Download now"
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  {name_satz} – machine embroidery design by Elvesideas 🧵
+  {beschreibung_kurz}
+
+  Instant download: {link}
+
+  #machineembroidery #embroiderydesign #embroideryfile {tag_hashtags}

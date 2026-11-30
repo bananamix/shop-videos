@@ -1,0 +1,31 @@
+# Saisonvorlage Weihnachten: nur für Reels (Galerie-Videos bleiben zeitlos),
+# nur für Artikel mit Tag "Xmas" und nur Oktober bis Dezember.
+name: xmas
+prioritaet: 10
+verwendung: [reel]
+passt_wenn:
+  tags: [Xmas]
+  monate: [10, 11, 12]
+regeln:
+  max_zeichen_zeile: 28
+szenen:
+  hook:
+    - text: "Stitch some Christmas joy"
+      pflicht: true
+  info:
+    - text: "{name_satz}"
+      pflicht: true
+    - text: "{varianten}"
+    - text: "Formats: {formate}"
+  ende:
+    - text: "Download now"
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  Christmas is coming! 🎄 {name_satz} – machine embroidery design by Elvesideas
+  {beschreibung_kurz}
+
+  Instant download: {link}
+
+  #christmasembroidery #machineembroidery #embroiderydesign {tag_hashtags}
