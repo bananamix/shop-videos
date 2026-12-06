@@ -11,6 +11,7 @@ szenen:
     - text: ["{name_satz}", "{name_haupt}"]   # zu langer Name -> Teil vor dem Gedankenstrich
       pflicht: true
   info:                      # 2,5–11,5 s, eine Zeile je Detail-Einstellung; Reihenfolge = Vorrang, leere fallen weg
+    - text: "{gratis}"         # nur Kategorie "free embroidery" (Entscheidung Clemens, 06.12.2026)
     - text: "{art}"
     - text: "{varianten}"
     - text: "{masse}"
@@ -25,6 +26,6 @@ caption: |
   {name_satz} – machine embroidery design by Elvesideas 🧵
   {beschreibung_kurz}
 
-  Instant download: {link}
+  {download}: {link}
 
   #machineembroidery #embroiderydesign #embroideryfile {tag_hashtags}

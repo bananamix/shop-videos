@@ -36,7 +36,7 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 - Text bewegt sich mit: kurz einblenden und 20–30 px nach oben gleiten (0,4 s), nicht hart erscheinen.
 - Zu langer Text wird nicht gekürzt oder verkleinert, sondern ist ein Fehler. Vorlagen dürfen Alternativen angeben (`text: ["{name_satz}", "{name_haupt}"]`); die erste, die auf 2 Zeilen passt, gilt.
 - Info-Zeilen stehen in der Vorlage nach Vorrang; leere fallen weg, die ersten 4 kommen ins Video. Nur eindeutige Fakten (Maße, Stichzahl nur bei Einzelwerten, keine Spannen).
-- **Kein Preis**, keine Rabatte, keine Daten, die veralten (Angebote wechseln wöchentlich).
+- **Kein Preis**, keine Rabatte, keine Daten, die veralten (Angebote wechseln wöchentlich). Ausnahme: „Free download“ für Gratis-Designs (Kategorie „free embroidery“).
 - Reels: oben ~220 px, unten ~400 px, rechts ~160 px frei lassen (Instagram-Bedienelemente, ungeprüft).
 - Galerie-Videos sind zeitlos (keine Saison), Saison nur in Reels.
 

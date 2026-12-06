@@ -146,6 +146,10 @@ class Produkt:
             return "In-the-hoop design"
         return "Machine embroidery design"
 
+    def ist_gratis(self) -> bool:
+        """Gratis-Designs stehen im Shop in der Kategorie "free embroidery"."""
+        return "free embroidery" in {k.lower() for k in self.kategorien}
+
     def masse_text(self) -> str:
         """ "Size: 9.7 × 16.6 cm (3.8 × 6.5 in)" – nur bei eindeutigen Maßen und ohne Größenauswahl.
 
@@ -177,6 +181,8 @@ class Produkt:
             roh += ["freestandinglace", "fsl"]
         elif art.startswith("In-the-hoop"):
             roh += ["inthehoop", "ith"]
+        if self.ist_gratis():
+            roh += ["freeembroidery", "freebie"]
         tags: list[str] = []
         for t in roh:
             h = re.sub(r"[^a-z0-9]", "", t.lower())
@@ -191,6 +197,8 @@ class Produkt:
             "name_satz": satzanfang(kurz),
             "name_haupt": satzanfang(hauptname(kurz)),
             "art": self.art_text(),
+            "gratis": "Free download" if self.ist_gratis() else "",
+            "download": "Free download" if self.ist_gratis() else "Instant download",
             "varianten": self.varianten_text(),
             "masse": self.masse_text(),
             "stiche": self.stiche_text(),

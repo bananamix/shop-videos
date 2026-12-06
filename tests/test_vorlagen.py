@@ -195,6 +195,19 @@ class TestShopdaten(unittest.TestCase):
         self.assertNotIn("#xmas", text)
         self.assertIn("#xmas", caption(next(v for v in VORLAGEN if v.name == "standard"), w))
 
+    def test_gratis(self):
+        p = api_produkt(name="Round Coaster &#8211; freebie", categories=[{"name": "free embroidery"}])
+        w = p.platzhalter(STIL)
+        standard = next(v for v in VORLAGEN if v.name == "standard")
+        t = texte(standard, w)
+        self.assertEqual(t["hook"], ["Round Coaster"])
+        self.assertEqual(t["info"][0], "Free download")
+        self.assertIn("Free download: ", caption(standard, w))
+        self.assertIn("#freeembroidery", w["tag_hashtags"])
+        w = api_produkt().platzhalter(STIL)
+        self.assertNotIn("Free", " ".join(texte(standard, w)["info"]))
+        self.assertIn("Instant download: ", caption(standard, w))
+
     def test_saison_reels(self):
         p = api_produkt(tags=[{"name": "Easter time"}])
         self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2027, 3, 15)).name, "ostern")

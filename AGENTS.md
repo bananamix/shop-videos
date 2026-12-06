@@ -26,7 +26,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `.agents/skills/` – maßgebliche Skills (`produktvideo`: Regeln für Bewegung, Schnitt, Text, SEO). `.claude/skills/` ist eine Kopie; nur in `.agents/skills/` bearbeiten und danach kopieren
 
 ## Regeln für Vorlagen
-- Kein Preis im Video (Angebote wechseln wöchentlich, Währungsumschaltung).
+- Kein Preis im Video (Angebote wechseln wöchentlich, Währungsumschaltung). Ausnahme: „Free download“ bei Artikeln der Kategorie „free embroidery“ (Entscheidung Clemens, 06.12.2026).
 - Galerie-Videos bleiben zeitlos; Saison nur in Reels (`verwendung: [reel]`, `monate`).
 - Höchstens 2 Zeilen je Text; zu lange oder leere Pflichtzeilen sind ein Fehler, kein halbfertiges Video.
 - Instagram verdeckt oben ~220 px, unten ~400 px, rechts ~160 px (Werte ungeprüft) – dort keinen Text.

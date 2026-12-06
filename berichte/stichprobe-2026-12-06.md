@@ -2,7 +2,7 @@
 
 107 Artikel, höchstens 200 je Vorlage (passend nach Tags/Kategorien, Monat egal).
 
-Erzeugt mit `python3 -m renderer.pruefen … --anzahl 200` aus der öffentlichen Store API von elvesideas.com, also alle Artikel statt 20 je Vorlage. Vor diesem Stand scheiterten 6 Artikel am Hook (Name zu lang).
+Erzeugt mit `python3 -m renderer.pruefen … --anzahl 200` aus der öffentlichen Store API von elvesideas.com, also alle Artikel statt 20 je Vorlage. Vor diesem Stand scheiterten 6 Artikel am Hook (Name zu lang). Texte abgenommen von Clemens am 06.12.2026.
 
 | Vorlage | geprüft | ok | Fehler |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Keine Fehler.
 | `doodle-hearts` | Doodle Hearts | „Machine embroidery design“ · „3 sizes: small · medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `doodle-caravan` | Doodle Caravan | „Machine embroidery design“ · „3 sizes: small · medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `hippie-piglet` | Hippie Piglet | „Machine embroidery design“ · „2 sizes: medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
-| `round-coaster-freebie` | Round Coaster | „In-the-hoop design“ · „Size: 9.7 × 9.7 cm (3.8 × 3.8 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „3 colours · 1,175 stitches“ |
+| `round-coaster-freebie` | Round Coaster | „Free download“ · „In-the-hoop design“ · „Size: 9.7 × 9.7 cm (3.8 × 3.8 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `doodle-birds-tower` | Doodle birds tower | „Machine embroidery design“ · „3 sizes: small · medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `hippy-sewing-machine` | Hippy sewing machine | „Machine embroidery design“ · „Size: extra large“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „18 colours · 33,120 stitches“ |
 | `cover-for-jam-jars-with-pictures-of-fruits` | Cover for jam jars with pictures of fruits | „Machine embroidery design“ · „24 motifs to choose from“ · „Size: 7 × 6.8 cm (2.8 × 2.7 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
@@ -114,14 +114,14 @@ Keine Fehler.
 | `doodle-bird-love-letter` | Doodle birds love letter | „Machine embroidery design“ · „Size: 9.7 × 9.4 cm (3.8 × 3.7 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „9 colours · 11,830 stitches“ |
 | `birds-in-love` | Doodle birds in love | „Machine embroidery design“ · „3 sizes: small · medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `happy-flowers` | Happy flowers forever friends | „Machine embroidery design“ · „2 sizes: medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
-| `lillys-book` | Lillys book | „Machine embroidery design“ · „Size: 9.7 × 7 cm (3.8 × 2.7 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „5 colours · 5,660 stitches“ |
+| `lillys-book` | Lillys book | „Free download“ · „Machine embroidery design“ · „Size: 9.7 × 7 cm (3.8 × 2.7 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `lace-butterfly-set` | Colorful lace butterfly set | „Free standing lace (FSL)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „4 colours“ |
 | `lace-hearts` | Lace double hearts intertwined | „Free standing lace (FSL)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „2 colours“ |
 | `mussel-snails-sea-star` | Aquatic animals – mussels, snails, starfish | „Machine embroidery design“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `crayfish` | Little crayfish in deep sea | „Machine embroidery design“ · „Size: 12.6 × 13.3 cm (5.0 × 5.2 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „6 colours · 14,135 stitches“ |
 | `aquatic-turtle` | Aquatic turtle swims around | „Machine embroidery design“ · „Size: 12.6 × 17.1 cm (5.0 × 6.7 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „5 colours · 16,090 stitches“ |
 | `seahorse` | Little seahorse in blue water | „Machine embroidery design“ · „Size: 12.5 × 12.6 cm (4.9 × 4.9 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „5 colours · 14,375 stitches“ |
-| `flower-of-live` | Flower of live | „Machine embroidery design“ · „Size: 6 × 6 cm (2.4 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „1 colour · 2,370 stitches“ |
+| `flower-of-live` | Flower of live | „Free download“ · „Machine embroidery design“ · „Size: 6 × 6 cm (2.4 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `mushrooms-set` | Boletus, chanterelle and chameleon | „Machine embroidery design“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „2 colours“ |
 | `watering-can-flowers` | Watering can with spring flowers | „Machine embroidery design“ · „4 sizes: small · medium · large · extra large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `jellyfish` | Colorful diving jellyfish | „Machine embroidery design“ · „Size: 12.6 × 12.6 cm (4.9 × 4.9 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „6 colours · 13,350 stitches“ |
@@ -151,7 +151,7 @@ Keine Fehler.
 | `easter-lace-set` | Easter Lace Set with egg and butterfly | „Free standing lace (FSL)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `dragonfly-set-rippled-stitch` | Dragonfly Set – Rippled Stitch | „Machine embroidery design“ · „2 sizes: small · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `singing-birds` | Singing birds – music is our passion | „Machine embroidery design“ · „3 sizes: small · medium · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
-| `singing-angel` | Singing angel | „Machine embroidery design“ · „Size: 6.5 × 6 cm (2.6 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ · „5 colours · 3,665 stitches“ |
+| `singing-angel` | Singing angel | „Free download“ · „Machine embroidery design“ · „Size: 6.5 × 6 cm (2.6 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `xmas-fsl-set-17` | Xmas lace set – 17 designs | „Free standing lace (FSL)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 
 ## xmas
@@ -174,6 +174,6 @@ Keine Fehler.
 | `angel-and-candle` | Stitch some Christmas joy | „Angel with candle in the realm of dreams“ · „2 sizes: small · large“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `xmax-lace-set-8` | Stitch some Christmas joy | „Xmas Lace Set – 8 designs“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `shower-of-stars` | Stitch some Christmas joy | „Shower of stars“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
-| `singing-angel` | Stitch some Christmas joy | „Singing angel“ · „Size: 6.5 × 6 cm (2.6 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
+| `singing-angel` | Stitch some Christmas joy | „Singing angel“ · „Free download“ · „Size: 6.5 × 6 cm (2.6 × 2.4 in)“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 | `xmas-fsl-set-17` | Stitch some Christmas joy | „Xmas lace set – 17 designs“ · „Formats: dst · exp · hus · jef · pes · vp3“ |
 

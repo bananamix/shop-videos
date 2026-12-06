@@ -17,6 +17,7 @@ szenen:
   info:
     - text: ["{name_satz}", "{name_haupt}"]
       pflicht: true
+    - text: "{gratis}"
     - text: "{varianten}"
     - text: "{masse}"
     - text: "Formats: {formate}"
@@ -29,6 +30,6 @@ caption: |
   Easter is coming! 🐣 {name_satz} – machine embroidery design by Elvesideas
   {beschreibung_kurz}
 
-  Instant download: {link}
+  {download}: {link}
 
   #easterembroidery #easterdecor #machineembroidery #embroiderydesign {tag_hashtags}
