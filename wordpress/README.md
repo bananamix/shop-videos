@@ -12,9 +12,10 @@ Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video
 ## Stand
 
 - Endpunkt und Tests fertig, **noch nicht auf dem Server**.
-- Ungeprüft: wie `ProductMediaGallery::set_stored_video_gallery_items()` in WooCommerce 11.3.1 aufgerufen wird (statisch oder Instanz, Parameter). Dafür der Prüfblock unten.
+- Prüfblock ausgeführt (06.12.2026): WooCommerce 11.3.1, Schalter `woocommerce_feature_product_gallery_videos_enabled` = `no`. `ProductMediaGallery::set_stored_video_gallery_items( WC_Product, array ): array` und `get_stored_video_gallery_items( WC_Product )` sind statisch; das Plugin ist darauf angepasst. `mu-plugins/` gibt es (`www-data`, 755), Rolle `medien_upload` noch nicht, Testartikel 18552 veröffentlicht.
+- Noch ungeprüft: ob die private Methode `update_video_gallery_meta()` selbst speichert. Das Plugin ruft danach vorsichtshalber `save_meta_data()` auf.
 
-## Schritt 1: Prüfblock (nur lesend, als adm-cab)
+## Schritt 1: Prüfblock (nur lesend, als adm-cab) – erledigt 06.12.2026
 
 Liest die Schnittstelle von WooCommerce, den Funktionsschalter, das MU-Plugin-Verzeichnis und die Rollen. Ändert nichts, gibt keine Geheimnisse aus. Pfad `/opt/stack/elvesideas/data/wp-content` wie im Backup-Skript; *ungeprüft*, ob WooCommerce dort unter `plugins/woocommerce` liegt.
 

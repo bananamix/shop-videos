@@ -4,10 +4,15 @@
 namespace Automattic\WooCommerce\Internal\ProductGallery {
 	class ProductMediaGallery {
 		public static $gespeichert = array();
-		public static function set_stored_video_gallery_items( $produkt_id, $eintraege ) {
-			self::$gespeichert[ $produkt_id ] = $eintraege;
-			update_post_meta( $produkt_id, '_wc_video_gallery', $eintraege );
-			return true;
+		// Aufbau wie WooCommerce 11.3.1 (geprüft 06.12.2026): statisch, WC_Product statt ID.
+		// Wie dort ändert die Attrappe nur das Objekt; gespeichert wird erst mit save_meta_data().
+		public static function set_stored_video_gallery_items( \WC_Product $product, array $video_gallery ): array {
+			$product->offen = $video_gallery;
+			return $video_gallery;
+		}
+		public static function get_stored_video_gallery_items( \WC_Product $product ): array {
+			$w = get_post_meta( $product->get_id(), '_wc_video_gallery', true );
+			return is_array( $w ) ? $w : ( is_string( $w ) && $w !== '' ? json_decode( $w, true ) : array() );
 		}
 	}
 }
@@ -16,6 +21,13 @@ namespace {
 	define( 'ABSPATH', '/' );
 	define( 'DAY_IN_SECONDS', 86400 );
 
+	class WC_Product {
+		public $offen = null; private $id;
+		function __construct( $id ) { $this->id = $id; }
+		function get_id() { return $this->id; }
+		function save_meta_data() { if ( null !== $this->offen ) { update_post_meta( $this->id, '_wc_video_gallery', $this->offen ); $this->offen = null; } }
+	}
+	function wc_get_product( $id ) { return isset( $GLOBALS['posts'][ $id ] ) && 'product' === $GLOBALS['posts'][ $id ]->post_type ? new WC_Product( $id ) : false; }
 	class WP_Error { public $code; public $daten; function __construct( $c, $m, $d ) { $this->code = $c; $this->daten = $d; } }
 	class WP_REST_Request implements ArrayAccess {
 		private $p; function __construct( $p ) { $this->p = $p; }

@@ -84,28 +84,40 @@ function elvesideas_pv_anhang( $id, $mime_anfang ) {
 	return $a;
 }
 
-/** Einträge der Video-Galerie als Liste von Arrays (id, source_type, position, poster_id). */
+/**
+ * Einträge der Video-Galerie (id, source_type, position, poster_id).
+ * WooCommerce 11.3.1: ProductMediaGallery::get_stored_video_gallery_items( WC_Product ), statisch (geprüft 06.12.2026).
+ */
 function elvesideas_pv_lesen( $produkt_id ) {
-	$wert = get_post_meta( $produkt_id, ELVESIDEAS_PV_META, true );
-	if ( is_string( $wert ) && '' !== $wert ) {
-		$wert = json_decode( $wert, true );
+	$klasse  = ELVESIDEAS_PV_KLASSE;
+	$produkt = function_exists( 'wc_get_product' ) ? wc_get_product( $produkt_id ) : null;
+	if ( $produkt && class_exists( $klasse ) && method_exists( $klasse, 'get_stored_video_gallery_items' ) ) {
+		$wert = $klasse::get_stored_video_gallery_items( $produkt );
+	} else {
+		$wert = get_post_meta( $produkt_id, ELVESIDEAS_PV_META, true );
+		if ( is_string( $wert ) && '' !== $wert ) {
+			$wert = json_decode( $wert, true );
+		}
 	}
 	return is_array( $wert ) ? array_values( array_filter( $wert, 'is_array' ) ) : array();
 }
 
 /**
- * Über die WooCommerce-Klasse speichern (prüft und normalisiert selbst). Kein Rückfall auf update_post_meta:
+ * Über WooCommerce speichern: ProductMediaGallery::set_stored_video_gallery_items( WC_Product, array ): array,
+ * statisch, normalisiert selbst (WooCommerce 11.3.1, geprüft 06.12.2026). Kein Rückfall auf update_post_meta:
  * Fehlt die Klasse, ist das ein Fehler, damit kein Format entsteht, das WooCommerce nicht liest.
  */
 function elvesideas_pv_schreiben( $produkt_id, array $eintraege ) {
-	$klasse = ELVESIDEAS_PV_KLASSE;
-	if ( ! class_exists( $klasse ) || ! method_exists( $klasse, 'set_stored_video_gallery_items' ) ) {
+	$klasse  = ELVESIDEAS_PV_KLASSE;
+	$produkt = function_exists( 'wc_get_product' ) ? wc_get_product( $produkt_id ) : null;
+	if ( ! $produkt || ! class_exists( $klasse ) || ! method_exists( $klasse, 'set_stored_video_gallery_items' ) ) {
 		return new WP_Error( 'elvesideas_pv_woo', 'WooCommerce-Galerie-Video nicht verfügbar', array( 'status' => 501 ) );
 	}
-	// UNGEPRÜFT: Aufrufart (statisch oder Instanz, Parameterreihenfolge) mit dem Prüfblock bestätigen.
-	$ergebnis = call_user_func( array( $klasse, 'set_stored_video_gallery_items' ), $produkt_id, $eintraege );
-	if ( is_wp_error( $ergebnis ) ) {
-		return $ergebnis;
+	$klasse::set_stored_video_gallery_items( $produkt, $eintraege );
+	// Die private Methode update_video_gallery_meta() ist ungeprüft: Falls sie nur am Objekt ändert, hier speichern.
+	// Schreibt sie selbst in die Datenbank, ist das ein leerer Aufruf.
+	if ( method_exists( $produkt, 'save_meta_data' ) ) {
+		$produkt->save_meta_data();
 	}
 	elvesideas_pv_caches_leeren( $produkt_id );
 	return true;
