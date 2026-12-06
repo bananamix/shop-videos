@@ -7,6 +7,8 @@
 | `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 0 = gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
 | `DELETE /wp-json/elvesideas/v1/produktvideo/<id>` | entfernt das Video des Bots (für `video: false` und zum Zurückrollen) |
 
+Anzeige: Das Plugin entfernt `autoplay` am Galerie-Video und setzt `preload="none"`. Ohne das lud jeder Seitenaufruf das ganze Video (3,9 MB), obwohl es erst auf Folie 2 läuft. Das Galerie-Skript von WooCommerce startet das Video der aktiven Folie selbst.
+
 Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).
 
 `mu-plugins/elvesideas-galerie-test.php` (vorübergehend) schaltet die WooCommerce-Produktgalerie nur auf den Produktseiten ein, deren ID in der Option `elvesideas_wc_galerie_test` steht. Grund: Flatsome zeigt Galerie-Videos nur mit „WooCommerce product gallery“ (Flatsome → Advanced). Diese Einstellung wirkt sofort auf alle Seiten und hat keine Vorschau.
@@ -18,6 +20,7 @@ Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video
 - Erster Test 06.12.2026 an 18552: Upload als `medien-bot`, Endpunkt 200, Bot darf das Produkt nicht bearbeiten, ohne Anmeldung 401. Der Eintrag steht in `_wc_video_gallery`, WooCommerce liefert das Video für die Anzeige.
 - **Auf der Seite fehlte das Video:** Flatsome 3.20.13 nimmt Videos nur in die Galerie, wenn `product_gallery_woocommerce` an ist (`product-thumbnails.php`, Zeile 36: „Flatsome galleries keep the image-only list“). Zurzeit ist die Einstellung `0`, `product_lightbox` steht auf `flatsome`, `additional_variation_images` auf `0` (geht also nicht verloren). Test an einem Artikel mit `elvesideas-galerie-test.php`, danach Entscheidung durch Clemens.
 - `position` 1 ergab Platz 3; jetzt 0 = gleich nach dem Hauptbild.
+- Test mit Galerie-Test an 18552 (06.12.2026, Playwright, Pixel 7): Video auf Folie 2, stumm, startet beim Wechsel und pausiert auf Folie 3. LCP 2,5 s gegenüber 2,2 s bei „Spring Gnome“. Aber 3,9 MB Video schon beim Laden → `autoplay` entfernt, `preload="none"`; simuliert: 0 KB beim Laden, Video läuft trotzdem. WP Rocket „JavaScript verzögern“ startet die Galerie erst nach der ersten Berührung; das gilt für alle Galerien.
 - Noch ungeprüft: ob die private Methode `update_video_gallery_meta()` selbst speichert. Das Plugin ruft danach vorsichtshalber `save_meta_data()` auf.
 
 ## Schritt 1: Prüfblock (nur lesend, als adm-cab) – erledigt 06.12.2026

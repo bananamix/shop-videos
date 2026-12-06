@@ -2,7 +2,7 @@
 /**
  * Plugin Name: elvesideas Produktvideo
  * Description: REST-Endpunkt, mit dem der Benutzer medien-bot genau ein Feld setzt: das Galerie-Video eines Produkts.
- * Version: 0.1.0
+ * Version: 0.2.0
  *
  * Quelle: Repo bananamix/shop-videos, wordpress/mu-plugins/. Konzept: bananamix/vps-ops,
  * docs/shops/konzept-shop-videos.md, Abschnitt 3.4 (Weg B: WooCommerce-Galerie-Video `_wc_video_gallery`).
@@ -30,6 +30,29 @@ const ELVESIDEAS_PV_POSITION   = 0; // Index unter den Galeriebildern nach dem H
 const ELVESIDEAS_PV_KLASSE     = 'Automattic\\WooCommerce\\Internal\\ProductGallery\\ProductMediaGallery';
 
 add_action( 'rest_api_init', 'elvesideas_pv_routen' );
+add_filter( 'woocommerce_single_product_video_thumbnail_html', 'elvesideas_pv_video_html' );
+
+/**
+ * Galerie-Video erst laden, wenn seine Folie gezeigt wird.
+ *
+ * WooCommerce 11.3.1 gibt <video autoplay preload="metadata"> aus. Das lud bei jedem Seitenaufruf das ganze Video
+ * (gemessen 06.12.2026: 3,9 MB, Seite 4,3 statt 0,4 MB), obwohl es pausiert auf Folie 2 wartet. Das Galerie-Skript
+ * (single-product.js) startet das Video der aktiven Folie selbst mit play() und pausiert die anderen; autoplay ist
+ * dafür nicht nötig. Im Browser geprüft: ohne autoplay und mit preload="none" 0 KB beim Laden, Video läuft auf Folie 2.
+ */
+function elvesideas_pv_video_html( $html ) {
+	return preg_replace_callback(
+		'/<video\b[^>]*\bwp-post-video\b[^>]*>/',
+		function ( $treffer ) {
+			$tag = preg_replace( '/\sautoplay(="[^"]*")?/', '', $treffer[0] );
+			if ( preg_match( '/\spreload="[^"]*"/', $tag ) ) {
+				return preg_replace( '/\spreload="[^"]*"/', ' preload="none"', $tag );
+			}
+			return preg_replace( '/^<video\b/', '<video preload="none"', $tag );
+		},
+		(string) $html
+	);
+}
 
 function elvesideas_pv_routen() {
 	$pfad   = '/produktvideo/(?P<id>\d+)';
