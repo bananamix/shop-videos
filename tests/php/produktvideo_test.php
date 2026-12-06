@@ -40,6 +40,7 @@ namespace {
 	$GLOBALS['posts'] = array(); $GLOBALS['meta'] = array(); $GLOBALS['user'] = 7; $GLOBALS['geloescht'] = array();
 	$GLOBALS['routen'] = array(); $GLOBALS['caps'] = array( 7 => array( 'elvesideas_produktvideo' ) );
 	function add_action( $h, $f ) {}
+	function add_filter( $h, $f ) {}
 	function register_rest_route( $ns, $pfad, $def ) { $GLOBALS['routen'][ $ns . $pfad ] = $def; }
 	function current_user_can( $c ) { return in_array( $c, $GLOBALS['caps'][ $GLOBALS['user'] ] ?? array(), true ); }
 	function get_current_user_id() { return $GLOBALS['user']; }
@@ -104,6 +105,15 @@ namespace {
 
 	update_post_meta( 100, '_wc_video_gallery', '[{"id":300,"source_type":"attachment","position":3,"poster_id":0}]' );
 	pruefe( array_column( elvesideas_pv_lesen( 100 ), 'id' ) === array( 300 ), 'Meta als JSON-Text wird gelesen' );
+
+	// Ausgabe von WooCommerce 11.3.1 (gekürzt, Live-Seite 06.12.2026)
+	$woo = '<div class="woocommerce-product-gallery__image"><video autoplay="autoplay" class="wp-post-video" src="https://x/v.mp4" loop="loop" muted="muted" playsinline="playsinline" preload="metadata" poster="https://x/p.jpg"></video></div>';
+	$neu = elvesideas_pv_video_html( $woo );
+	pruefe( false === strpos( $neu, 'autoplay' ), 'Galerie-Video ohne autoplay' );
+	pruefe( 1 === substr_count( $neu, 'preload="none"' ) && false === strpos( $neu, 'metadata' ), 'preload="none" statt metadata' );
+	pruefe( false !== strpos( $neu, 'muted="muted"' ) && false !== strpos( $neu, 'poster="https://x/p.jpg"' ) && false !== strpos( $neu, 'loop="loop"' ), 'übrige Attribute bleiben' );
+	pruefe( false !== strpos( elvesideas_pv_video_html( '<video class="wp-post-video" src="v.mp4">' ), '<video preload="none" class' ), 'preload ergänzt, wenn es fehlt' );
+	pruefe( '<video autoplay class="anders">' === elvesideas_pv_video_html( '<video autoplay class="anders">' ), 'fremde Videos unverändert' );
 
 	echo $fehler ? "$fehler Fehler" . PHP_EOL : 'alle ok' . PHP_EOL;
 	exit( $fehler ? 1 : 0 );
