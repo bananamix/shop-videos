@@ -4,7 +4,7 @@
 
 | Aufruf | Wirkung |
 |---|---|
-| `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 1, gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
+| `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 0 = gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
 | `DELETE /wp-json/elvesideas/v1/produktvideo/<id>` | entfernt das Video des Bots (für `video: false` und zum Zurückrollen) |
 
 Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).

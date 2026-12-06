@@ -90,7 +90,7 @@ namespace {
 	update_post_meta( 100, '_wc_video_gallery', array( array( 'id' => 300, 'source_type' => 'attachment', 'position' => 3, 'poster_id' => 0 ) ) );
 	$x = $r( array( 'id' => 100, 'video_id' => 200, 'poster_id' => 201 ) );
 	pruefe( code( $x ) === 'ok' && count( $x['video_gallery'] ) === 2, 'Video gesetzt, fremdes Video bleibt' );
-	pruefe( $x['video_gallery'][1] === array( 'id' => 200, 'source_type' => 'attachment', 'position' => 1, 'poster_id' => 201 ), 'Eintrag im WooCommerce-Format' );
+	pruefe( $x['video_gallery'][1] === array( 'id' => 200, 'source_type' => 'attachment', 'position' => 0, 'poster_id' => 201 ), 'Eintrag im WooCommerce-Format' );
 
 	// zweites Video ersetzt das erste und löscht es samt Poster
 	post( 210, 'attachment', array( 'post_mime_type' => 'video/mp4' ) ); post( 211, 'attachment', array( 'post_mime_type' => 'image/jpeg' ) );
