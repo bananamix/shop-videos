@@ -1,0 +1,21 @@
+# Stack /opt/stack/shop-video auf dem VPS. Ohne Netz, ohne Ports, ohne Zugangsdaten.
+# Austausch mit n8n nur über ./jobs (gleiche UID 1000 wie n8n).
+services:
+  renderer:
+    image: shop-video-renderer:${RENDERER_COMMIT:-lokal}
+    build: .
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    volumes:
+      - ./jobs:/jobs
+    mem_limit: 1g
+    cpus: 2
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}

@@ -29,6 +29,8 @@ python3 -m renderer.render beispiele/* --formate galerie   # nur quadratisch
 
 Ergebnis in `ausgabe/<slug>/` (nicht im Repo).
 
+Auf dem Server läuft der Renderer als Dienst ohne Netz im Docker-Container und tauscht Aufträge mit n8n über das Verzeichnis `jobs/` aus: `docs/server.md`.
+
 ## Vorlagen
 
 Datei `vorlagen/elvesideas/<name>.yml` anlegen (Muster: `standard.yml`, `xmas.yml`). Danach Tests und Stichprobe laufen lassen.
@@ -72,7 +74,7 @@ Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-vid
 | 1 Prototyp lokal | Renderer, Vorlagen `standard` + `xmas`, Skill `produktvideo`, SEO-Angaben, Tests | 🟡 gemergt; Abnahme: 3 Clips gefallen, 15 s, Text im sicheren Bereich. Reels (9:16) noch erste Fassung |
 | 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | ✅ 06.12.2026 (PR 3): Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok, Texte abgenommen |
 | 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | ✅ 06.12.2026: Endpunkt auf dem Server, Galerie-Video an „Freshly Hatched Chick“, WooCommerce-Galerie in Flatsome an (`wordpress/README.md`) |
-| 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | offen, Server nötig |
+| 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | 🟡 Schritt 1: Renderer-Dienst, Image und Protokoll `jobs/` im Repo (`docs/server.md`); offen: Stack auf dem Server, n8n-Workflows |
 | 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |
 | 6 Ausbau | eigene Medien, A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |
 
