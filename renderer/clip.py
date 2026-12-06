@@ -266,7 +266,7 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
     rng = random.Random(seed)
     hook_d, ende_d = 2.5, 3.5
     info_zeilen = texte.get("info", [])
-    n = 4
+    n = 4  # = vorlagen.MAX_INFO_ZEILEN
     je = (dauer - hook_d - ende_d) / n
     # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
     weitere = bilder[1:] or bilder[:1]

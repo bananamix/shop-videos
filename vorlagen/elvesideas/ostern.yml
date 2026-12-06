@@ -1,0 +1,34 @@
+# Saisonvorlage: nur für Reels (Galerie-Videos bleiben zeitlos),
+# nur für Artikel mit Tag "Easter time" und nur in den Monaten [2, 3, 4].
+name: ostern
+prioritaet: 10
+verwendung: [reel]
+passt_wenn:
+  tags: [Easter time]
+  monate: [2, 3, 4]
+regeln:
+  max_zeichen_zeile: 28
+  max_info_zeilen: 4
+  ohne_hashtags: [xmas, autumn]   # andere Saisons passen nicht in diesen Post
+szenen:
+  hook:
+    - text: "Stitch some Easter joy"
+      pflicht: true
+  info:
+    - text: ["{name_satz}", "{name_haupt}"]
+      pflicht: true
+    - text: "{varianten}"
+    - text: "{masse}"
+    - text: "Formats: {formate}"
+  ende:
+    - text: "Download now"
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  Easter is coming! 🐣 {name_satz} – machine embroidery design by Elvesideas
+  {beschreibung_kurz}
+
+  Instant download: {link}
+
+  #easterembroidery #easterdecor #machineembroidery #embroiderydesign {tag_hashtags}

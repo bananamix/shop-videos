@@ -34,6 +34,8 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 - Englisch, kurz: höchstens 2 Zeilen, ca. 28 Zeichen je Zeile, gut lesbar auf dem Handy (≥ 48 px bei 1080 px Breite).
 - Kontrast: weißer Text auf Petrol-Band (Logo-Farbe), abgerundet; nie direkt auf unruhigem Bild ohne Band oder Kontur.
 - Text bewegt sich mit: kurz einblenden und 20–30 px nach oben gleiten (0,4 s), nicht hart erscheinen.
+- Zu langer Text wird nicht gekürzt oder verkleinert, sondern ist ein Fehler. Vorlagen dürfen Alternativen angeben (`text: ["{name_satz}", "{name_haupt}"]`); die erste, die auf 2 Zeilen passt, gilt.
+- Info-Zeilen stehen in der Vorlage nach Vorrang; leere fallen weg, die ersten 4 kommen ins Video. Nur eindeutige Fakten (Maße, Stichzahl nur bei Einzelwerten, keine Spannen).
 - **Kein Preis**, keine Rabatte, keine Daten, die veralten (Angebote wechseln wöchentlich).
 - Reels: oben ~220 px, unten ~400 px, rechts ~160 px frei lassen (Instagram-Bedienelemente, ungeprüft).
 - Galerie-Videos sind zeitlos (keine Saison), Saison nur in Reels.
@@ -59,7 +61,7 @@ Ein Video hilft der Produktseite nur, wenn Suchmaschinen verstehen, was es zeigt
 - Video nicht automatisch mit Ton starten; Galerie-Video stumm, Schleife erlaubt.
 
 ## 8. Prüfen vor der Freigabe
-1. `python3 -m unittest discover -s tests` grün.
+1. `python3 -m unittest discover -s tests` grün; nach Änderungen an Vorlagen oder `daten.py` die Stichprobe (`python3 -m renderer.pruefen`, siehe README) ohne Fehler.
 2. Kontaktbogen ansehen (Bilder bei 1, 4, 7, 10, 13 s): Bewegung erkennbar, Text lesbar, nichts abgeschnitten.
 3. Dauer 15,0 s, Größe < 6 MB, Poster vorhanden, `seo.json` vollständig.
 4. Bewegungen und Übergänge im Log: keine Wiederholung direkt hintereinander.

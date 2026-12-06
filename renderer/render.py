@@ -20,7 +20,7 @@ from PIL import Image
 
 from . import clip, seo
 from .daten import Produkt
-from .vorlagen import VorlagenFehler, alle_vorlagen, fuelle, texte, waehle
+from .vorlagen import VorlagenFehler, alle_vorlagen, caption, texte, waehle
 
 WURZEL = Path(__file__).resolve().parent.parent
 
@@ -88,6 +88,7 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
             continue
         vorlage = waehle(vorlagen, produkt, verwendung, datum, auftrag.get(f"vorlage_{verwendung}"))
         t = texte(vorlage, werte)
+        post = caption(vorlage, werte) if verwendung == "reel" else ""  # vor dem Rendern prüfen
         basis = f"{seo_info['dateiname']}{endung}"
         start = time.time()
         plan = clip.rendern(bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
@@ -98,7 +99,7 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
         seo_dateien[fmt] = {"video": f"{basis}.mp4", "poster": f"{basis}-poster.jpg", "vorlage": vorlage.name,
                             "schnitt": plan}
         if verwendung == "reel":
-            (ziel / "caption.txt").write_text(fuelle(vorlage.caption, werte) + "\n", encoding="utf-8")
+            (ziel / "caption.txt").write_text(post + "\n", encoding="utf-8")
     seo.schreiben(ziel / "seo.json", seo_info, seo_dateien)
     return meldungen
 

@@ -8,14 +8,17 @@ passt_wenn:
   monate: [10, 11, 12]
 regeln:
   max_zeichen_zeile: 28
+  max_info_zeilen: 4
+  ohne_hashtags: [eastertime, autumn]   # andere Saisons passen nicht in diesen Post
 szenen:
   hook:
     - text: "Stitch some Christmas joy"
       pflicht: true
   info:
-    - text: "{name_satz}"
+    - text: ["{name_satz}", "{name_haupt}"]
       pflicht: true
     - text: "{varianten}"
+    - text: "{masse}"
     - text: "Formats: {formate}"
   ende:
     - text: "Download now"

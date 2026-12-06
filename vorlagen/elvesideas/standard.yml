@@ -1,18 +1,22 @@
 # Standardvorlage: zeitlos, passt zu jedem Artikel. Für Galerie (1:1) und Reels (9:16).
+# Platzhalter: renderer/daten.py → platzhalter(). Ein Text als Liste = Alternativen, die erste passende gilt.
 name: standard
 prioritaet: 0
 verwendung: [galerie, reel]
 regeln:
   max_zeichen_zeile: 28      # pro Bildschirmzeile; erlaubt sind höchstens 2 Zeilen
+  max_info_zeilen: 4         # so viele Detail-Einstellungen hat der Clip
 szenen:
-  hook:                      # 0–3 s, erstes Bild
-    - text: "{name_satz}"
+  hook:                      # 0–2,5 s, erstes Bild
+    - text: ["{name_satz}", "{name_haupt}"]   # zu langer Name -> Teil vor dem Gedankenstrich
       pflicht: true
-  info:                      # 3–11 s, weitere Bilder, eine Zeile je Bild
-    - text: "Machine embroidery design"
+  info:                      # 2,5–11,5 s, eine Zeile je Detail-Einstellung; Reihenfolge = Vorrang, leere fallen weg
+    - text: "{art}"
     - text: "{varianten}"
+    - text: "{masse}"
     - text: "Formats: {formate}"
-  ende:                      # 11–15 s, Abschluss mit Logo
+    - text: "{stiche}"
+  ende:                      # 11,5–15 s, Abschluss mit Logo
     - text: "Download now"
       pflicht: true
     - text: "{domain}"

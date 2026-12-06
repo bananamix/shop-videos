@@ -30,6 +30,53 @@ def erster_satz(wert: str, max_zeichen: int = 140) -> str:
     return satz if len(satz) <= max_zeichen else satz[: max_zeichen - 1].rstrip() + "…"
 
 
+# Vorsilben, die im Shop vor vielen Namen stehen und im Video doppelt wären ("Machine embroidery design" steht dort ohnehin)
+NAME_VORSILBE = re.compile(r"^(machine embroidery|embroidery design)\s+(design\s+)?", re.I)
+NAME_NACHSILBE = re.compile(r"\s*[–-]?\s*(machine embroidery( design)?|embroidery design)$", re.I)
+# Beiwerk, das im Titel steht, aber nicht ins Video gehört (Freebie steht für "gratis" – kein Preis im Video)
+NAME_BEIWERK = re.compile(r"\s*[–-]\s*(freebie|free standing lace|3d free standing lace)$", re.I)
+
+GROESSEN_REIHENFOLGE = ["small", "medium", "large", "extra large"]
+
+
+def kurzname(name: str) -> str:
+    """Name ohne "Machine embroidery …"-Vorsilbe und ohne Beiwerk wie "– freebie"."""
+    kurz = NAME_BEIWERK.sub("", NAME_NACHSILBE.sub("", NAME_VORSILBE.sub("", name))).strip(" –-")
+    return kurz or name
+
+
+def hauptname(name: str) -> str:
+    """Teil vor dem Gedankenstrich: "Wild crocus – spring greetings from garden" -> "Wild crocus"."""
+    return re.split(r"\s+[–-]\s+|:\s+", name, maxsplit=1)[0].strip()
+
+
+def _zahl(wert: str) -> float:
+    return float(wert.replace(",", "."))
+
+
+def masse_aus_kurzbeschreibung(text: str) -> tuple[float, float] | None:
+    """Eindeutige Maße "Size in cm: 9,70 x 16,63" -> (9.7, 16.63). Bei Spannen, Sets oder Listen: None."""
+    m = re.search(r"size in cm\s*:\s*([\d,.]+)\s*x\s*([\d,.]+)\s*(?:cm\s*)?(?=size in inch|colou?rs|stitches|$)", text, re.I)
+    if not m:
+        return None
+    try:
+        return _zahl(m.group(1)), _zahl(m.group(2))
+    except ValueError:
+        return None
+
+
+def ganzzahl_nach(text: str, wort: str) -> int | None:
+    """Eindeutige Zahl nach "Stitches:" oder "Colors:" ("33.120" -> 33120). Bei Spannen ("3 – 6", "to", "/"): None."""
+    m = re.search(wort + r"\s*:\s*([\d.]+)\s*(?=size|colou?rs|stitches|$)", text, re.I)
+    if not m or re.fullmatch(r"\d{1,3}(\.\d{3})*|\d+", m.group(1)) is None:
+        return None
+    return int(m.group(1).replace(".", ""))
+
+
+def _cm(wert: float) -> str:
+    return f"{wert:.1f}".rstrip("0").rstrip(".")
+
+
 @dataclass
 class Produkt:
     id: int
@@ -37,6 +84,7 @@ class Produkt:
     slug: str
     permalink: str
     beschreibung: str
+    kurzbeschreibung: str
     tags: list[str]
     kategorien: list[str]
     attribute: dict[str, list[str]]
@@ -61,6 +109,7 @@ class Produkt:
             slug=daten["slug"],
             permalink=daten.get("permalink", ""),
             beschreibung=_text(daten.get("description", "")),
+            kurzbeschreibung=_text(daten.get("short_description", "")),
             tags=[_text(t["name"]) for t in daten.get("tags", [])],
             kategorien=[_text(k["name"]) for k in daten.get("categories", [])],
             attribute=attribute,
@@ -76,25 +125,78 @@ class Produkt:
         """Kurze Zeile zu den Varianten, leer wenn es keine gibt."""
         groessen = self.attribute.get("size")
         if groessen:
-            reihenfolge = ["small", "medium", "large", "extra large"]
-            groessen = sorted(groessen, key=lambda g: reihenfolge.index(g.lower()) if g.lower() in reihenfolge else 99)
+            r = GROESSEN_REIHENFOLGE
+            groessen = sorted(groessen, key=lambda g: r.index(g.lower()) if g.lower() in r else 99)
             if len(groessen) == 1:
                 return f"Size: {groessen[0]}"
             return f"{len(groessen)} sizes: " + " · ".join(groessen)
         typen = [t.lower() for t in self.attribute.get("type", [])]
         if "one design" in typen and "separate files" in typen:
             return "One design or separate files"
+        if len(typen) > 1:  # Motive zur Auswahl; die Namen sind teils deutsch, daher nur die Anzahl
+            return f"{len(typen)} motifs to choose from"
         return ""
 
+    def art_text(self) -> str:
+        """Art des Designs: FSL und In-the-hoop gesondert, sonst allgemein."""
+        kategorien = {k.lower() for k in self.kategorien}
+        if "fsl" in kategorien or re.search(r"free standing lace|\bfsl\b", self.name, re.I):
+            return "Free standing lace (FSL)"
+        if "in the hoop" in {t.lower() for t in self.tags} or re.search(r"\bith\b|in the hoop", self.name, re.I):
+            return "In-the-hoop design"
+        return "Machine embroidery design"
+
+    def masse_text(self) -> str:
+        """ "Size: 9.7 × 16.6 cm (3.8 × 6.5 in)" – nur bei eindeutigen Maßen und ohne Größenauswahl.
+
+        Zoll werden aus cm berechnet, weil die Zoll-Angaben im Shop nicht immer stimmen.
+        """
+        if self.attribute.get("size"):
+            return ""
+        masse = masse_aus_kurzbeschreibung(self.kurzbeschreibung)
+        if not masse:
+            return ""
+        b, h = masse
+        return f"Size: {_cm(b)} × {_cm(h)} cm ({b / 2.54:.1f} × {h / 2.54:.1f} in)"
+
+    def stiche_text(self) -> str:
+        stiche = ganzzahl_nach(self.kurzbeschreibung, "stitches")
+        farben = ganzzahl_nach(self.kurzbeschreibung, "colou?rs")
+        teile = []
+        if farben:
+            teile.append(f"{farben} colour" + ("s" if farben > 1 else ""))
+        if stiche:
+            teile.append(f"{stiche:,} stitches")
+        return " · ".join(teile)
+
+    def hashtags(self) -> str:
+        """Tags und Art als Hashtags, ohne Doppelte."""
+        roh = list(self.tags)
+        art = self.art_text()
+        if art.startswith("Free standing"):
+            roh += ["freestandinglace", "fsl"]
+        elif art.startswith("In-the-hoop"):
+            roh += ["inthehoop", "ith"]
+        tags: list[str] = []
+        for t in roh:
+            h = re.sub(r"[^a-z0-9]", "", t.lower())
+            if h and h not in tags:
+                tags.append(h)
+        return " ".join("#" + h for h in tags)
+
     def platzhalter(self, stil: dict) -> dict[str, str]:
-        hashtags = " ".join("#" + re.sub(r"[^a-z0-9]", "", t.lower()) for t in self.tags)
+        kurz = kurzname(self.name)
         return {
             "name": self.name,
-            "name_satz": satzanfang(self.name),
+            "name_satz": satzanfang(kurz),
+            "name_haupt": satzanfang(hauptname(kurz)),
+            "art": self.art_text(),
             "varianten": self.varianten_text(),
+            "masse": self.masse_text(),
+            "stiche": self.stiche_text(),
             "formate": stil.get("formate", ""),
             "domain": stil.get("domain", ""),
             "link": self.permalink,
             "beschreibung_kurz": erster_satz(self.beschreibung),
-            "tag_hashtags": hashtags,
+            "tag_hashtags": self.hashtags(),
         }

@@ -29,19 +29,47 @@ python3 -m renderer.render beispiele/* --formate galerie   # nur quadratisch
 
 Ergebnis in `ausgabe/<slug>/` (nicht im Repo).
 
-## Neue Vorlage
+## Vorlagen
 
-Datei `vorlagen/elvesideas/<name>.yml` anlegen (Muster: `standard.yml`, `xmas.yml`), Platzhalter siehe `renderer/daten.py` → `platzhalter()`. Danach Tests laufen lassen.
+Datei `vorlagen/elvesideas/<name>.yml` anlegen (Muster: `standard.yml`, `xmas.yml`). Danach Tests und Stichprobe laufen lassen.
+
+- **Auswahl:** `auftrag.yml` erzwingt eine Vorlage, sonst gilt die höchste `prioritaet` unter den passenden (`verwendung`, `passt_wenn: tags / kategorien / monate`). Saisonvorlagen (`xmas`, `ostern`, `herbst`) nur für Reels.
+- **Alternativen:** `text: ["{name_satz}", "{name_haupt}"]` – die erste nicht leere Fassung, die auf 2 Zeilen passt.
+- **Info-Zeilen:** in der Reihenfolge des Vorrangs; leere fallen weg, die ersten 4 kommen ins Video (`max_info_zeilen`).
+- **Caption:** höchstens 2200 Zeichen und 30 Hashtags; `ohne_hashtags` lässt Tags anderer Saisons weg.
+
+| Platzhalter | Quelle | Beispiel |
+|---|---|---|
+| `name_satz` | Name ohne „Machine embroidery …“ und „– freebie“ | Angel with candle in the realm of dreams |
+| `name_haupt` | Teil vor dem Gedankenstrich | Wild crocus |
+| `art` | Kategorie FSL, Tag „in the hoop“ oder „ITH“ im Namen | Free standing lace (FSL) |
+| `varianten` | Attribut size / type | 3 sizes: small · medium · large · 23 motifs to choose from |
+| `masse` | Kurzbeschreibung, nur eindeutige Maße ohne Größenauswahl; Zoll aus cm berechnet | Size: 9.7 × 16.6 cm (3.8 × 6.5 in) |
+| `stiche` | Kurzbeschreibung, nur eindeutige Zahlen | 11 colours · 22,500 stitches |
+| `formate`, `domain` | `stil.yml` | |
+| `beschreibung_kurz`, `link`, `tag_hashtags` | Beschreibung, Permalink, Tags + Art | |
+
+## Stichprobe
+
+Prüft alle Vorlagen gegen echte Artikel, ohne zu rendern (höchstens 20 je Vorlage, `--anzahl`). Eingabe sind gespeicherte Antworten der öffentlichen Store API:
+
+```bash
+curl -s "https://elvesideas.com/wp-json/wc/store/v1/products?per_page=100&page=1" > /tmp/p1.json
+curl -s "https://elvesideas.com/wp-json/wc/store/v1/products?per_page=100&page=2" > /tmp/p2.json
+python3 -m renderer.pruefen /tmp/p1.json /tmp/p2.json > /tmp/stichprobe.md
+```
+
+Letzter Lauf: `berichte/stichprobe-2026-12-06.md`.
 
 ## Stand
 
-Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 6 „Phasen“. Kurzfassung (Stand 30.11.2026):
+Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 6 „Phasen“. Kurzfassung (Stand 06.12.2026):
 
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 0 Bestandsaufnahme | Artikel, Attribute, Videofelder, Upload-Grenze; Anzeige über WooCommerce-Galerie-Video (Weg B) | ✅ erledigt |
 | 1 Prototyp lokal | Renderer, Vorlagen `standard` + `xmas`, Skill `produktvideo`, SEO-Angaben, Tests | 🟡 gemergt; Abnahme: 3 Clips gefallen, 15 s, Text im sicheren Bereich. Reels (9:16) noch erste Fassung |
-| 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | offen |
+| 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | 🟡 Branch `claude/zealous-fermi-7lotal`: Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok; Abnahme der Texte offen |
 | 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | offen, Server nötig |
 | 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | offen, Server nötig |
 | 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |

@@ -9,7 +9,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .daten import Produkt, erster_satz, satzanfang
+from .daten import Produkt, erster_satz, kurzname, satzanfang
 
 ZUSATZ = "machine-embroidery-design"
 
@@ -23,7 +23,7 @@ def slugify(text: str, max_laenge: int = 70) -> str:
 
 
 def angaben(produkt: Produkt, stil: dict) -> dict:
-    name = satzanfang(produkt.name)
+    name = satzanfang(kurzname(produkt.name))  # ohne "Machine embroidery …"-Vorsilbe, steht im Titel ohnehin
     formate = stil.get("formate", "")
     beschreibung = erster_satz(produkt.beschreibung, 160)
     if formate:
