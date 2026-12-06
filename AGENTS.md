@@ -24,6 +24,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
 - `renderer/dienst.py`, `Dockerfile`, `docker-compose.yml` – Dienst auf dem Server (Phase 4): ohne Netz, Austausch mit n8n nur über `jobs/`; Protokoll in `docs/server.md`. Einstellungen je Artikel in `auftraege/<shop>/<slug>.yml`
 - `wordpress/mu-plugins/` – Endpunkt `produktvideo` für das Galerie-Video (Phase 3, auf dem Server), Erläuterung in `wordpress/README.md`; Test in `tests/php/`. Auf dem Server nur über Befehlsblöcke (Datei vom Merge-Commit mit Prüfsumme)
+- `n8n/` – Workflows „Shop elvesideas – Video Abgleich/Galerie“: Code in `n8n/src/`, `python3 n8n/bauen.py` erzeugt `n8n/workflows/*.json`; keine Zugangsdaten in den Dateien. Einrichtung in `n8n/README.md`
 - `tests/` – `python3 -m unittest discover -s tests`
 - `.agents/skills/` – maßgebliche Skills (`produktvideo`: Regeln für Bewegung, Schnitt, Text, SEO). `.claude/skills/` ist eine Kopie; nur in `.agents/skills/` bearbeiten und danach kopieren
 

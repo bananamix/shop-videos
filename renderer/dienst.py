@@ -38,6 +38,7 @@ from .vorlagen import VorlagenFehler
 # Erhöhen, wenn sich das Aussehen aller Videos ändern soll (z. B. neuer Schnitt in clip.py).
 RENDER_STAND = "2026-12-06"
 FEHLER_AUFBEWAHREN = dt.timedelta(days=14)
+EINGANG_AUFBEWAHREN = dt.timedelta(hours=12)  # angelegt, aber nie "bereit" geworden
 FORMATE = ("galerie",)  # Reels erst mit Phase 5 (Posten)
 
 
@@ -108,7 +109,8 @@ def abgleich(jobs: Path, shop: str, stapel: int) -> dict | None:
     katalog = lies_json(katalog_datei, [])
     stand = lies_json(jobs / "stand.json", {})
     v_hash = vorlagen_hash(shop)
-    in_arbeit = {p.name for d in ("eingang", "fertig") if (jobs / d).exists() for p in (jobs / d).iterdir()}
+    in_arbeit = {p.parent.name for p in (jobs / "eingang").glob("*/bereit")} | (
+        {p.name for p in (jobs / "fertig").iterdir()} if (jobs / "fertig").exists() else set())
     offen, uebersprungen = [], []
     for d in sorted(katalog, key=lambda d: d.get("id", 0)):
         slug, pid = d.get("slug", ""), str(d.get("id"))
@@ -132,6 +134,8 @@ def abgleich(jobs: Path, shop: str, stapel: int) -> dict | None:
             bilder.append({"id": b["id"], "url": b.get("src", ""), "datei": f"{len(bilder) + 1:02d}-{b['id']}"})
         offen.append({"id": d["id"], "slug": slug, "fingerabdruck": fp, "bilder": bilder})
     katalog_zeit = dt.datetime.fromtimestamp(katalog_datei.stat().st_mtime, dt.timezone.utc).replace(microsecond=0)
+    for a in offen[:stapel]:  # n8n kann keine Ordner anlegen
+        (jobs / "eingang" / a["slug"] / "bilder").mkdir(parents=True, exist_ok=True)
     ergebnis = {"erstellt": jetzt(), "katalog_zeit": katalog_zeit.isoformat(), "katalog": len(katalog), "offen_gesamt": len(offen),
                 "auftraege": offen[:stapel], "uebersprungen": uebersprungen}
     schreibe_json(ziel, ergebnis)
@@ -210,6 +214,13 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
             meldungen.append(f"HOCH   {ordner.name}")
         if geaendert:
             schreibe_json(jobs / "stand.json", stand)
+    eingang = jobs / "eingang"
+    if eingang.exists():
+        for ordner in eingang.iterdir():
+            if (ordner.is_dir() and not (ordner / "bereit").exists()
+                    and jetzt_zeit - ordner.stat().st_mtime > EINGANG_AUFBEWAHREN.total_seconds()):
+                shutil.rmtree(ordner)
+                meldungen.append(f"VERWORFEN {ordner.name} (nie bereit)")
     fehler = jobs / "fehler"
     if fehler.exists():
         for ordner in fehler.iterdir():
