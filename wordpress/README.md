@@ -4,15 +4,20 @@
 
 | Aufruf | Wirkung |
 |---|---|
-| `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 1, gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
+| `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 0 = gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
 | `DELETE /wp-json/elvesideas/v1/produktvideo/<id>` | entfernt das Video des Bots (für `video: false` und zum Zurückrollen) |
 
 Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).
+
+`mu-plugins/elvesideas-galerie-test.php` (vorübergehend) schaltet die WooCommerce-Produktgalerie nur auf den Produktseiten ein, deren ID in der Option `elvesideas_wc_galerie_test` steht. Grund: Flatsome zeigt Galerie-Videos nur mit „WooCommerce product gallery“ (Flatsome → Advanced). Diese Einstellung wirkt sofort auf alle Seiten und hat keine Vorschau.
 
 ## Stand
 
 - Endpunkt und Tests fertig, **noch nicht auf dem Server**.
 - Prüfblock ausgeführt (06.12.2026): WooCommerce 11.3.1, Schalter `woocommerce_feature_product_gallery_videos_enabled` = `no`. `ProductMediaGallery::set_stored_video_gallery_items( WC_Product, array ): array` und `get_stored_video_gallery_items( WC_Product )` sind statisch; das Plugin ist darauf angepasst. `mu-plugins/` gibt es (`www-data`, 755), Rolle `medien_upload` noch nicht, Testartikel 18552 veröffentlicht.
+- Erster Test 06.12.2026 an 18552: Upload als `medien-bot`, Endpunkt 200, Bot darf das Produkt nicht bearbeiten, ohne Anmeldung 401. Der Eintrag steht in `_wc_video_gallery`, WooCommerce liefert das Video für die Anzeige.
+- **Auf der Seite fehlte das Video:** Flatsome 3.20.13 nimmt Videos nur in die Galerie, wenn `product_gallery_woocommerce` an ist (`product-thumbnails.php`, Zeile 36: „Flatsome galleries keep the image-only list“). Zurzeit ist die Einstellung `0`, `product_lightbox` steht auf `flatsome`, `additional_variation_images` auf `0` (geht also nicht verloren). Test an einem Artikel mit `elvesideas-galerie-test.php`, danach Entscheidung durch Clemens.
+- `position` 1 ergab Platz 3; jetzt 0 = gleich nach dem Hauptbild.
 - Noch ungeprüft: ob die private Methode `update_video_gallery_meta()` selbst speichert. Das Plugin ruft danach vorsichtshalber `save_meta_data()` auf.
 
 ## Schritt 1: Prüfblock (nur lesend, als adm-cab) – erledigt 06.12.2026

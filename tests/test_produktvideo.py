@@ -10,10 +10,11 @@ WURZEL = Path(__file__).resolve().parent.parent
 @unittest.skipUnless(shutil.which("php"), "php nicht installiert")
 class TestProduktvideoPlugin(unittest.TestCase):
     def test_syntax(self):
-        r = subprocess.run(["php", "-l", str(WURZEL / "wordpress/mu-plugins/elvesideas-produktvideo.php")],
-                           capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for datei in sorted((WURZEL / "wordpress/mu-plugins").glob("*.php")):
+            r = subprocess.run(["php", "-l", str(datei)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_endpunkt(self):
-        r = subprocess.run(["php", str(WURZEL / "tests/php/produktvideo_test.php")], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for test in sorted((WURZEL / "tests/php").glob("*_test.php")):
+            r = subprocess.run(["php", str(test)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, test.name + "\n" + r.stdout + r.stderr)

@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const ELVESIDEAS_PV_FAEHIGKEIT = 'elvesideas_produktvideo';
 const ELVESIDEAS_PV_META       = '_wc_video_gallery';
 const ELVESIDEAS_PV_HOECHSTALTER = DAY_IN_SECONDS;
-const ELVESIDEAS_PV_POSITION   = 1; // gleich nach dem Hauptbild (Konzept: erstes Bild = Produkt)
+const ELVESIDEAS_PV_POSITION   = 0; // Index unter den Galeriebildern nach dem Hauptbild: 0 = gleich nach dem Hauptbild (geprüft 06.12.2026: 1 ergab Platz 3)
 const ELVESIDEAS_PV_KLASSE     = 'Automattic\\WooCommerce\\Internal\\ProductGallery\\ProductMediaGallery';
 
 add_action( 'rest_api_init', 'elvesideas_pv_routen' );
