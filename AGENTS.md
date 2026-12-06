@@ -22,6 +22,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `stil/<shop>/stil.yml` – Farben, Schrift, Domain, Formate; `logo.png` daneben
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
+- `wordpress/mu-plugins/` – Endpunkt `produktvideo` für das Galerie-Video (Phase 3), Erläuterung in `wordpress/README.md`; Test in `tests/php/`
 - `tests/` – `python3 -m unittest discover -s tests`
 - `.agents/skills/` – maßgebliche Skills (`produktvideo`: Regeln für Bewegung, Schnitt, Text, SEO). `.claude/skills/` ist eine Kopie; nur in `.agents/skills/` bearbeiten und danach kopieren
 
