@@ -1,0 +1,98 @@
+<?php
+// Test des MU-Plugins mit Attrappen für WordPress/WooCommerce. Aufruf: php tests/php/produktvideo_test.php
+// (läuft auch über python3 -m unittest, siehe tests/test_produktvideo.py).
+namespace Automattic\WooCommerce\Internal\ProductGallery {
+	class ProductMediaGallery {
+		public static $gespeichert = array();
+		public static function set_stored_video_gallery_items( $produkt_id, $eintraege ) {
+			self::$gespeichert[ $produkt_id ] = $eintraege;
+			update_post_meta( $produkt_id, '_wc_video_gallery', $eintraege );
+			return true;
+		}
+	}
+}
+
+namespace {
+	define( 'ABSPATH', '/' );
+	define( 'DAY_IN_SECONDS', 86400 );
+
+	class WP_Error { public $code; public $daten; function __construct( $c, $m, $d ) { $this->code = $c; $this->daten = $d; } }
+	class WP_REST_Request implements ArrayAccess {
+		private $p; function __construct( $p ) { $this->p = $p; }
+		function offsetExists( $k ): bool { return isset( $this->p[ $k ] ); }
+		function offsetGet( $k ): mixed { return $this->p[ $k ] ?? null; }
+		function offsetSet( $k, $v ): void { $this->p[ $k ] = $v; }
+		function offsetUnset( $k ): void { unset( $this->p[ $k ] ); }
+	}
+
+	$GLOBALS['posts'] = array(); $GLOBALS['meta'] = array(); $GLOBALS['user'] = 7; $GLOBALS['geloescht'] = array();
+	$GLOBALS['routen'] = array(); $GLOBALS['caps'] = array( 7 => array( 'elvesideas_produktvideo' ) );
+	function add_action( $h, $f ) {}
+	function register_rest_route( $ns, $pfad, $def ) { $GLOBALS['routen'][ $ns . $pfad ] = $def; }
+	function current_user_can( $c ) { return in_array( $c, $GLOBALS['caps'][ $GLOBALS['user'] ] ?? array(), true ); }
+	function get_current_user_id() { return $GLOBALS['user']; }
+	function get_post( $id ) { return $GLOBALS['posts'][ $id ] ?? null; }
+	function get_post_meta( $id, $k, $s ) { return $GLOBALS['meta'][ $id ][ $k ] ?? ''; }
+	function update_post_meta( $id, $k, $v ) { $GLOBALS['meta'][ $id ][ $k ] = $v; }
+	function is_wp_error( $x ) { return $x instanceof WP_Error; }
+	function rest_ensure_response( $x ) { return $x; }
+	function clean_post_cache( $id ) {}
+	function wp_delete_attachment( $id, $f ) { $GLOBALS['geloescht'][] = $id; unset( $GLOBALS['posts'][ $id ] ); }
+
+	function post( $id, $typ, $felder = array() ) {
+		$GLOBALS['posts'][ $id ] = (object) array_merge( array( 'ID' => $id, 'post_type' => $typ, 'post_status' => 'publish',
+			'post_mime_type' => '', 'post_author' => 7, 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ), $felder );
+	}
+
+	require __DIR__ . '/../../wordpress/mu-plugins/elvesideas-produktvideo.php';
+
+	$fehler = 0;
+	function pruefe( $bed, $text ) { global $fehler; echo ( $bed ? 'ok   ' : 'FEHLER ' ), $text, PHP_EOL; if ( ! $bed ) $fehler++; }
+	function code( $x ) { return is_wp_error( $x ) ? $x->code . '/' . $x->daten['status'] : 'ok'; }
+
+	elvesideas_pv_routen();
+	$route = $GLOBALS['routen']['elvesideas/v1/produktvideo/(?P<id>\d+)'];
+	pruefe( call_user_func( $route[0]['permission_callback'] ), 'Bot hat die Fähigkeit' );
+	$GLOBALS['user'] = 8;
+	pruefe( ! call_user_func( $route[0]['permission_callback'] ), 'anderer Benutzer ohne Fähigkeit wird abgewiesen' );
+	$GLOBALS['user'] = 7;
+
+	post( 100, 'product' ); post( 101, 'product', array( 'post_status' => 'draft' ) ); post( 102, 'page' );
+	post( 200, 'attachment', array( 'post_mime_type' => 'video/mp4' ) );
+	post( 201, 'attachment', array( 'post_mime_type' => 'image/jpeg' ) );
+	post( 202, 'attachment', array( 'post_mime_type' => 'video/mp4', 'post_author' => 1 ) );
+	post( 203, 'attachment', array( 'post_mime_type' => 'video/mp4', 'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - 2 * 86400 ) ) );
+
+	$r = fn( $p ) => elvesideas_pv_setzen( new WP_REST_Request( $p ) );
+	pruefe( code( $r( array( 'id' => 999, 'video_id' => 200, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_produkt/404', 'unbekanntes Produkt: 404' );
+	pruefe( code( $r( array( 'id' => 102, 'video_id' => 200, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_produkt/404', 'Seite statt Produkt: 404' );
+	pruefe( code( $r( array( 'id' => 101, 'video_id' => 200, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_produkt/409', 'Entwurf: 409' );
+	pruefe( code( $r( array( 'id' => 100, 'video_id' => 201, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_anhang/400', 'Bild als Video: 400' );
+	pruefe( code( $r( array( 'id' => 100, 'video_id' => 200, 'poster_id' => 200 ) ) ) === 'elvesideas_pv_anhang/400', 'Video als Poster: 400' );
+	pruefe( code( $r( array( 'id' => 100, 'video_id' => 202, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_anhang/403', 'fremdes Video: 403' );
+	pruefe( code( $r( array( 'id' => 100, 'video_id' => 203, 'poster_id' => 201 ) ) ) === 'elvesideas_pv_anhang/400', 'Video älter als 24 h: 400' );
+	pruefe( ! isset( $GLOBALS['meta'][100] ), 'nach Fehlern nichts gespeichert' );
+
+	// von Hand eingetragenes Video (gehört Benutzer 1) muss bleiben
+	post( 300, 'attachment', array( 'post_mime_type' => 'video/mp4', 'post_author' => 1 ) );
+	update_post_meta( 100, '_wc_video_gallery', array( array( 'id' => 300, 'source_type' => 'attachment', 'position' => 3, 'poster_id' => 0 ) ) );
+	$x = $r( array( 'id' => 100, 'video_id' => 200, 'poster_id' => 201 ) );
+	pruefe( code( $x ) === 'ok' && count( $x['video_gallery'] ) === 2, 'Video gesetzt, fremdes Video bleibt' );
+	pruefe( $x['video_gallery'][1] === array( 'id' => 200, 'source_type' => 'attachment', 'position' => 1, 'poster_id' => 201 ), 'Eintrag im WooCommerce-Format' );
+
+	// zweites Video ersetzt das erste und löscht es samt Poster
+	post( 210, 'attachment', array( 'post_mime_type' => 'video/mp4' ) ); post( 211, 'attachment', array( 'post_mime_type' => 'image/jpeg' ) );
+	$x = $r( array( 'id' => 100, 'video_id' => 210, 'poster_id' => 211 ) );
+	pruefe( array_column( $x['video_gallery'], 'id' ) === array( 300, 210 ), 'neues Video ersetzt das alte' );
+	pruefe( $GLOBALS['geloescht'] === array( 200, 201 ), 'altes Video und Poster gelöscht, fremdes nicht' );
+
+	$x = elvesideas_pv_entfernen( new WP_REST_Request( array( 'id' => 100 ) ) );
+	pruefe( $x['entfernt'] === 1 && array_column( elvesideas_pv_lesen( 100 ), 'id' ) === array( 300 ), 'DELETE entfernt nur das Bot-Video' );
+	pruefe( in_array( 210, $GLOBALS['geloescht'], true ) && ! in_array( 300, $GLOBALS['geloescht'], true ), 'DELETE löscht nur Bot-Anhänge' );
+
+	update_post_meta( 100, '_wc_video_gallery', '[{"id":300,"source_type":"attachment","position":3,"poster_id":0}]' );
+	pruefe( array_column( elvesideas_pv_lesen( 100 ), 'id' ) === array( 300 ), 'Meta als JSON-Text wird gelesen' );
+
+	echo $fehler ? "$fehler Fehler" . PHP_EOL : 'alle ok' . PHP_EOL;
+	exit( $fehler ? 1 : 0 );
+}

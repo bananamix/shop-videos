@@ -70,8 +70,8 @@ Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-vid
 |---|---|---|
 | 0 Bestandsaufnahme | Artikel, Attribute, Videofelder, Upload-Grenze; Anzeige über WooCommerce-Galerie-Video (Weg B) | ✅ erledigt |
 | 1 Prototyp lokal | Renderer, Vorlagen `standard` + `xmas`, Skill `produktvideo`, SEO-Angaben, Tests | 🟡 gemergt; Abnahme: 3 Clips gefallen, 15 s, Text im sicheren Bereich. Reels (9:16) noch erste Fassung |
-| 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | 🟡 Branch `claude/zealous-fermi-7lotal`: Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok, Texte abgenommen (06.12.2026) |
-| 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | offen, Server nötig |
+| 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | ✅ 06.12.2026 (PR 3): Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok, Texte abgenommen |
+| 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | 🟡 Endpunkt und Tests im Repo (`wordpress/`), Prüfblock für den Server offen |
 | 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | offen, Server nötig |
 | 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |
 | 6 Ausbau | eigene Medien, A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |

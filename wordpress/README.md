@@ -1,0 +1,40 @@
+# WordPress-Teil (Phase 3: Galerie-Video)
+
+`mu-plugins/elvesideas-produktvideo.php` ist ein REST-Endpunkt, über den der Benutzer `medien-bot` genau ein Feld setzt: das Galerie-Video eines Produkts (`_wc_video_gallery`, WooCommerce „Produktgalerie-Videos“, Beta). Konzept: `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 3.4 und Phase 3.
+
+| Aufruf | Wirkung |
+|---|---|
+| `POST /wp-json/elvesideas/v1/produktvideo/<id>` mit `{"video_id": …, "poster_id": …}` | setzt das Video des Bots (Position 1, gleich nach dem Hauptbild), löscht sein voriges Video samt Poster |
+| `DELETE /wp-json/elvesideas/v1/produktvideo/<id>` | entfernt das Video des Bots (für `video: false` und zum Zurückrollen) |
+
+Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).
+
+## Stand
+
+- Endpunkt und Tests fertig, **noch nicht auf dem Server**.
+- Ungeprüft: wie `ProductMediaGallery::set_stored_video_gallery_items()` in WooCommerce 11.3.1 aufgerufen wird (statisch oder Instanz, Parameter). Dafür der Prüfblock unten.
+
+## Schritt 1: Prüfblock (nur lesend, als adm-cab)
+
+Liest die Schnittstelle von WooCommerce, den Funktionsschalter, das MU-Plugin-Verzeichnis und die Rollen. Ändert nichts, gibt keine Geheimnisse aus. Pfad `/opt/stack/elvesideas/data/wp-content` wie im Backup-Skript; *ungeprüft*, ob WooCommerce dort unter `plugins/woocommerce` liegt.
+
+```bash
+W=/opt/stack/elvesideas/data/wp-content
+G=$W/plugins/woocommerce/src/Internal/ProductGallery/ProductMediaGallery.php
+echo "== WooCommerce-Version =="; wp-elves plugin get woocommerce --field=version
+echo "== Schalter Galerie-Videos =="; wp-elves option get woocommerce_feature_product_gallery_videos_enabled
+echo "== Klasse: Namespace, Konstanten, Methoden =="; sudo grep -nE "^namespace|const |function " "$G"
+echo "== set_stored_video_gallery_items =="; sudo grep -n -A30 "function set_stored_video_gallery_items" "$G"
+echo "== get_stored_video_gallery_items / is_feature_enabled =="; sudo grep -n -A12 -E "function (get_stored_video_gallery_items|is_feature_enabled)" "$G"
+echo "== Aufrufer der Klasse =="; sudo grep -rln "ProductMediaGallery" "$W/plugins/woocommerce/src" "$W/plugins/woocommerce/includes" | head -20
+echo "== MU-Plugins =="; sudo ls -la "$W/mu-plugins/"
+echo "== Rollen =="; wp-elves role list --fields=role,name
+echo "== Testartikel Freshly Hatched Chick =="; wp-elves post get 18552 --fields=ID,post_status,post_title
+```
+
+## Danach (nächste Blöcke, erst nach der Ausgabe von Schritt 1)
+
+2. MU-Plugin an die Schnittstelle anpassen, Tests, PR.
+3. Als adm-cab: Datei nach `mu-plugins/` kopieren und `php -l`, Rolle `medien_upload` (`read`, `upload_files`, `elvesideas_produktvideo`) und Benutzer `medien-bot` anlegen. Das Anwendungspasswort legt Clemens selbst an und trägt es nur in n8n ein.
+4. Funktionsschalter „Produktgalerie-Videos“ einschalten, ein Video für **Freshly Hatched Chick** von Hand hochladen und den Endpunkt aufrufen.
+5. Abnahme: Video in der Galerie, Seite nicht langsamer (`preload`, Poster), WP Rocket „Kritisches CSS neu generieren“, und Probe, dass der Bot nichts anderes kann (Preis ändern → 403).
