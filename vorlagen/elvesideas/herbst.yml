@@ -1,0 +1,35 @@
+# Saisonvorlage: nur für Reels (Galerie-Videos bleiben zeitlos),
+# nur für Artikel mit Tag "autumn" und nur in den Monaten [9, 10, 11].
+name: herbst
+prioritaet: 10
+verwendung: [reel]
+passt_wenn:
+  tags: [autumn]
+  monate: [9, 10, 11]
+regeln:
+  max_zeichen_zeile: 28
+  max_info_zeilen: 4
+  ohne_hashtags: [xmas, eastertime]   # andere Saisons passen nicht in diesen Post
+szenen:
+  hook:
+    - text: "Stitch the colours of autumn"
+      pflicht: true
+  info:
+    - text: ["{name_satz}", "{name_haupt}"]
+      pflicht: true
+    - text: "{gratis}"
+    - text: "{varianten}"
+    - text: "{masse}"
+    - text: "Formats: {formate}"
+  ende:
+    - text: "Download now"
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  Autumn is here! 🍂 {name_satz} – machine embroidery design by Elvesideas
+  {beschreibung_kurz}
+
+  {download}: {link}
+
+  #autumnembroidery #falldecor #machineembroidery #embroiderydesign {tag_hashtags}
