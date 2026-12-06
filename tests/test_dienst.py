@@ -1,0 +1,170 @@
+"""Tests für den Renderer-Dienst (jobs/-Protokoll). Aufruf: python -m unittest discover -s tests"""
+import json
+import os
+import shutil
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from renderer import dienst
+
+WURZEL = Path(__file__).resolve().parent.parent
+BEISPIEL = WURZEL / "beispiele" / "freshly-hatched-chick"
+
+
+def produkt(pid, slug, bilder=(1, 2), name="Spring gnome"):
+    return {"id": pid, "slug": slug, "name": name, "permalink": f"https://elvesideas.com/product/{slug}/",
+            "description": "", "short_description": "", "tags": [], "categories": [], "attributes": [],
+            "images": [{"id": b, "src": f"https://elvesideas.com/wp-content/uploads/{b}.jpg"} for b in bilder],
+            "prices": {"price": "300"}}
+
+
+class Basis(unittest.TestCase):
+    def setUp(self):
+        self.jobs = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.jobs, ignore_errors=True)
+
+    def katalog(self, produkte):
+        dienst.schreibe_json(self.jobs / "katalog" / "katalog.json", produkte)
+        alt = time.time() - 100  # auftraege.json soll danach jünger sein
+        os.utime(self.jobs / "katalog" / "katalog.json", (alt, alt))
+
+
+class TestFingerabdruck(Basis):
+    def test_preis_aendert_nichts(self):
+        a, b = produkt(1, "a"), produkt(1, "a")
+        b["prices"] = {"price": "150"}
+        self.assertEqual(dienst.fingerabdruck(a, "elvesideas"), dienst.fingerabdruck(b, "elvesideas"))
+
+    def test_name_und_bilder_aendern(self):
+        a = dienst.fingerabdruck(produkt(1, "a"), "elvesideas")
+        self.assertNotEqual(a, dienst.fingerabdruck(produkt(1, "a", name="Other"), "elvesideas"))
+        self.assertNotEqual(a, dienst.fingerabdruck(produkt(1, "a", bilder=(2, 1)), "elvesideas"))
+
+    def test_vorlagen_aendern(self):
+        d = produkt(1, "a")
+        self.assertNotEqual(dienst.fingerabdruck(d, "elvesideas", "x"), dienst.fingerabdruck(d, "elvesideas", "y"))
+
+
+class TestAbgleich(Basis):
+    def test_neue_produkte_werden_beauftragt(self):
+        self.katalog([produkt(2, "b", bilder=(5, 5, 6)), produkt(1, "a"), produkt(3, "c", bilder=())])
+        a = dienst.abgleich(self.jobs, "elvesideas", 30)
+        self.assertEqual([x["slug"] for x in a["auftraege"]], ["a", "b"])
+        self.assertEqual(a["auftraege"][1]["bilder"],  # doppelte Bild-IDs nur einmal
+                         [{"id": 5, "url": "https://elvesideas.com/wp-content/uploads/5.jpg", "datei": "01-5"},
+                          {"id": 6, "url": "https://elvesideas.com/wp-content/uploads/6.jpg", "datei": "02-6"}])
+        self.assertEqual(a["uebersprungen"], [{"id": 3, "slug": "c", "grund": "keine Bilder"}])
+        self.assertTrue((self.jobs / "auftraege.json").exists())
+        self.assertIsNone(dienst.abgleich(self.jobs, "elvesideas", 30), "derselbe Katalog nur einmal")
+
+    def test_stapel_begrenzt(self):
+        self.katalog([produkt(i, f"p{i}") for i in range(1, 11)])
+        a = dienst.abgleich(self.jobs, "elvesideas", 3)
+        self.assertEqual(len(a["auftraege"]), 3)
+        self.assertEqual(a["offen_gesamt"], 10)
+
+    def test_aktuelle_und_laufende_auslassen(self):
+        a, b, c = produkt(1, "a"), produkt(2, "b"), produkt(3, "c")
+        dienst.schreibe_json(self.jobs / "stand.json", {"1": {"fingerabdruck": dienst.fingerabdruck(a, "elvesideas")}})
+        (self.jobs / "eingang" / "b").mkdir(parents=True)
+        dienst.schreibe_json(self.jobs / "fehler" / "c" / "ergebnis.json",
+                             {"fingerabdruck": dienst.fingerabdruck(c, "elvesideas")})
+        self.katalog([a, b, c])
+        erg = dienst.abgleich(self.jobs, "elvesideas", 30)
+        self.assertEqual(erg["auftraege"], [])
+        self.assertEqual(erg["uebersprungen"][0]["grund"], "Fehler beim letzten Rendern")
+
+    def test_geaendertes_produkt_wieder_beauftragt(self):
+        a = produkt(1, "a")
+        dienst.schreibe_json(self.jobs / "stand.json", {"1": {"fingerabdruck": "alt"}})
+        self.katalog([a])
+        self.assertEqual(len(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"]), 1)
+
+    def test_video_false_aus_repo(self):
+        self.katalog([produkt(1, "a")])
+        with mock.patch.object(dienst, "auftrag_im_repo", return_value={"video": False}):
+            erg = dienst.abgleich(self.jobs, "elvesideas", 30)
+        self.assertEqual(erg["auftraege"], [])
+        self.assertEqual(erg["uebersprungen"][0]["grund"], "video: false")
+
+
+class TestRendern(Basis):
+    def eingang(self, slug="freshly-hatched-chick", bereit=True):
+        ziel = self.jobs / "eingang" / slug
+        shutil.copytree(BEISPIEL, ziel)
+        if bereit:
+            (ziel / "bereit").touch()
+        return ziel
+
+    def test_ohne_bereit_wird_gewartet(self):
+        ordner = self.eingang(bereit=False)
+        self.assertEqual(dienst.rendern(self.jobs, "elvesideas"), [])
+        self.assertTrue(ordner.exists())
+
+    def test_falscher_ordner_landet_in_fehler(self):
+        self.eingang(slug="anderer-name")
+        m = dienst.rendern(self.jobs, "elvesideas")
+        self.assertIn("FEHLER", m[0])
+        e = json.loads((self.jobs / "fehler" / "anderer-name" / "ergebnis.json").read_text())
+        self.assertEqual(e["status"], "fehler")
+        self.assertIn("passt nicht", e["fehler"])
+        self.assertFalse((self.jobs / "eingang" / "anderer-name").exists())
+
+    def test_ohne_bilder_landet_in_fehler(self):
+        ordner = self.eingang()
+        shutil.rmtree(ordner / "bilder")
+        dienst.rendern(self.jobs, "elvesideas")
+        e = json.loads((self.jobs / "fehler" / "freshly-hatched-chick" / "ergebnis.json").read_text())
+        self.assertIn("keine verwendbaren Bilder", e["fehler"])
+        self.assertTrue(e["fingerabdruck"])
+
+    def test_rendern_und_hochladen(self):
+        """Ganzer Durchlauf mit echtem Video (dauert einige Sekunden)."""
+        self.eingang()
+        m = dienst.rendern(self.jobs, "elvesideas")
+        self.assertTrue(m[0].startswith("OK"), m)
+        fertig = self.jobs / "fertig" / "freshly-hatched-chick"
+        e = json.loads((fertig / "ergebnis.json").read_text())
+        self.assertEqual(e["status"], "ok")
+        self.assertTrue((fertig / e["video"]).stat().st_size > 100_000)
+        self.assertTrue((fertig / e["poster"]).exists())
+        self.assertTrue(e["titel"] and e["beschreibung"] and e["alt_poster"])
+        self.assertFalse((self.jobs / "eingang" / "freshly-hatched-chick").exists())
+        self.assertFalse(list(fertig.glob("*reel*")), "Reels erst ab Phase 5")
+
+        # n8n meldet den Upload, der Dienst merkt sich den Stand und räumt auf
+        dienst.schreibe_json(fertig / "hochgeladen.json", {"video_id": 19055, "poster_id": 19056})
+        dienst.aufraeumen(self.jobs)
+        self.assertFalse(fertig.exists())
+        stand = json.loads((self.jobs / "stand.json").read_text())
+        self.assertEqual(stand[str(e["produkt_id"])]["fingerabdruck"], e["fingerabdruck"])
+        self.assertEqual(stand[str(e["produkt_id"])]["video_id"], 19055)
+
+        # Danach wird derselbe Artikel nicht noch einmal beauftragt
+        self.katalog([json.loads((BEISPIEL / "produkt.json").read_text())])
+        self.assertEqual(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"], [])
+
+
+class TestAufraeumen(Basis):
+    def test_alte_fehler_weg(self):
+        alt = self.jobs / "fehler" / "alt"
+        neu = self.jobs / "fehler" / "neu"
+        for o in (alt, neu):
+            o.mkdir(parents=True)
+        t = time.time() - 15 * 86400
+        os.utime(alt, (t, t))
+        dienst.aufraeumen(self.jobs)
+        self.assertFalse(alt.exists())
+        self.assertTrue(neu.exists())
+
+    def test_fertig_ohne_hochgeladen_bleibt(self):
+        (self.jobs / "fertig" / "a").mkdir(parents=True)
+        dienst.aufraeumen(self.jobs)
+        self.assertTrue((self.jobs / "fertig" / "a").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
