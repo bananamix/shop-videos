@@ -11,17 +11,19 @@ Anzeige: Das Plugin entfernt `autoplay` am Galerie-Video und setzt `preload="non
 
 Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).
 
-`mu-plugins/elvesideas-galerie-test.php` (vorübergehend) schaltet die WooCommerce-Produktgalerie nur auf den Produktseiten ein, deren ID in der Option `elvesideas_wc_galerie_test` steht. Grund: Flatsome zeigt Galerie-Videos nur mit „WooCommerce product gallery“ (Flatsome → Advanced). Diese Einstellung wirkt sofort auf alle Seiten und hat keine Vorschau.
+**Voraussetzung in Flatsome:** „WooCommerce product gallery“ (Flatsome → Advanced → WooCommerce) muss an sein. Flatsome 3.20.13 nimmt Galerie-Videos nur in die WooCommerce-Galerie auf (`product-thumbnails.php`, Zeile 36). Eingeschaltet von Clemens am 06.12.2026, nach einem Test an einem Artikel mit dem inzwischen entfernten MU-Plugin `elvesideas-galerie-test.php` (Git-Verlauf).
 
 ## Stand
 
-- Endpunkt und Tests fertig, **noch nicht auf dem Server**.
+- **Phase 3 erledigt (06.12.2026):** Plugin auf dem Server (Commit `9e78162`), Rolle `medien_upload`, Benutzer `medien-bot` (ID 2085), Funktion „Produktgalerie-Videos“ an, „WooCommerce product gallery“ an, Video an Artikel 18552 (Anhänge 19055/19056). Das Anwendungspasswort für n8n fehlt noch (Phase 4).
 - Prüfblock ausgeführt (06.12.2026): WooCommerce 11.3.1, Schalter `woocommerce_feature_product_gallery_videos_enabled` = `no`. `ProductMediaGallery::set_stored_video_gallery_items( WC_Product, array ): array` und `get_stored_video_gallery_items( WC_Product )` sind statisch; das Plugin ist darauf angepasst. `mu-plugins/` gibt es (`www-data`, 755), Rolle `medien_upload` noch nicht, Testartikel 18552 veröffentlicht.
 - Erster Test 06.12.2026 an 18552: Upload als `medien-bot`, Endpunkt 200, Bot darf das Produkt nicht bearbeiten, ohne Anmeldung 401. Der Eintrag steht in `_wc_video_gallery`, WooCommerce liefert das Video für die Anzeige.
-- **Auf der Seite fehlte das Video:** Flatsome 3.20.13 nimmt Videos nur in die Galerie, wenn `product_gallery_woocommerce` an ist (`product-thumbnails.php`, Zeile 36: „Flatsome galleries keep the image-only list“). Zurzeit ist die Einstellung `0`, `product_lightbox` steht auf `flatsome`, `additional_variation_images` auf `0` (geht also nicht verloren). Test an einem Artikel mit `elvesideas-galerie-test.php`, danach Entscheidung durch Clemens.
+- **Auf der Seite fehlte das Video:** Flatsome 3.20.13 nimmt Videos nur in die Galerie, wenn `product_gallery_woocommerce` an ist (`product-thumbnails.php`, Zeile 36: „Flatsome galleries keep the image-only list“). Zurzeit ist die Einstellung `0`, `product_lightbox` steht auf `flatsome`, `additional_variation_images` auf `0` (geht also nicht verloren). Nach dem Test an einem Artikel hat Clemens die Einstellung am 06.12.2026 für alle Seiten eingeschaltet.
 - `position` 1 ergab Platz 3; jetzt 0 = gleich nach dem Hauptbild.
-- Test mit Galerie-Test an 18552 (06.12.2026, Playwright, Pixel 7): Video auf Folie 2, stumm, startet beim Wechsel und pausiert auf Folie 3. LCP 2,5 s gegenüber 2,2 s bei „Spring Gnome“. Aber 3,9 MB Video schon beim Laden → `autoplay` entfernt, `preload="none"`; simuliert: 0 KB beim Laden, Video läuft trotzdem. WP Rocket „JavaScript verzögern“ startet die Galerie erst nach der ersten Berührung; das gilt für alle Galerien.
+- Test an 18552 (06.12.2026, Playwright, Pixel 7): Video auf Folie 2, stumm, startet beim Wechsel und pausiert auf Folie 3. LCP 2,5 s gegenüber 2,2 s bei „Spring Gnome“. Aber 3,9 MB Video schon beim Laden → `autoplay` entfernt, `preload="none"`; simuliert: 0 KB beim Laden, Video läuft trotzdem. WP Rocket „JavaScript verzögern“ startet die Galerie erst nach der ersten Berührung; das gilt für alle Galerien.
 - Noch ungeprüft: ob die private Methode `update_video_gallery_meta()` selbst speichert. Das Plugin ruft danach vorsichtshalber `save_meta_data()` auf.
+
+- Kontrolle danach (Playwright, Handy und PC; Freshly Hatched Chick, Spring Gnome, vegetable-set1): Galerie und Miniaturen funktionieren, Video nur auf 18552, beim Laden 0 KB Video. Seiten 0,5–0,7 MB, LCP 2,2–3,6 s; wie vorher, die Werte schwanken je Lauf. Offen: WP Rocket „Kritisches CSS neu generieren“ (Clemens).
 
 ## Schritt 1: Prüfblock (nur lesend, als adm-cab) – erledigt 06.12.2026
 
