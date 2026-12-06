@@ -58,6 +58,8 @@ class TestAbgleich(Basis):
                           {"id": 6, "url": "https://elvesideas.com/wp-content/uploads/6.jpg", "datei": "02-6"}])
         self.assertEqual(a["uebersprungen"], [{"id": 3, "slug": "c", "grund": "keine Bilder"}])
         self.assertTrue((self.jobs / "auftraege.json").exists())
+        self.assertTrue((self.jobs / "eingang" / "a" / "bilder").is_dir(), "n8n kann keine Ordner anlegen")
+        self.assertFalse((self.jobs / "eingang" / "c").exists())
         self.assertIsNone(dienst.abgleich(self.jobs, "elvesideas", 30), "derselbe Katalog nur einmal")
 
     def test_stapel_begrenzt(self):
@@ -70,6 +72,7 @@ class TestAbgleich(Basis):
         a, b, c = produkt(1, "a"), produkt(2, "b"), produkt(3, "c")
         dienst.schreibe_json(self.jobs / "stand.json", {"1": {"fingerabdruck": dienst.fingerabdruck(a, "elvesideas")}})
         (self.jobs / "eingang" / "b").mkdir(parents=True)
+        (self.jobs / "eingang" / "b" / "bereit").touch()
         dienst.schreibe_json(self.jobs / "fehler" / "c" / "ergebnis.json",
                              {"fingerabdruck": dienst.fingerabdruck(c, "elvesideas")})
         self.katalog([a, b, c])
@@ -159,6 +162,18 @@ class TestAufraeumen(Basis):
         dienst.aufraeumen(self.jobs)
         self.assertFalse(alt.exists())
         self.assertTrue(neu.exists())
+
+    def test_eingang_ohne_bereit_nach_12_stunden_weg(self):
+        alt, neu, fertig = (self.jobs / "eingang" / n for n in ("alt", "neu", "fertig"))
+        for o in (alt, neu, fertig):
+            (o / "bilder").mkdir(parents=True)
+        (fertig / "bereit").touch()
+        t = time.time() - 13 * 3600
+        for o in (alt, fertig):
+            os.utime(o, (t, t))
+        m = dienst.aufraeumen(self.jobs)
+        self.assertEqual(m, ["VERWORFEN alt (nie bereit)"])
+        self.assertTrue(neu.exists() and fertig.exists())
 
     def test_fertig_ohne_hochgeladen_bleibt(self):
         (self.jobs / "fertig" / "a").mkdir(parents=True)

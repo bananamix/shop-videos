@@ -19,7 +19,7 @@ n8n (Netz, Zugangsdaten)                         Renderer (kein Netz)
 | Datei | schreibt | Inhalt |
 |---|---|---|
 | `katalog/katalog.json` | n8n | alle Produkte der öffentlichen Store API als **eine Liste** (Seiten 1…n zusammengefügt, `per_page=100`) |
-| `auftraege.json` | Renderer | `katalog_zeit`, `offen_gesamt`, `auftraege: [{id, slug, fingerabdruck, bilder: [{id, url, datei}]}]`, `uebersprungen` |
+| `auftraege.json` | Renderer | `katalog_zeit`, `offen_gesamt`, `auftraege: [{id, slug, fingerabdruck, bilder: [{id, url, datei}]}]`, `uebersprungen`. Legt dazu `eingang/<slug>/bilder/` an (n8n kann keine Ordner anlegen); ohne `bereit` nach 12 Stunden wieder gelöscht |
 | `eingang/<slug>/produkt.json` | n8n | das Produkt aus dem Katalog, unverändert |
 | `eingang/<slug>/bilder/<datei>.<endung>` | n8n | jedes Bild aus `bilder`, Dateiname = `datei` (z. B. `01-95`) + beliebige Endung |
 | `eingang/<slug>/bereit` | n8n | leere Datei, **zuletzt** schreiben: erst dann fängt der Renderer an |
@@ -28,13 +28,13 @@ n8n (Netz, Zugangsdaten)                         Renderer (kein Netz)
 | `fehler/<slug>/ergebnis.json` | Renderer | `status: fehler`, `fehler` (Meldung). Wird erst nach einer Änderung am Artikel erneut beauftragt, nach 14 Tagen gelöscht |
 | `stand.json` | Renderer | je Produkt-ID: Fingerabdruck, Video- und Poster-ID, Zeitpunkt des Uploads |
 
-Ablauf in n8n:
+Ablauf in n8n (Workflows in `n8n/`, Einrichtung in `n8n/README.md`):
 
 1. **Abgleich:** Katalog schreiben, etwa eine Minute warten, dann `auftraege.json` lesen. Die Datei gilt nur, wenn `katalog_zeit` zum gerade geschriebenen Katalog passt.
 2. **Galerie:** Für jeden Auftrag die Bilder in `eingang/<slug>/` laden, danach `bereit` schreiben. Dann warten, bis `fertig/<slug>/ergebnis.json` oder `fehler/<slug>/ergebnis.json` da ist (etwa 15 s je Artikel).
 3. Bei `fertig`: Poster und Video in die Mediathek hochladen (Titel, Alt-Text und Beschreibung aus `ergebnis.json`). Dann `POST /wp-json/elvesideas/v1/produktvideo/<produkt_id>` aufrufen, bei 200 `hochgeladen.json` schreiben.
 
-n8n kann keine Dateien löschen. Das Aufräumen macht deshalb der Renderer: `eingang` nach dem Rendern, `fertig` nach `hochgeladen.json`, `fehler` nach 14 Tagen.
+n8n kann keine Dateien löschen. Das Aufräumen macht deshalb der Renderer: `eingang` nach dem Rendern (ohne `bereit` nach 12 Stunden), `fertig` nach `hochgeladen.json`, `fehler` nach 14 Tagen.
 
 ## Wann wird neu gerendert?
 
