@@ -75,7 +75,9 @@ Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-vid
 | 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | ✅ 06.12.2026 (PR 3): Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok, Texte abgenommen |
 | 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | ✅ 06.12.2026: Endpunkt auf dem Server, Galerie-Video an „Freshly Hatched Chick“, WooCommerce-Galerie in Flatsome an (`wordpress/README.md`) |
 | 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | ✅ 08.12.2026: Image `073fc0e`, beide Workflows in n8n veröffentlicht (Abgleich 03:40, Galerie 04:40), alle 107 Artikel haben ein Galerie-Video (fünf Läufe an einem Vormittag, 0 Fehler). Ablauf und Prüfbefehle: `docs/server.md` |
-| 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |
-| 6 Ausbau | eigene Medien, A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |
+| 5 Qualität + Originalmedien (neu 08.12.2026) | OneDrive-Originale (Ordner je Jahr/Artikelnummer, Doppelte, Namen ohne Nummer), Zuordnungsliste, Renderer mit Originalen, Vorlagen/Schnitt/Bewegung überarbeiten, alle 107 neu rendern | offen; Qualitätsmaßstab: Konkurrenz-Beispiele von Clemens |
+| 6 Pinterest (neu) | Reel-Renderer 9:16, Pin-Texte mit Link, Pinterest-API, Workflow mit Freigabe | offen, danach |
+| 7 Instagram/Facebook (früher 5) | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen |
+| 8 Ausbau (früher 6) | A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |
 
 Phasen 1 und 2 brauchen weder Server noch Zugangsdaten. Den Stand bitte im Konzept pflegen und diese Tabelle danach nachziehen.
