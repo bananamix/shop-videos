@@ -66,7 +66,7 @@ Letzter Lauf: `berichte/stichprobe-2026-12-06.md`.
 
 ## Stand
 
-Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 6 „Phasen“. Kurzfassung (Stand 06.12.2026):
+Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 6 „Phasen“. Kurzfassung (Stand 08.12.2026):
 
 | Phase | Inhalt | Stand |
 |---|---|---|
@@ -74,7 +74,7 @@ Maßgeblich ist das Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-vid
 | 1 Prototyp lokal | Renderer, Vorlagen `standard` + `xmas`, Skill `produktvideo`, SEO-Angaben, Tests | 🟡 gemergt; Abnahme: 3 Clips gefallen, 15 s, Text im sicheren Bereich. Reels (9:16) noch erste Fassung |
 | 2 Vorlagen ausbauen | Zuordnung Attribute → Platzhalter, automatische Auswahl, Caption-Vorlage, Stichprobe 20 Artikel je Vorlage | ✅ 06.12.2026 (PR 3): Platzhalter, Vorlagen `ostern`/`herbst`, Stichprobe 107/107 ok, Texte abgenommen |
 | 3 Galerie-Anzeige | Endpunkt `produktvideo` (MU-Plugin), erst an einem Artikel | ✅ 06.12.2026: Endpunkt auf dem Server, Galerie-Video an „Freshly Hatched Chick“, WooCommerce-Galerie in Flatsome an (`wordpress/README.md`) |
-| 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | 🟡 Renderer-Dienst (`docs/server.md`), Stack `shop-video` läuft auf dem Server (06.12.2026), n8n-Workflows in `n8n/` lokal getestet; offen: Einrichtung in n8n, erster Lauf mit 10 Artikeln |
+| 4 Renderer auf dem VPS + Massenlauf | Stack `shop-video`, n8n-Workflows, Stapel über mehrere Nächte | ✅ 08.12.2026: Image `073fc0e`, beide Workflows in n8n veröffentlicht (Abgleich 03:40, Galerie 04:40), alle 107 Artikel haben ein Galerie-Video (fünf Läufe an einem Vormittag, 0 Fehler). Ablauf und Prüfbefehle: `docs/server.md` |
 | 5 Posten | Meta-App, Workflow „Posten“, 1 Reel/Tag | offen, Server nötig |
 | 6 Ausbau | eigene Medien, A/B-Vorlagen, Kennzahlen, danach elfenidee | offen |
 
