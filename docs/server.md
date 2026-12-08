@@ -62,3 +62,29 @@ docker run --rm --network none -u 1000:1000 -v /tmp/sv/jobs:/jobs shop-video-ren
 ```
 
 Ohne Docker: `python3 -m renderer.dienst <jobs-ordner> --einmal`.
+
+## Betrieb auf dem Server (Stand 08.12.2026)
+
+- **Image:** `shop-video-renderer:073fc0e` (Tag in `/opt/stack/shop-video/docker-compose.yml`, Sicherung der Vorgängerfassung `docker-compose.yml.bak-20261208`). Quellcode des Images: `/opt/stack/shop-video/src` (Kopie aus dem Repo, gehört `root`).
+- **Image aktualisieren:** Geänderte Dateien nach `src/` übernehmen (bei wenigen Zeilen als Patch mit Prüfsumme vorher und nachher), `docker build -t shop-video-renderer:<commit> src`, Tag in der Compose-Datei ändern, `docker compose up -d`. Ein Neustart verändert `jobs/` nicht und beauftragt nichts neu, solange sich Vorlagen, Stil und `RENDER_STAND` nicht ändern.
+- **Zeitpläne:** Abgleich täglich 03:40, Galerie täglich 04:40 (Europe/Berlin), `anzahl` 30. Dazwischen liegt eine Stunde zum Rendern (rund 25 s je Artikel, höchstens 30 je Abgleich). Im Normalbetrieb sind es nur wenige Artikel pro Nacht.
+- **Zeiten lesen:** n8n zeigt Ortszeit (UTC+1), Renderer-Log und Serverbefehle UTC.
+
+### Massenlauf von Hand (08.12.2026)
+
+Fünf Läufe (10, 30, 30, 30 und 9 Artikel, der erste zur Probe) an einem Vormittag, 107 Artikel, 0 Fehler. Je Lauf:
+
+1. Abgleich von Hand starten (grün abwarten), der Renderer legt die Ordner an und schreibt `auftraege.json`.
+2. Rendern abwarten: `ls fertig | wc -l` zählt bis zur Stapelgröße.
+3. **Erst bei voller Zahl** Galerie starten. Der Galerie-Workflow überspringt nichts: Er nimmt alles, was in `fertig/` liegt, und lädt es hoch. Läuft er zu früh, lädt er nur den Teilstand hoch (harmlos, der Rest bleibt liegen); ein zweiter Lauf, bevor der Renderer verbucht hat (`HOCH` im Log), würde Videos doppelt in die Mediathek laden.
+4. Prüfen: `fertig` leer und `stand.json` um die hochgeladenen Artikel gewachsen (`python3 -c "import json; print(len(json.load(open('jobs/stand.json'))))"`).
+
+Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, z. B. Artikel im Shop bearbeitet), wächst der Stand um einen weniger als hochgeladen wurde. Die alte Videodatei bleibt dann in der Mediathek liegen, hängt aber nicht mehr am Produkt. Im Abgleich steht dann eine offene Zahl, die um eins höher ist als erwartet.
+
+### Fehler, die beim ersten Lauf auftraten
+
+| Meldung | Ursache | Lösung |
+|---|---|---|
+| „Bild schreiben“: *The file or directory does not exist* | Das erste Image `52a78d2` legte `eingang/<slug>/bilder/` nicht an | Image `073fc0e` (Schritt 3 des Repos) |
+| „Poster hochladen“: *Authorization failed*, `curl` gegen `/wp-json/wp/v2/users/me` liefert 401 (`rest_not_logged_in`) | Für `medien-bot` existierte kein Anwendungspasswort | Als adm-cab `wp-elves user application-password create medien-bot n8n --porcelain`, Passwort einmal in das n8n-Credential kopieren (nicht in Chat oder Logs), Terminal leeren. Vorher Liste prüfen: `wp-elves user application-password list medien-bot` |
+| 401 trotz Passwort | Credential-Feld „Allowed Domains“ mit Tippfehler (`elveideas.com`): n8n sendet dann keine Zugangsdaten | `elvesideas.com` eintragen |

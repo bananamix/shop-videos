@@ -28,6 +28,13 @@ Einstellungen stehen im ersten Knoten „Einstellungen“: `shop`, `jobs` und `a
 
 **Zurücknehmen:** `DELETE /wp-json/elvesideas/v1/produktvideo/<id>` (siehe `wordpress/README.md`) entfernt das Video vom Produkt. Die Dateien bleiben in der Mediathek.
 
+## Stand auf dem Server (08.12.2026)
+
+Beide Workflows sind in n8n veröffentlicht (Zeitplan an, Error-Workflow „VPS – Fehlermeldung“). Der Probelauf mit 10 Artikeln und der Massenlauf über alle 107 Artikel liefen ohne Fehler, Ablauf und Fehlerbilder stehen in `docs/server.md`. Zwei Stolperstellen bei der Einrichtung:
+
+- Im Credential bei „Allowed Domains“ genau `elvesideas.com` eintragen (ein Tippfehler lässt die Zugangsdaten stillschweigend weg und endet in *Authorization failed*).
+- Das Anwendungspasswort von `medien-bot` lässt sich auf dem Server mit WP-CLI anlegen (Befehl in `docs/server.md`). Es steht dann nur im n8n-Credential. Vorher mit der Passwortliste prüfen, ob schon eins existiert.
+
 ## Lokal getestet (06.12.2026)
 
 - Getestet mit dem Image `n8nio/n8n:2.49.8` wie auf dem Server, dem Renderer-Image und einer WordPress-Attrappe statt des Shops.
