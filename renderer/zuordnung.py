@@ -1,0 +1,178 @@
+"""Zuordnungsliste: Artikelnummer -> Ordner -> Originaldateien (Phase 5, Konzept 3.1a).
+
+Aufruf: python -m renderer.zuordnung <originale> <artikelverzeichnis> [--varianten varianten.json] [--json liste.json] [--md liste.md]
+
+Die SKU steht im Shop in der Variante (bei einfachen Artikeln am Artikel). Die Store API liefert Varianten als eigene
+Produkte mit sku und parent; die Liste dafür (öffentlich, ohne Zugangsdaten), Seiten 1…n zu einer Liste zusammenfügen:
+  curl -s "https://elvesideas.com/wp-json/wc/store/v1/products?type=variation&per_page=100&page=1"
+
+<originale>: Wurzel der Originale (Ordner je Erstellungsjahr, darin Unterordner mit Artikelnummer im Namen).
+<artikelverzeichnis>: Ordner mit je einem Unterordner pro Artikel und produkt.json (wie beispiele/).
+
+Regeln:
+- Der Ordnername ist die Hauptzuordnung, der Dateiname nur ein Hinweis (widerspricht er dem Ordner, wird das gemeldet).
+- Doppelte erkennt die Prüfsumme (SHA-256), nicht der Name. Je Gruppe gilt die erste Datei (Pfad sortiert) als Original.
+- Liest nur, verändert nichts, schreibt nur die Berichte.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+BILD = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".heic"}
+VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
+JAHR = re.compile(r"^(19|20)\d\d$")
+
+
+def artikelnummern(artikel: Path, varianten: list[dict] | None = None) -> tuple[dict[str, str], list[str]]:
+    """{nummer: slug} aus den produkt.json. Zweiter Wert: Artikel ohne jede SKU.
+
+    Nummern sind die SKU des Artikels und die SKUs seiner Varianten. `varianten` ist die Store-API-Liste
+    (`type=variation`, je Eintrag sku und parent = Produkt-ID); zusätzlich zählt `variations[].sku` in der produkt.json.
+    Hat ein Artikel gar keine SKU, gilt die Produkt-ID als Notlösung."""
+    von_eltern: dict[int, list[str]] = defaultdict(list)
+    for v in varianten or []:
+        von_eltern[int(v["parent"])].append(str(v.get("sku") or "").strip())
+    nummern: dict[str, str] = {}
+    ohne_sku: list[str] = []
+    for datei in sorted(artikel.glob("*/produkt.json")):
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+        skus = [str(daten.get("sku") or "").strip()]
+        skus += [str(v.get("sku") or "").strip() for v in daten.get("variations") or []]
+        skus += von_eltern.get(int(daten["id"]), [])
+        skus = [x for x in dict.fromkeys(skus) if x]
+        if not skus:
+            ohne_sku.append(daten["slug"])
+            skus = [str(daten["id"])]
+        for nummer in skus:
+            nummern.setdefault(nummer, daten["slug"])
+    return nummern, ohne_sku
+
+
+def _treffer(text: str, nummern: dict[str, str]) -> list[str]:
+    """Artikelnummern, die als eigenes Zahl-/Wortstück im Text stehen (5432 passt nicht auf 54321)."""
+    return [n for n in nummern if re.search(rf"(?<![0-9A-Za-z]){re.escape(n)}(?![0-9A-Za-z])", text)]
+
+
+def _pruefsumme(pfad: Path) -> str:
+    h = hashlib.sha256()
+    with pfad.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
+    medien = sorted(p for p in originale.rglob("*") if p.is_file() and p.suffix.lower() in BILD | VIDEO)
+    artikel: dict[str, list[Path]] = defaultdict(list)
+    ordner_ohne_artikel: set[str] = set()
+    ohne_ordner: list[str] = []
+    mehrdeutig: list[str] = []
+    widerspruch: list[str] = []
+    for datei in medien:
+        teile = datei.relative_to(originale).parts[:-1]
+        ordner = [t for t in teile if not JAHR.match(t)]
+        gefunden: list[str] = []
+        for t in ordner:  # tiefster passender Ordner gewinnt
+            gefunden = _treffer(t, nummern) or gefunden
+        rel = datei.relative_to(originale).as_posix()
+        if not gefunden:
+            if ordner:
+                ordner_ohne_artikel.add("/".join(teile))
+            else:
+                ohne_ordner.append(rel)
+            continue
+        if len({nummern[n] for n in gefunden}) > 1:
+            mehrdeutig.append(f"{rel}: Ordner passt auf {', '.join(sorted(gefunden))}")
+            continue
+        slug = nummern[gefunden[0]]
+        hinweis = [n for n in _treffer(datei.stem, nummern) if nummern[n] != slug]
+        if hinweis:
+            widerspruch.append(f"{rel}: Dateiname nennt {', '.join(hinweis)}, Ordner {', '.join(gefunden)}")
+        artikel[slug].append(datei)
+
+    ergebnis: dict = {"artikel": {}, "doppelte": [], "artikel_ohne_originale": [],
+                      "ordner_ohne_artikel": sorted(ordner_ohne_artikel), "dateien_ohne_ordner": ohne_ordner,
+                      "mehrdeutig": mehrdeutig, "widerspruch_dateiname": widerspruch}
+    for slug, dateien in sorted(artikel.items()):
+        nach_groesse: dict[int, list[Path]] = defaultdict(list)
+        for d in dateien:
+            nach_groesse[d.stat().st_size].append(d)
+        gruppen: dict[str, list[Path]] = defaultdict(list)
+        for gleich in nach_groesse.values():
+            if len(gleich) > 1:
+                for d in gleich:
+                    gruppen[_pruefsumme(d)].append(d)
+        doppelt = {d for g in gruppen.values() if len(g) > 1 for d in g[1:]}
+        for g in gruppen.values():
+            if len(g) > 1:
+                ergebnis["doppelte"].append({"artikel": slug,
+                                             "dateien": [d.relative_to(originale).as_posix() for d in g]})
+        rel = [d.relative_to(originale).as_posix() for d in dateien if d not in doppelt]
+        ergebnis["artikel"][slug] = {
+            "nummern": sorted(n for n, s in nummern.items() if s == slug),
+            "bilder": [r for r in rel if Path(r).suffix.lower() in BILD],
+            "videos": [r for r in rel if Path(r).suffix.lower() in VIDEO],
+        }
+    ergebnis["artikel_ohne_originale"] = sorted(set(nummern.values()) - set(artikel))
+    return ergebnis
+
+
+def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
+    z = [f"# Zuordnungsliste Originale", "",
+         f"- Artikel im Shop: {len(set(nummern.values()))}, davon mit Originalen: {len(erg['artikel'])}, ohne: {len(erg['artikel_ohne_originale'])}",
+         f"- Artikel mit mindestens einem Video: {sum(1 for a in erg['artikel'].values() if a['videos'])}",
+         f"- Doppelte Gruppen: {len(erg['doppelte'])}, Ordner ohne Artikel: {len(erg['ordner_ohne_artikel'])}, "
+         f"Dateien ohne Artikelordner: {len(erg['dateien_ohne_ordner'])}",
+         f"- Artikel ohne SKU (auch bei Varianten), Zuordnung nur über Produkt-ID, wahrscheinlich ohne Treffer: {len(ohne_sku)}", ""]
+
+    def abschnitt(titel: str, zeilen: list[str]) -> None:
+        if zeilen:
+            z.extend([f"## {titel}", ""] + [f"- {x}" for x in zeilen] + [""])
+
+    z.extend(["## Artikel mit Originalen", "", "| Artikel | Nummern | Bilder | Videos |", "|---|---|---|---|"])
+    z.extend(f"| {s} | {', '.join(a['nummern'])} | {len(a['bilder'])} | {len(a['videos'])} |"
+             for s, a in erg["artikel"].items())
+    z.append("")
+    abschnitt("Artikel mit Video (Videos aus den Originalen)",
+              [f"{s}: " + ", ".join(a["videos"]) for s, a in erg["artikel"].items() if a["videos"]])
+    abschnitt("Doppelte (gleiche Prüfsumme, die erste Datei gilt)",
+              [f"{d['artikel']}: " + " = ".join(d["dateien"]) for d in erg["doppelte"]])
+    abschnitt("Artikel ohne Originale (behalten das Video aus den Shop-Bildern)",
+              erg["artikel_ohne_originale"])
+    abschnitt("Ordner ohne passenden Artikel (erwartet: Artikel, die es nur in elfenidee gibt)", erg["ordner_ohne_artikel"])
+    abschnitt("Dateien ohne Artikelordner", erg["dateien_ohne_ordner"])
+    abschnitt("Mehrdeutige Ordner", erg["mehrdeutig"])
+    abschnitt("Dateiname widerspricht Ordner", erg["widerspruch_dateiname"])
+    abschnitt("Artikel ohne SKU im Shop", ohne_sku)
+    return "\n".join(z)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("originale", type=Path)
+    p.add_argument("artikel", type=Path)
+    p.add_argument("--varianten", type=Path, help="Store-API-Liste der Varianten (JSON)")
+    p.add_argument("--json", type=Path)
+    p.add_argument("--md", type=Path)
+    a = p.parse_args(argv)
+    varianten = json.loads(a.varianten.read_text(encoding="utf-8")) if a.varianten else None
+    nummern, ohne_sku = artikelnummern(a.artikel, varianten)
+    erg = zuordnen(a.originale, nummern)
+    text = bericht(erg, nummern, ohne_sku)
+    if a.json:
+        a.json.write_text(json.dumps(erg, indent=1, ensure_ascii=False), encoding="utf-8")
+    if a.md:
+        a.md.write_text(text, encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

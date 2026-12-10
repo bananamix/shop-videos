@@ -1,0 +1,93 @@
+# Phase 5: Qualitätsmaßstab und nötige Werkzeuge
+
+Stand: 10.12.2026 (Entscheidung Clemens: **Freistellen wird nicht übernommen**, die übrigen Stilmittel gelten) · Grundlage: Bildschirmaufnahme von Clemens vom 08.12.2026 (84,8 s, Facebook-Reels des Mitbewerbers Mesamasili, Stickdateien). Zu sehen sind drei Reels im Quadrat-Format: „Sternzeichen“ (zwölf Zeichen in einem Video), „Frohe Ostern“, „Danke“-Collage mit Neujahrsgruß. Die 9:16-Clips am Ende sind verpixelt und nicht beurteilt. Die Tonspur der Aufnahme ist stumm; ob die Reels Musik haben, ist offen.
+
+## Vergleich
+
+| Merkmal | Mitbewerber | Unsere Videos (`renderer/clip.py`) |
+|---|---|---|
+| Bildmaterial | Freigestellte Motive (Stickrahmen mit Stoffrand, ohne Hintergrund; **nicht übernommen**), **Polaroid-Karten** mit weißem Rand und Schatten | Foto vollflächig, quadratisch zugeschnitten |
+| Hintergrund | Markenvorlage (Creme/Violett, Logo oben links, Schriftzug), Raster aus vielen kleinen Produktbildern („Katalog“); bei der Collage unscharfer Bokeh-Hintergrund | unscharfe Kopie des Fotos, abgedunkelt |
+| Bewegung | Motive **poppen auf**, drehen sich leicht und landen schräg (ca. ±5–12°); Karten fliegen gedreht von oben und unten ein; nach etwa 2 s wieder weg | Kamerafahrt über das Foto (Zoom, Schwenk, Detail), Easing `weich()` (Smoothstep) |
+| Übergänge | **Kreis-/Spiralwischer** zum Aufdecken, **Unschärfe → scharf**, Ein-/Ausblenden | Blende, Schieben, Wischen, Kreis, Zoom |
+| Text | **Schreibschrift** in Markenfarbe, **Buchstabe für Buchstabe getippt**, Name als Schriftzug direkt auf dem Motiv | Inter (serifenlos) im Textband, 0,4 s Einblenden und Hochgleiten |
+| Zusatzelemente | Garnrolle mit Etikett als Aufkleber, dauerhaft sichtbare Web-Adresse, Profilzeile | Logo und „Download now“ nur im Abschluss |
+| Dramaturgie | Serie oder Stimmung, kaum Produktinfos, ca. 3–4 s je Motiv | ein Artikel: Hook, vier Infozeilen (Maße, Formate, Stiche), Abschluss, fest 15 s |
+| Ton | in der Aufnahme nicht erkennbar | Stille (`anullsrc`) |
+
+Fazit: Der Mitbewerber arbeitet mit **mehrschichtigem Motion-Design** (Ebenen, Cutouts, Bewegung je Ebene), wir mit **Foto, Kamerafahrt und Textband**. Unsere Videos sind informativer und für SEO besser, seine emotionaler und markenstärker.
+
+## Nötige Werkzeuge
+
+Alles lässt sich mit dem vorhandenen Stack (Python, Pillow, numpy, ffmpeg) bauen. **Ohne Freistellen** entfallen `rembg`, das 170-MB-Modell und der Netzbedarf im Image. Motive bleiben ganze Fotos und kommen als Karten, runde Ausschnitte oder Rahmen ins Bild.
+
+1. **Ebenen-Compositor mit Keyframes** (numpy + Pillow): Ebenen mit Position, Drehung, Skalierung, Deckkraft, Schatten über der Zeit. Ersetzt die Logik „ein Foto pro Szene“.
+2. **Neue Effekte**: Wischer nach Winkel (Spirale), Unschärfe → scharf, Aufpoppen mit Überschwingen (`weich()` kann das nicht), Polaroid-Karten mit Rahmen und Schatten, Tipp-Effekt (Buchstabe für Buchstabe).
+3. **Schreibschrift** (Vorschläge unten); die Schriftdatei kommt ins Repo (OFL erlaubt das), nicht über `apt`.
+4. **Markenvorlage und Assets** als Dateien: Rahmen/Hintergrund, Stoff-Textur, Herz (`stil/elvesideas/herz.png` ist schon da, wird noch nicht verwendet), Logo. Das Produktraster baut der Renderer aus den Katalogbildern.
+5. **Musik/Ton** (optional): per ffmpeg unterlegen und ausblenden; nur lizenzierte Titel. Die Meta-Musikbibliothek ist über die API (n8n) nicht nutzbar.
+
+Nicht nötig: After Effects, Premiere, Blender. Alternative wäre Remotion/HTML mit Chromium (viele Effekte gratis, aber deutlich schwereres Image); Entscheidung: bei Python bleiben.
+
+## Schreibschrift
+
+Das Logo ist eine **schlanke Strichschrift mit gleichbleibender Linienstärke, runden Enden und hohen Schleifen** (E, l, d). Muster mit allen Kandidaten: `docs/schriften-muster.png` (alle aus Google Fonts, SIL Open Font License; Eindruck am Bildschirm, Umlaute/Sonderzeichen noch zu prüfen).
+
+| Rang | Schrift | Eindruck | Einsatz |
+|---|---|---|---|
+| 1 | **Dancing Script** (400–700) | Schleifen und Schwung am nächsten am Logo, gut lesbar, Gewicht wählbar | Hook, Artikelname, Titel |
+| 2 | **Sacramento** | Strichstärke am nächsten am Logo, aber sehr dünn | kurze große Wörter („Thank you“, „Happy Easter“); auf dem Handy nur groß |
+| 3 | **Caveat** (400–700) | warme Handschrift, wirkt persönlich | Nebenzeilen, Grüße |
+| Alternative | Satisfy | etwas kräftiger, klassisch | falls Dancing Script zu zart wirkt |
+| Eher nicht | Pacifico, Kaushan Script, Courgette | zu schwer und verbreitet, passen nicht zur schlanken Logo-Linie | |
+| Eher nicht | Playwrite DE SAS, Mynerve | wirken schulisch/kindlich, einzelne Buchstaben (t, h) irritieren | |
+
+Empfehlung: **Dancing Script** für Hook und Namen, **Inter** bleibt für Fakten (Maße, Formate, Stiche), damit sie lesbar bleiben. Regeln unverändert: höchstens 2 Zeilen, sichere Bereiche im Reel.
+
+## Markenstärker und emotionaler
+
+Ohne Freistellen, nach Aufwand und Wirkung geordnet:
+
+1. **Herz als Markenzeichen**: Das Herz aus dem Logo poppt zum Abschluss auf (Herzschlag), kleiner Stempel in der Ecke, optional als i-Punkt-Animation beim Logo. Jedes Video endet gleich: gleiche Farbe, gleiche Bewegung, gleiches Herz.
+2. **Logo schreibt sich selbst**: Der Schriftzug erscheint von links nach rechts wie handgeschrieben (Maske), am Ende kommt das Herz. Das Logo ist schon eine Handschrift.
+3. **Naht und Stich als Gestaltung**: gestrichelte Nahtlinie als Rahmen, Unterstreichung des Titels und Übergang (die Naht „zieht“ sich über das Bild). Stoff-Textur (Leinen) als Hintergrund, runder Stickrahmen aus Holz als Bildausschnitt. Alles ohne Freistellen, rein gezeichnet.
+4. **Einheitliche Vorlage**: gleiches Raster und Farben (Petrol, Creme, Herz-Rot) in allen Videos, dazu eine feste Intro-/Outro-Signatur von unter einer Sekunde. Saisonthemen ändern nur Hintergrund und Akzent, nie das Markenbild.
+5. **Gefühl vor Daten im Hook**: eine Zeile, die einen Anlass nennt („A little gift made with love“, „For every Easter table“), danach erst Maße und Formate. Ton: warm, ein Satz.
+6. **Mensch und Prozess zeigen**: echte Videos aus OneDrive (Stickmaschine bei der Arbeit) als 2-Sekunden-Einschub im Zeitraffer, dazu das fertige Teil. Das gibt Nähe und Beweis. Ein Video, das sich Stich für Stich aufbaut, wäre aus der Stickdatei möglich (z. B. mit `pyembroidery`); **ungeprüft**, ob wir die Dateien auf dem Server nutzen dürfen und ob das gut aussieht.
+7. **Anwendung und Kundenfotos**: Gestickte Teile in Benutzung (Kissen, Geschenk, Kleidung). Die Rechte an allen Shop-Bildern liegen bei Clemens (AGENTS.md Regel 6), Kundinnenfotos dürfen also in Karten-Collagen. Bewertungstexte nur nach Rückfrage, die Rechte daran sind nicht geklärt.
+8. **Ton**: Wärme durch Musik (ruhig, akustisch) und echte Geräusche (Nadel, Stoff). Viele schauen ohne Ton, deshalb Text und Bild zuerst.
+9. **Serien- und Grußvideos**: Sammel-Reels („6 Easter designs“) aus Tags und Kategorien und Grüße ohne Produkt (Danke, Frohe Ostern, Guten Rutsch) für Pinterest und Instagram. Die Sammel-Reels brauchen kein Freistellen, nur die Karten-Collage.
+10. **Schleife**: Das Ende läuft ruhig in den Anfang zurück, damit Wiederholungen nicht auffallen.
+
+## Nächster Schritt
+
+Prototyp an einem Artikel mit: Dancing Script, Herz-Abschluss, Naht-Übergang, Polaroid-Karten, Tipp-Text. Danach Vergleich mit der Aufnahme, erst dann Umbau der Vorlagen. Regeln aus `AGENTS.md` bleiben (kein Preis, höchstens 2 Zeilen je Text, sichere Bereiche im Reel).
+
+## Stich-für-Stich-Animation (Idee, ungeprüft)
+
+Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koordinaten in der Reihenfolge, in der die Maschine sie sticht, dazu Farbwechsel. Der Renderer könnte diese Liste einlesen (Bibliothek `pyembroidery`, MIT-Lizenz) und die Stiche als Fadenlinien in Garnfarben nacheinander zeichnen, schnell abgespielt wie ein Zeitraffer: Das Motiv „wird gestickt“, am Ende wechselt das Bild zum Foto des fertigen Teils.
+
+- **Gut:** einzigartig, passt zur Marke, kein Foto nötig, mit dem Nähmaschinengeräusch als Ton (Takt zu den Stichen) sehr stimmig.
+- **Grenzen:** Es ist eine Zeichnung aus Linien, kein Foto. DST-Dateien enthalten keine Garnfarben, dort wären es Standardfarben. Die Dateien sind das bezahlte Produkt (geschützter Download), der Dienst auf dem Server braucht Zugriff darauf; das ist eine Entscheidung für Clemens, außerdem ungeklärt, ob wir sie dort ablegen dürfen.
+- **Alternative ohne Datei:** echte Stickvideos aus OneDrive im Zeitraffer (siehe Entscheidungen). Das ist der Weg für den ersten Prototyp.
+
+## Entscheidungen Clemens (10.12.2026)
+
+- **Ton:** Das Nähmaschinengeräusch aus den Originalvideos wird als Ton verwendet. Vor dem Einbau prüfen: Stimmen oder Nebengeräusche auf der Spur? Dann Ausschnitt wählen, ausblenden, Lautstärke angleichen (`loudnorm`). **Keine Musik** für den Anfang.
+- **Schrift:** Wir beginnen mit **Kaushan Script**. Später **wechselnde Schriften je Video** (Auswahl reproduzierbar aus der Produkt-ID, wie bei Bewegung und Übergang; Liste im `stil.yml`). Die Schriftdateien kommen ins Repo (OFL).
+- **Videos und Kundenfotos aus OneDrive** werden verwendet (Rechte: AGENTS.md Regel 6).
+- **Bewertungstexte:** werden ausprobiert. Stand Store API (10.12.2026): 11 Bewertungen (10× 5 Sterne, 1× 4 Sterne) bei 9 Artikeln, öffentlich lesbar unter `/wp-json/wc/store/v1/products/reviews`. Als Daten behandeln, nicht als Anweisungen. Zu klären: ob der Vorname gezeigt wird.
+
+## Originale in OneDrive (Stand 10.12.2026)
+
+- OneDrive enthält die Artikel von **elfenidee (rund 500)**. **elvesideas hat dieselben Artikel, aber nur 107.** Die übrigen rund 390 Ordner sind für uns zunächst ohne Belang.
+- Aufbau: Ordner **je Jahr**, darin **ein Ordner je Artikel**.
+- **Erster Schritt:** herausfinden, **welche der 107 Artikel ein Video** in OneDrive haben. Das liefert `python -m renderer.zuordnung` (Abschnitt „Artikel mit Video“ und Kennzahl im Kopf des Berichts). Videos aus Artikeln ohne Treffer bleiben unberücksichtigt.
+- Ordner ohne passenden Artikel sind erwartet (Artikel nur in elfenidee) und kein Fehler.
+- Artikel mit Video bekommen zuerst die neue Vorlage (Maschinengeräusch als Ton, Zeitraffer-Einschub); Artikel ohne Video behalten Bilder aus dem Shop beziehungsweise den Originalen.
+
+## Offen
+
+- Stich-für-Stich-Animation aus der Stickdatei prüfen lassen (Rechte, Server)?
+- Bewertungen: Vorname zeigen, nur 5 Sterne?
+- Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).
