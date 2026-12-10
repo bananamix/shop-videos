@@ -63,6 +63,14 @@ Ohne Freistellen, nach Aufwand und Wirkung geordnet:
 
 Prototyp an einem Artikel mit: Dancing Script, Herz-Abschluss, Naht-Übergang, Polaroid-Karten, Tipp-Text. Danach Vergleich mit der Aufnahme, erst dann Umbau der Vorlagen. Regeln aus `AGENTS.md` bleiben (kein Preis, höchstens 2 Zeilen je Text, sichere Bereiche im Reel).
 
+## Stich-für-Stich-Animation (Idee, ungeprüft)
+
+Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koordinaten in der Reihenfolge, in der die Maschine sie sticht, dazu Farbwechsel. Der Renderer könnte diese Liste einlesen (Bibliothek `pyembroidery`, MIT-Lizenz) und die Stiche als Fadenlinien in Garnfarben nacheinander zeichnen, schnell abgespielt wie ein Zeitraffer: Das Motiv „wird gestickt“, am Ende wechselt das Bild zum Foto des fertigen Teils.
+
+- **Gut:** einzigartig, passt zur Marke, kein Foto nötig, mit dem Nähmaschinengeräusch als Ton (Takt zu den Stichen) sehr stimmig.
+- **Grenzen:** Es ist eine Zeichnung aus Linien, kein Foto. DST-Dateien enthalten keine Garnfarben, dort wären es Standardfarben. Die Dateien sind das bezahlte Produkt (geschützter Download), der Dienst auf dem Server braucht Zugriff darauf; das ist eine Entscheidung für Clemens, außerdem ungeklärt, ob wir sie dort ablegen dürfen.
+- **Alternative ohne Datei:** echte Stickvideos aus OneDrive im Zeitraffer (siehe Entscheidungen). Das ist der Weg für den ersten Prototyp.
+
 ## Entscheidungen Clemens (10.12.2026)
 
 - **Ton:** Das Nähmaschinengeräusch aus den Originalvideos wird als Ton verwendet. Vor dem Einbau prüfen: Sind Stimmen oder Nebengeräusche auf der Spur? Dann Ausschnitt wählen, ausblenden, Lautstärke angleichen (`loudnorm`).
