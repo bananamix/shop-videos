@@ -1,2 +1,4 @@
 Pillow>=10
 PyYAML>=6
+pyembroidery>=1.5
+numpy>=1.26

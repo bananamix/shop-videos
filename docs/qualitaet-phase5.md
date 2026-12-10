@@ -71,6 +71,18 @@ Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koord
 - **Grenzen:** Es ist eine Zeichnung aus Linien, kein Foto. DST-Dateien enthalten keine Garnfarben, dort wären es Standardfarben. Die Dateien sind das bezahlte Produkt (geschützter Download), der Dienst auf dem Server braucht Zugriff darauf; das ist eine Entscheidung für Clemens, außerdem ungeklärt, ob wir sie dort ablegen dürfen.
 - **Alternative ohne Datei:** echte Stickvideos aus OneDrive im Zeitraffer (siehe Entscheidungen). Das ist der Weg für den ersten Prototyp.
 
+## Stand 10.12.2026 abends: Reel-Template, Sticksimulation, 25 Templates
+
+Wünsche aus der Abnahme: Reels sehen anders aus als Shop-Videos, der Maschinenton läuft über das ganze Video, die Stickdatei wird simuliert, jeder Artikel hat ein eigenes Template.
+
+- **Reel** (`renderer/reel.py`): Maschinenvideo im Vollbild → Sticksimulation → Fotos mit Textband → Abschluss. Bewertungs-Zitat als letzte Einstellung.
+- **Shop-Video** (`renderer/prototyp.py`): wie bisher, die Nahaufnahme wird mit Stickdatei zur Simulation.
+- **Sticksimulation** (`renderer/sticksim.py`, `pyembroidery`): `--stickdatei <Datei oder Artikel-ZIP>`, `--drehen 90` für quer digitalisierte Motive. Bei mehreren Motiven in der ZIP gilt das größte. Stickdateien kommen nie ins Repo.
+- **Ton:** Originalton des Videos in Schleife über 22,5 s; `--ton <Aufnahme>`, wenn das eigene Video stumm ist, Musik oder eingeblendete Texte hat.
+- **25 Templates** (`stil/elvesideas/varianten.yml`), fest je Artikel in `artikel_varianten.yml`. Im Reel unterscheiden sie sich in Foto-Darstellung (rahmen, polaroid, fenster, rund), Übergang (blende, wischer, schieben, zoom), Textlage und Reihenfolge (Maschine oder Simulation zuerst).
+
+Das ersetzt die Zeitplan-Tabelle unten für das Format Reel. Noch nicht im Dienst (`dienst.py`, Docker, n8n).
+
 ## Prototyp (10.12.2026)
 
 `python -m renderer.prototyp beispiele/freshly-hatched-chick --formate galerie,reel [--variante N] [--video original.mp4 --tempo 4] [--bewertungen bewertungen.json] [--bogen bogen.jpg]` erzeugt Galerie (1:1) und Reel (9:16) im neuen Stil, getrennt vom bisherigen Renderer. Code: `renderer/prototyp.py`, `renderer/varianten.py`, Tests: `tests/test_prototyp.py`.
