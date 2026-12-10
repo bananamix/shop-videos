@@ -145,11 +145,15 @@ class TestClip(unittest.TestCase):
 
 
 class TestVarianten(unittest.TestCase):
-    def test_zehn_verschiedene_gueltige_varianten(self):
+    def test_25_verschiedene_gueltige_varianten(self):
         vs = alle_varianten()
-        self.assertEqual(len(vs), 10)
-        self.assertEqual(len({tuple(vars(v).items())[1:] for v in vs}), 10)
-        self.assertEqual(len({v.name for v in vs}), 10)
+        self.assertEqual(len(vs), 25)
+        self.assertEqual(len({tuple(vars(v).items())[1:] for v in vs}), 25)
+        self.assertEqual(len({v.name for v in vs}), 25)
+        zugeordnet = yaml.safe_load((WURZEL / "stil" / "elvesideas" / "artikel_varianten.yml").read_text(encoding="utf-8"))
+        self.assertEqual(len(set(zugeordnet.values())), len(zugeordnet), "zwei Artikel mit demselben Template")
+        for slug in zugeordnet:
+            self.assertIsNotNone(varianten.fuer_artikel(WURZEL / "stil" / "elvesideas", vs, slug))
         self.assertGreaterEqual(len({v.schrift for v in vs}), 4)
         self.assertTrue(any(v.hook == "vollbild" for v in vs) and any(v.nah == "vollbild" for v in vs))
 

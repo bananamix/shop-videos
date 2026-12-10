@@ -12,7 +12,7 @@ Ablauf (22,5 s = 150 % der ersten Fassung), alles auf getöntem Leinen, kein Fre
   Ausschnitt   Videoausschnitt im Zeitraffer mit Ton – ohne Video eine Kamerafahrt über ein Bild
   Abschluss    Wischer (je Variante), Nahtrahmen, Herz poppt und schlägt, Logo schreibt sich, Knopf, Domain
 
-Zehn Varianten (stil/<shop>/varianten.yml) kombinieren dieselben Bausteine verschieden; die Wahl folgt der
+25 Varianten (stil/<shop>/varianten.yml) kombinieren dieselben Bausteine verschieden; die Wahl folgt der
 Produkt-ID. Ton: nur aus dem Videoausschnitt (Nähmaschinengeräusch), sonst Stille. Keine Musik.
 Der bisherige Renderer (`clip.py`) hat dieselbe Gesamtdauer (22,5 s) und bleibt sonst unverändert.
 """
@@ -33,6 +33,7 @@ import yaml
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .clip import FORMATE, FPS, Zeichner, farbe, fokus_ziel, quadrat, weich
+from .varianten import fuer_artikel as variante_fuer_artikel
 from .varianten import LAYOUTS, TINTEN, Variante, bewertung_waehlen, laden as varianten_laden, waehlen as variante_waehlen
 
 DAUER = 1.5             # Faktor gegenüber der ersten Fassung (Clemens, 10.12.2026): 15 s → 22,5 s
@@ -355,9 +356,11 @@ def leben(t: float, phase: float, stark: float = 1.0) -> tuple[float, float, flo
 
 
 class Prototyp:
+    tonquelle: Path | None = None      # Ton aus einer anderen Aufnahme (Video stumm oder mit Musik)
+
     def __init__(self, bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
                  stil_ordner: Path, seed: int = 0, video: Path | None = None, tempo: float = 4.0,
-                 variante: Variante | None = None, bewertung: dict | None = None):
+                 variante: Variante | None = None, bewertung: dict | None = None, stickdatei: Path | None = None, drehen: int = 0):
         self.v = v = variante or Variante(name="klassik")
         self.fmt = fmt
         self.b, self.h = FORMATE[fmt]
@@ -377,6 +380,10 @@ class Prototyp:
         herz = stil_ordner / "herz.png"
         self.herz = Image.open(herz).convert("RGBA") if herz.exists() else None
         self.spirale: Spirale | None = None
+        self.sim = None
+        if stickdatei is not None:
+            from .sticksim import Sticksimulation
+            self.sim = Sticksimulation(stickdatei, leinen((600, 600), tinte=TINTEN["creme"]), drehen=drehen)
         self.naht_farbe = self.herz_rot if v.naht == "herz" else self.petrol_hell
         self.slots = LAYOUTS[v.layout]["reel" if self.reel else "galerie"]
         voll_hook = v.hook == "vollbild"
@@ -640,7 +647,15 @@ class Prototyp:
             bild.paste(titel, (0, 0), titel)
         flaeche = (rect[2] - rect[0]) * (rect[3] - rect[1]) / (self.b * self.h)
         rand = int(14 * (1 - klemmen((flaeche - 0.85) / 0.15)))      # Vollbild hat keinen Rand
-        fenster_zeichnen(bild, rect, lambda w, h: zoomfenster(self.nah_basis, (w, h), zoom, cx, cy), rand)
+        def inhalt(w: int, h: int) -> Image.Image:
+            if self.sim is None:
+                return zoomfenster(self.nah_basis, (w, h), zoom, cx, cy)
+            # Sticksimulation statt Nahaufnahme, am Ende Wechsel zum Foto
+            gestickt = deckend(self.sim.bild((t - t0 - 0.3) / (t1 - t0 - 1.3)), (w, h))
+            foto = klemmen((t - (t1 - 0.7)) / 0.5)
+            return Image.blend(gestickt, zoomfenster(self.nah_basis, (w, h), 1.0, 0.5, 0.5), foto) if foto else gestickt
+
+        fenster_zeichnen(bild, rect, inhalt, rand)
         if self.v.hook != "vollbild" and t < t0 + 0.35:
             platzieren(bild, self.hero_karte, hx, hy, self.hero[2], 1.0, alpha=1 - klemmen((t - t0) / 0.35))
         elif t > t1 - 0.35:
@@ -750,16 +765,14 @@ class Prototyp:
     def rendern(self, ziel: Path, poster: Path | None = None) -> None:
         ziel.parent.mkdir(parents=True, exist_ok=True)
         eingang = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.b}x{self.h}", "-r", str(FPS), "-i", "-"]
-        if self.video is not None and self.video_ton:
-            # Ton des Videoausschnitts (normale Geschwindigkeit), angeglichen, ein- und ausgeblendet, an Ort und Stelle
-            beginn = self.t_info1 + 0.2
-            verzoegerung = int(beginn * 1000)
+        quelle = self.tonquelle or (self.video if self.video_ton else None)
+        if quelle is not None:
+            # Originalton des Videos über die ganze Länge (kürzere Aufnahmen laufen in Schleife)
             ton = [
-                "-ss", f"{self.video_start:.3f}", "-t", f"{self.video_dauer:.3f}", "-i", str(self.video),
+                "-stream_loop", "-1", "-t", str(GESAMT), "-i", str(quelle),
                 "-filter_complex",
                 f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
-                f"afade=t=out:st={self.video_dauer - 0.4:.2f}:d=0.4,adelay={verzoegerung}|{verzoegerung},"
-                f"apad=whole_dur={GESAMT},aformat=sample_rates=44100:channel_layouts=stereo[a]",
+                f"afade=t=out:st={GESAMT - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                 "-map", "0:v", "-map", "[a]",
             ]
         else:
@@ -813,9 +826,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--datum", type=dt.date.fromisoformat, default=dt.date.today())
     ap.add_argument("--ausgabe", type=Path, default=WURZEL / "ausgabe" / "prototyp")
     ap.add_argument("--formate", default="galerie,reel")
-    ap.add_argument("--variante", type=int, help="Variante 1–10 erzwingen (sonst aus der Produkt-ID)")
+    ap.add_argument("--variante", type=int, help="Variante 1–25 erzwingen (sonst artikel_varianten.yml bzw. Produkt-ID)")
     ap.add_argument("--bewertungen", type=Path, help="JSON-Liste der Store API (products/reviews) für die Zitat-Karte")
     ap.add_argument("--video", type=Path, help="Originalvideo für den Ausschnitt (mit Ton)")
+    ap.add_argument("--stickdatei", type=Path, help="Stickdatei oder Artikel-ZIP für die Sticksimulation")
+    ap.add_argument("--ton", type=Path, help="Aufnahme, deren Ton verwendet wird (statt dem von --video)")
+    ap.add_argument("--drehen", type=int, default=0, help="Simulation um 90/180/270 Grad drehen")
     ap.add_argument("--tempo", type=float, default=4.0, help="Zeitraffer-Faktor des Videoausschnitts")
     ap.add_argument("--bogen", type=Path, help="statt Videos: Kontaktbogen aller Varianten (JPEG) im ersten Format")
     a = ap.parse_args(argv)
@@ -834,14 +850,22 @@ def main(argv: list[str] | None = None) -> int:
 
     def bauen(fmt: str, variante: Variante) -> Prototyp:
         vorlage = waehle(vorlagen, produkt, "galerie" if fmt == "galerie" else "reel", a.datum, None)
-        return Prototyp(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id, video=a.video,
-                        tempo=a.tempo, variante=variante, bewertung=bewertung)
+        if fmt == "reel":             # Facebook/Instagram haben ein eigenes Template
+            from .reel import Reel
+            klasse = Reel
+        else:
+            klasse = Prototyp
+        clip = klasse(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id, video=a.video,
+                      tempo=a.tempo, variante=variante, bewertung=bewertung, stickdatei=a.stickdatei, drehen=a.drehen)
+        clip.tonquelle = a.ton
+        return clip
 
     if a.bogen:
         bogen(varianten, a.bogen, lambda v: bauen(formate[0], v))
         print("OK   ", a.bogen)
         return 0
-    variante = variante_waehlen(varianten, produkt.id, a.variante)
+    fest = None if a.variante else variante_fuer_artikel(stil_ordner, varianten, produkt.slug)
+    variante = fest or variante_waehlen(varianten, produkt.id, a.variante)
     for fmt in formate:
         start = time.time()
         clip = bauen(fmt, variante)

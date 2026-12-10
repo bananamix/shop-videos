@@ -1,6 +1,6 @@
-"""Stilvarianten für den Prototyp (docs/qualitaet-phase5.md): zehn ähnliche, aber unterschiedliche Abläufe.
+"""Stilvarianten für den Prototyp (docs/qualitaet-phase5.md): 25 ähnliche, aber unterschiedliche Abläufe.
 
-Die Variante wird reproduzierbar aus der Produkt-ID gewählt (wie Bewegung und Übergang im bisherigen Renderer);
+Jeder Artikel in `stil/<shop>/artikel_varianten.yml` hat seine feste Variante, sonst wird sie reproduzierbar aus der Produkt-ID gewählt (wie Bewegung und Übergang im bisherigen Renderer);
 `--variante N` erzwingt eine. Definitionen: `stil/<shop>/varianten.yml`.
 """
 from __future__ import annotations
@@ -25,6 +25,10 @@ ERLAUBT = {
     "slot": {"karte", "fenster"},
     "naht": {"herz", "hell"},
     "rahmen": {"naht", "doppelt", "keiner"},
+    "reel_foto": {"rahmen", "polaroid", "fenster", "rund"},
+    "reel_uebergang": {"blende", "wischer", "schieben", "zoom"},
+    "reel_text": {"unten", "oben"},
+    "reel_folge": {"maschine", "sim"},
 }
 
 # Hintergrundfarben des Leinens (RGB)
@@ -68,6 +72,10 @@ class Variante:
     slot: str = "karte"
     naht: str = "herz"
     rahmen: str = "naht"      # Rahmen im Abschluss
+    reel_foto: str = "rahmen"        # Darstellung der Fotos im Reel
+    reel_uebergang: str = "blende"   # Wechsel zwischen den Fotos im Reel
+    reel_text: str = "unten"         # Lage der Textbänder im Reel
+    reel_folge: str = "maschine"     # was im Reel zuerst kommt: Maschinenvideo oder Simulation
 
     def __post_init__(self):
         for feld, erlaubt in ERLAUBT.items():
@@ -85,6 +93,20 @@ def laden(stil_ordner: Path) -> list[Variante]:
             raise ValueError(f"Variante '{eintrag.get('name')}': unbekannte Felder {sorted(unbekannt)}")
         ergebnis.append(Variante(**eintrag))
     return ergebnis
+
+
+def fuer_artikel(stil_ordner: Path, varianten: list[Variante], slug: str) -> Variante | None:
+    """Fest zugeordnete Variante aus artikel_varianten.yml, sonst None."""
+    datei = stil_ordner / "artikel_varianten.yml"
+    if not datei.is_file():
+        return None
+    name = (yaml.safe_load(datei.read_text(encoding="utf-8")) or {}).get(slug)
+    if name is None:
+        return None
+    for v in varianten:
+        if v.name == name:
+            return v
+    raise ValueError(f"artikel_varianten.yml: {slug} verweist auf unbekannte Variante {name!r}")
 
 
 def waehlen(varianten: list[Variante], produkt_id: int, nummer: int | None = None) -> Variante:
