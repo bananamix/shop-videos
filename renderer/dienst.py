@@ -23,6 +23,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -78,14 +79,24 @@ def vorlagen_hash(shop: str) -> str:
     return h.hexdigest()
 
 
+# Der Shop-Editor (UX Builder) setzt bei jedem Abruf neue Zufallszahlen in id-Attribute und CSS-Selektoren
+# (id="banner-725760437", #text-box-963850955). Sie dürfen den Fingerabdruck nicht ändern, sonst wird der
+# Artikel jede Nacht neu beauftragt.
+_FLUECHTIGE_ID = re.compile(r"""(["'#])([a-z][a-z-]*)-\d{6,}\b""")
+
+
+def _ohne_zufalls_ids(text: str | None) -> str | None:
+    return _FLUECHTIGE_ID.sub(r"\1\2-#", text) if text else text
+
+
 def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None) -> str:
     """Nur Felder, die ins Video oder seine SEO-Angaben eingehen; Preise, Bestand usw. bleiben außen vor."""
     relevant = {
         "name": daten.get("name"),
         "slug": daten.get("slug"),
         "permalink": daten.get("permalink"),
-        "description": daten.get("description"),
-        "short_description": daten.get("short_description"),
+        "description": _ohne_zufalls_ids(daten.get("description")),
+        "short_description": _ohne_zufalls_ids(daten.get("short_description")),
         "tags": sorted(t.get("name", "") for t in daten.get("tags", [])),
         "categories": sorted(k.get("name", "") for k in daten.get("categories", [])),
         "attributes": [[a.get("name"), [t.get("name") for t in a.get("terms", [])]] for a in daten.get("attributes", [])],
