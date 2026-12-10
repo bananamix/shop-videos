@@ -38,6 +38,14 @@ class TestFingerabdruck(Basis):
         b["prices"] = {"price": "150"}
         self.assertEqual(dienst.fingerabdruck(a, "elvesideas"), dienst.fingerabdruck(b, "elvesideas"))
 
+    def test_zufalls_ids_im_editor_html_aendern_nichts(self):
+        a, b = produkt(1, "a"), produkt(1, "a")
+        a["description"] = '<div id="banner-725760437"></div><style>#banner-725760437 {padding:0}</style>'
+        b["description"] = '<div id="banner-1164013635"></div><style>#banner-1164013635 {padding:0}</style>'
+        self.assertEqual(dienst.fingerabdruck(a, "elvesideas"), dienst.fingerabdruck(b, "elvesideas"))
+        b["description"] += "<p>neuer Text</p>"
+        self.assertNotEqual(dienst.fingerabdruck(a, "elvesideas"), dienst.fingerabdruck(b, "elvesideas"))
+
     def test_name_und_bilder_aendern(self):
         a = dienst.fingerabdruck(produkt(1, "a"), "elvesideas")
         self.assertNotEqual(a, dienst.fingerabdruck(produkt(1, "a", name="Other"), "elvesideas"))
