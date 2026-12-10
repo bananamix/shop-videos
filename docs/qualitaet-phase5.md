@@ -1,12 +1,12 @@
 # Phase 5: Qualitätsmaßstab und nötige Werkzeuge
 
-Stand: 10.12.2026 · Grundlage: Bildschirmaufnahme von Clemens vom 08.12.2026 (84,8 s, Facebook-Reels des Mitbewerbers Mesamasili, Stickdateien). Zu sehen sind drei Reels im Quadrat-Format: „Sternzeichen“ (zwölf Zeichen in einem Video), „Frohe Ostern“, „Danke“-Collage mit Neujahrsgruß. Die 9:16-Clips am Ende sind verpixelt und nicht beurteilt. Die Tonspur der Aufnahme ist stumm; ob die Reels Musik haben, ist offen.
+Stand: 10.12.2026 (Entscheidung Clemens: **Freistellen wird nicht übernommen**, die übrigen Stilmittel gelten) · Grundlage: Bildschirmaufnahme von Clemens vom 08.12.2026 (84,8 s, Facebook-Reels des Mitbewerbers Mesamasili, Stickdateien). Zu sehen sind drei Reels im Quadrat-Format: „Sternzeichen“ (zwölf Zeichen in einem Video), „Frohe Ostern“, „Danke“-Collage mit Neujahrsgruß. Die 9:16-Clips am Ende sind verpixelt und nicht beurteilt. Die Tonspur der Aufnahme ist stumm; ob die Reels Musik haben, ist offen.
 
 ## Vergleich
 
 | Merkmal | Mitbewerber | Unsere Videos (`renderer/clip.py`) |
 |---|---|---|
-| Bildmaterial | **Freigestellte Motive** (Stickrahmen mit Stoffrand, ohne Hintergrund), **Polaroid-Karten** mit weißem Rand und Schatten | Foto vollflächig, quadratisch zugeschnitten |
+| Bildmaterial | Freigestellte Motive (Stickrahmen mit Stoffrand, ohne Hintergrund; **nicht übernommen**), **Polaroid-Karten** mit weißem Rand und Schatten | Foto vollflächig, quadratisch zugeschnitten |
 | Hintergrund | Markenvorlage (Creme/Violett, Logo oben links, Schriftzug), Raster aus vielen kleinen Produktbildern („Katalog“); bei der Collage unscharfer Bokeh-Hintergrund | unscharfe Kopie des Fotos, abgedunkelt |
 | Bewegung | Motive **poppen auf**, drehen sich leicht und landen schräg (ca. ±5–12°); Karten fliegen gedreht von oben und unten ein; nach etwa 2 s wieder weg | Kamerafahrt über das Foto (Zoom, Schwenk, Detail), Easing `weich()` (Smoothstep) |
 | Übergänge | **Kreis-/Spiralwischer** zum Aufdecken, **Unschärfe → scharf**, Ein-/Ausblenden | Blende, Schieben, Wischen, Kreis, Zoom |
@@ -19,25 +19,54 @@ Fazit: Der Mitbewerber arbeitet mit **mehrschichtigem Motion-Design** (Ebenen, C
 
 ## Nötige Werkzeuge
 
-Alles lässt sich mit dem vorhandenen Stack (Python, Pillow, numpy, ffmpeg) bauen. Neu sind wenige Bausteine:
+Alles lässt sich mit dem vorhandenen Stack (Python, Pillow, numpy, ffmpeg) bauen. **Ohne Freistellen** entfallen `rembg`, das 170-MB-Modell und der Netzbedarf im Image. Motive bleiben ganze Fotos und kommen als Karten, runde Ausschnitte oder Rahmen ins Bild.
 
-1. **Freistellen** (Hintergrund entfernen): wichtigster neuer Baustein, ohne ihn kein Aufpoppen und keine Collage. Möglich: `rembg` (nutzt `onnxruntime`, in der Umgebung schon installiert) oder eine Kreiserkennung für Stickrahmen. Das Modell (ca. 170 MB) muss ins Docker-Image, weil der Dienst ohne Netz läuft. **Qualität bei Stickerei auf weißem Stoff ungeprüft.**
-2. **Ebenen-Compositor mit Keyframes** (numpy + Pillow): Ebenen mit Position, Drehung, Skalierung, Deckkraft, Schatten über der Zeit. Ersetzt die Logik „ein Foto pro Szene“.
-3. **Neue Effekte**: Wischer nach Winkel (Spirale), Unschärfe → scharf, Aufpoppen mit Überschwingen (`weich()` kann das nicht), Polaroid-Rahmen mit Schatten, Tipp-Effekt.
-4. **Schreibschrift** unter freier Lizenz (OFL) für Namen und Hook; Pfad im `stil.yml` und im Docker-Image (Paket noch auszusuchen).
-5. **Markenvorlage und Assets** als Dateien: Rahmen/Hintergrund-PNG, Aufkleber (z. B. Garnrolle), Logo. Das Produktraster kann der Renderer aus den Katalogbildern selbst bauen.
-6. **Musik** (optional): per ffmpeg unterlegen und ausblenden. Nur Titel mit Lizenz; die Meta-Musikbibliothek ist über die API (n8n) nicht nutzbar.
+1. **Ebenen-Compositor mit Keyframes** (numpy + Pillow): Ebenen mit Position, Drehung, Skalierung, Deckkraft, Schatten über der Zeit. Ersetzt die Logik „ein Foto pro Szene“.
+2. **Neue Effekte**: Wischer nach Winkel (Spirale), Unschärfe → scharf, Aufpoppen mit Überschwingen (`weich()` kann das nicht), Polaroid-Karten mit Rahmen und Schatten, Tipp-Effekt (Buchstabe für Buchstabe).
+3. **Schreibschrift** (Vorschläge unten); die Schriftdatei kommt ins Repo (OFL erlaubt das), nicht über `apt`.
+4. **Markenvorlage und Assets** als Dateien: Rahmen/Hintergrund, Stoff-Textur, Herz (`stil/elvesideas/herz.png` ist schon da, wird noch nicht verwendet), Logo. Das Produktraster baut der Renderer aus den Katalogbildern.
+5. **Musik/Ton** (optional): per ffmpeg unterlegen und ausblenden; nur lizenzierte Titel. Die Meta-Musikbibliothek ist über die API (n8n) nicht nutzbar.
 
-Nicht nötig: After Effects, Premiere, Blender. Einzige echte Alternative wäre Remotion bzw. HTML mit Chromium (viele Effekte gratis, aber deutlich schwereres Image); Entscheidung: bei Python bleiben.
+Nicht nötig: After Effects, Premiere, Blender. Alternative wäre Remotion/HTML mit Chromium (viele Effekte gratis, aber deutlich schwereres Image); Entscheidung: bei Python bleiben.
 
-Die Originale aus Phase 5 sind Voraussetzung: Freistellen und Polaroid-Collagen wirken mit den verkleinerten, zugeschnittenen Shop-Bildern deutlich schlechter.
+## Schreibschrift
+
+Das Logo ist eine **schlanke Strichschrift mit gleichbleibender Linienstärke, runden Enden und hohen Schleifen** (E, l, d). Muster mit allen Kandidaten: `docs/schriften-muster.png` (alle aus Google Fonts, SIL Open Font License; Eindruck am Bildschirm, Umlaute/Sonderzeichen noch zu prüfen).
+
+| Rang | Schrift | Eindruck | Einsatz |
+|---|---|---|---|
+| 1 | **Dancing Script** (400–700) | Schleifen und Schwung am nächsten am Logo, gut lesbar, Gewicht wählbar | Hook, Artikelname, Titel |
+| 2 | **Sacramento** | Strichstärke am nächsten am Logo, aber sehr dünn | kurze große Wörter („Thank you“, „Happy Easter“); auf dem Handy nur groß |
+| 3 | **Caveat** (400–700) | warme Handschrift, wirkt persönlich | Nebenzeilen, Grüße |
+| Alternative | Satisfy | etwas kräftiger, klassisch | falls Dancing Script zu zart wirkt |
+| Eher nicht | Pacifico, Kaushan Script, Courgette | zu schwer und verbreitet, passen nicht zur schlanken Logo-Linie | |
+| Eher nicht | Playwrite DE SAS, Mynerve | wirken schulisch/kindlich, einzelne Buchstaben (t, h) irritieren | |
+
+Empfehlung: **Dancing Script** für Hook und Namen, **Inter** bleibt für Fakten (Maße, Formate, Stiche), damit sie lesbar bleiben. Regeln unverändert: höchstens 2 Zeilen, sichere Bereiche im Reel.
+
+## Markenstärker und emotionaler
+
+Ohne Freistellen, nach Aufwand und Wirkung geordnet:
+
+1. **Herz als Markenzeichen**: Das Herz aus dem Logo poppt zum Abschluss auf (Herzschlag), kleiner Stempel in der Ecke, optional als i-Punkt-Animation beim Logo. Jedes Video endet gleich: gleiche Farbe, gleiche Bewegung, gleiches Herz.
+2. **Logo schreibt sich selbst**: Der Schriftzug erscheint von links nach rechts wie handgeschrieben (Maske), am Ende kommt das Herz. Das Logo ist schon eine Handschrift.
+3. **Naht und Stich als Gestaltung**: gestrichelte Nahtlinie als Rahmen, Unterstreichung des Titels und Übergang (die Naht „zieht“ sich über das Bild). Stoff-Textur (Leinen) als Hintergrund, runder Stickrahmen aus Holz als Bildausschnitt. Alles ohne Freistellen, rein gezeichnet.
+4. **Einheitliche Vorlage**: gleiches Raster und Farben (Petrol, Creme, Herz-Rot) in allen Videos, dazu eine feste Intro-/Outro-Signatur von unter einer Sekunde. Saisonthemen ändern nur Hintergrund und Akzent, nie das Markenbild.
+5. **Gefühl vor Daten im Hook**: eine Zeile, die einen Anlass nennt („A little gift made with love“, „For every Easter table“), danach erst Maße und Formate. Ton: warm, ein Satz.
+6. **Mensch und Prozess zeigen**: echte Videos aus OneDrive (Stickmaschine bei der Arbeit) als 2-Sekunden-Einschub im Zeitraffer, dazu das fertige Teil. Das gibt Nähe und Beweis. Ein Video, das sich Stich für Stich aufbaut, wäre aus der Stickdatei möglich (z. B. mit `pyembroidery`); **ungeprüft**, ob wir die Dateien auf dem Server nutzen dürfen und ob das gut aussieht.
+7. **Anwendung und Kundenfotos**: Gestickte Teile in Benutzung (Kissen, Geschenk, Kleidung). Die Rechte an allen Shop-Bildern liegen bei Clemens (AGENTS.md Regel 6), Kundinnenfotos dürfen also in Karten-Collagen. Bewertungstexte nur nach Rückfrage, die Rechte daran sind nicht geklärt.
+8. **Ton**: Wärme durch Musik (ruhig, akustisch) und echte Geräusche (Nadel, Stoff). Viele schauen ohne Ton, deshalb Text und Bild zuerst.
+9. **Serien- und Grußvideos**: Sammel-Reels („6 Easter designs“) aus Tags und Kategorien und Grüße ohne Produkt (Danke, Frohe Ostern, Guten Rutsch) für Pinterest und Instagram. Die Sammel-Reels brauchen kein Freistellen, nur die Karten-Collage.
+10. **Schleife**: Das Ende läuft ruhig in den Anfang zurück, damit Wiederholungen nicht auffallen.
 
 ## Nächster Schritt
 
-Prototyp an einem Artikel (Freistellung, Aufpoppen, Polaroid-Karten, Tipp-Text, Schreibschrift), danach Vergleich mit der Aufnahme, erst dann Umbau der Vorlagen. Die Regeln aus `AGENTS.md` bleiben (kein Preis, höchstens 2 Zeilen je Text, sichere Bereiche im Reel).
+Prototyp an einem Artikel mit: Dancing Script, Herz-Abschluss, Naht-Übergang, Polaroid-Karten, Tipp-Text. Danach Vergleich mit der Aufnahme, erst dann Umbau der Vorlagen. Regeln aus `AGENTS.md` bleiben (kein Preis, höchstens 2 Zeilen je Text, sichere Bereiche im Reel).
 
 ## Offen
 
-- Qualitätskriterien abnehmen (Clemens): Was am Mitbewerber soll übernommen werden, was nicht?
+- Schrift: Dancing Script freigeben? (Muster: `docs/schriften-muster.png`)
 - Musik: gewünscht, und wenn ja, woher mit Lizenz?
-- Welche Schreibschrift passt zu elvesideas?
+- Stickmaschinen-Videos und Kundenfotos aus OneDrive: gewünscht? Welche Quelle?
+- Bewertungstexte im Video: ja oder nein?
+- Stickdatei-Simulation prüfen lassen (Rechte, Server)?
