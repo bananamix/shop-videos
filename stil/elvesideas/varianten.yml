@@ -1,0 +1,21 @@
+# Zehn Stilvarianten für den Prototyp (renderer/varianten.py). Ähnliche Bausteine, jeweils anders kombiniert.
+# Auswahl je Artikel reproduzierbar aus der Produkt-ID; `--variante N` (1–10) erzwingt eine.
+#   schrift: kaushan | dancing | caveat | satisfy
+#   hintergrund: creme | salbei | sand | rose | nebel   (Leinen, leicht getönt)
+#   hook: karte | karte_gross | vollbild                (vollbild = Foto füllt das Format, Kamerafahrt)
+#   nah: fenster | vollbild   nah_bewegung: zoom | schwenk
+#   layout: raster | streu | treppe   eintritt: kante | oben | pop | gleiten
+#   wischer: reissverschluss | spirale | kreis | schieben
+#   slot: karte | fenster   (Video bzw. Kamerafahrt als Karte oder als großes Fenster)
+#   naht: herz (rot) | hell   rahmen (Abschluss): naht | doppelt | keiner
+varianten:
+  - {name: klassik,        schrift: kaushan, hintergrund: creme,  hook: karte,       nah: fenster,  nah_bewegung: zoom,   layout: raster, eintritt: kante,   wischer: reissverschluss, slot: karte,   naht: herz, rahmen: naht}
+  - {name: tanz-salbei,    schrift: dancing, hintergrund: salbei, hook: karte_gross, nah: fenster,  nah_bewegung: schwenk, layout: streu,  eintritt: oben,    wischer: spirale,         slot: fenster, naht: hell, rahmen: doppelt}
+  - {name: caveat-sand,    schrift: caveat,  hintergrund: sand,   hook: vollbild,    nah: vollbild, nah_bewegung: zoom,   layout: raster, eintritt: pop,     wischer: kreis,           slot: karte,   naht: herz, rahmen: keiner}
+  - {name: satisfy-rose,   schrift: satisfy, hintergrund: rose,   hook: karte,       nah: vollbild, nah_bewegung: schwenk, layout: treppe, eintritt: gleiten, wischer: schieben,        slot: fenster, naht: herz, rahmen: naht}
+  - {name: kaushan-nebel,  schrift: kaushan, hintergrund: nebel,  hook: vollbild,    nah: fenster,  nah_bewegung: zoom,   layout: streu,  eintritt: kante,   wischer: reissverschluss, slot: karte,   naht: hell, rahmen: doppelt}
+  - {name: tanz-creme,     schrift: dancing, hintergrund: creme,  hook: karte,       nah: fenster,  nah_bewegung: schwenk, layout: treppe, eintritt: kante,   wischer: spirale,         slot: karte,   naht: herz, rahmen: keiner}
+  - {name: caveat-salbei,  schrift: caveat,  hintergrund: salbei, hook: karte_gross, nah: vollbild, nah_bewegung: zoom,   layout: raster, eintritt: oben,    wischer: kreis,           slot: fenster, naht: hell, rahmen: doppelt}
+  - {name: satisfy-sand,   schrift: satisfy, hintergrund: sand,   hook: vollbild,    nah: fenster,  nah_bewegung: zoom,   layout: treppe, eintritt: pop,     wischer: reissverschluss, slot: karte,   naht: herz, rahmen: naht}
+  - {name: kaushan-rose,   schrift: kaushan, hintergrund: rose,   hook: karte,       nah: fenster,  nah_bewegung: schwenk, layout: streu,  eintritt: gleiten, wischer: schieben,        slot: fenster, naht: herz, rahmen: keiner}
+  - {name: tanz-nebel,     schrift: dancing, hintergrund: nebel,  hook: karte_gross, nah: vollbild, nah_bewegung: zoom,   layout: raster, eintritt: pop,     wischer: spirale,         slot: karte,   naht: hell, rahmen: naht}

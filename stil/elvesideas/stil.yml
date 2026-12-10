@@ -14,5 +14,11 @@ schrift:
   ersatz: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
   # Schreibschrift für Titel (Prototyp Phase 5), relativ zu diesem Ordner; SIL OFL, Lizenztext daneben
   schreib: schrift/KaushanScript-Regular.ttf
+  # Schriften der Stilvarianten (stil/elvesideas/varianten.yml), Lizenztexte daneben (OFL bzw. Apache 2.0)
+  schreib_liste:
+    kaushan: schrift/KaushanScript-Regular.ttf
+    dancing: schrift/DancingScript.ttf
+    caveat: schrift/Caveat.ttf
+    satisfy: schrift/Satisfy-Regular.ttf
 logo: logo.png      # Schriftzug, transparentes PNG neben dieser Datei; fehlt es, steht dort der Domainname
 # herz.png: Herz aus dem Logo als Einzelzeichen (transparent), noch nicht im Renderer verwendet
