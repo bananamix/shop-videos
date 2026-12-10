@@ -1,6 +1,10 @@
 """Zuordnungsliste: Artikelnummer -> Ordner -> Originaldateien (Phase 5, Konzept 3.1a).
 
-Aufruf: python -m renderer.zuordnung <originale> <artikelverzeichnis> [--json liste.json] [--md liste.md]
+Aufruf: python -m renderer.zuordnung <originale> <artikelverzeichnis> [--varianten varianten.json] [--json liste.json] [--md liste.md]
+
+Die SKU steht im Shop in der Variante (bei einfachen Artikeln am Artikel). Die Store API liefert Varianten als eigene
+Produkte mit sku und parent; die Liste dafür (öffentlich, ohne Zugangsdaten), Seiten 1…n zu einer Liste zusammenfügen:
+  curl -s "https://elvesideas.com/wp-json/wc/store/v1/products?type=variation&per_page=100&page=1"
 
 <originale>: Wurzel der Originale (Ordner je Erstellungsjahr, darin Unterordner mit Artikelnummer im Namen).
 <artikelverzeichnis>: Ordner mit je einem Unterordner pro Artikel und produkt.json (wie beispiele/).
@@ -25,17 +29,22 @@ VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
 JAHR = re.compile(r"^(19|20)\d\d$")
 
 
-def artikelnummern(artikel: Path) -> tuple[dict[str, str], list[str]]:
+def artikelnummern(artikel: Path, varianten: list[dict] | None = None) -> tuple[dict[str, str], list[str]]:
     """{nummer: slug} aus den produkt.json. Zweiter Wert: Artikel ohne jede SKU.
 
-    Nummern sind die SKU des Artikels und die SKUs seiner Varianten (`variations[].sku`; die Store API liefert sie
-    nicht, der Abgleich muss sie ergänzen). Hat ein Artikel gar keine SKU, gilt die Produkt-ID als Notlösung."""
+    Nummern sind die SKU des Artikels und die SKUs seiner Varianten. `varianten` ist die Store-API-Liste
+    (`type=variation`, je Eintrag sku und parent = Produkt-ID); zusätzlich zählt `variations[].sku` in der produkt.json.
+    Hat ein Artikel gar keine SKU, gilt die Produkt-ID als Notlösung."""
+    von_eltern: dict[int, list[str]] = defaultdict(list)
+    for v in varianten or []:
+        von_eltern[int(v["parent"])].append(str(v.get("sku") or "").strip())
     nummern: dict[str, str] = {}
     ohne_sku: list[str] = []
     for datei in sorted(artikel.glob("*/produkt.json")):
         daten = json.loads(datei.read_text(encoding="utf-8"))
         skus = [str(daten.get("sku") or "").strip()]
         skus += [str(v.get("sku") or "").strip() for v in daten.get("variations") or []]
+        skus += von_eltern.get(int(daten["id"]), [])
         skus = [x for x in dict.fromkeys(skus) if x]
         if not skus:
             ohne_sku.append(daten["slug"])
@@ -145,10 +154,12 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("originale", type=Path)
     p.add_argument("artikel", type=Path)
+    p.add_argument("--varianten", type=Path, help="Store-API-Liste der Varianten (JSON)")
     p.add_argument("--json", type=Path)
     p.add_argument("--md", type=Path)
     a = p.parse_args(argv)
-    nummern, ohne_sku = artikelnummern(a.artikel)
+    varianten = json.loads(a.varianten.read_text(encoding="utf-8")) if a.varianten else None
+    nummern, ohne_sku = artikelnummern(a.artikel, varianten)
     erg = zuordnen(a.originale, nummern)
     text = bericht(erg, nummern, ohne_sku)
     if a.json:

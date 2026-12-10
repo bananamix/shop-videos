@@ -62,6 +62,13 @@ class TestZuordnung(unittest.TestCase):
         self.assertEqual(len(erg["artikel"]["chick"]["bilder"]), 2)
         self.assertEqual(erg["mehrdeutig"], [])
 
+    def test_varianten_liste_der_store_api_nach_parent(self):
+        datei(self.w, "a/produkt.json", json.dumps({"id": 18548, "slug": "a", "sku": ""}).encode())
+        varianten = [{"id": 18560, "sku": "5555", "parent": 18548}, {"id": 1, "sku": "9", "parent": 77}]
+        nummern, ohne = zuordnung.artikelnummern(self.w, varianten)
+        self.assertEqual(nummern, {"5555": "a"})
+        self.assertEqual(ohne, [])
+
     def test_nummern_aus_produkt_json_sku_varianten_sonst_id(self):
         artikel = {"a": {"id": 1, "sku": "5432"},
                    "b": {"id": 2, "sku": "", "variations": [{"id": 5, "sku": "760-S"}, {"id": 6, "sku": "760-M"}]},
