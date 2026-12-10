@@ -1,6 +1,6 @@
 # shop-videos – Anweisungen für KI-Agenten
 
-Kurzvideos (15 s) für die Shops: Produktgalerie (1:1) und Reels für Instagram/Facebook (9:16), gebaut aus Produktbildern und Textvorlagen.
+Kurzvideos (22,5 s) für die Shops: Produktgalerie (1:1) und Reels für Instagram/Facebook (9:16), gebaut aus Produktbildern und Textvorlagen.
 Konzept, Entscheidungen und Server-Teile stehen im Repo `bananamix/vps-ops`: `docs/shops/konzept-shop-videos.md`.
 Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 

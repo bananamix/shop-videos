@@ -1,19 +1,19 @@
 ---
 name: produktvideo
-description: Regeln für professionelle, SEO-optimierte Produktvideos (15 s, Galerie 1:1 und Reels 9:16) aus Produktbildern – Kamerabewegung, Schnitt, Übergänge, Text, Abschluss, Dateinamen, Metadaten und Prüfung. Anwenden, wenn Videos gerendert, Vorlagen geändert oder der Renderer angepasst wird.
+description: Regeln für professionelle, SEO-optimierte Produktvideos (22,5 s, Galerie 1:1 und Reels 9:16) aus Produktbildern – Kamerabewegung, Schnitt, Übergänge, Text, Abschluss, Dateinamen, Metadaten und Prüfung. Anwenden, wenn Videos gerendert, Vorlagen geändert oder der Renderer angepasst wird.
 ---
 # Produktvideos erstellen
 
-Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ein Video, das in den ersten Sekunden das Produkt zeigt, ruhig, aber nie stehend wirkt, in 15 s die wichtigsten Fakten nennt und für Suchmaschinen sauber beschrieben ist.
+Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ein Video, das in den ersten Sekunden das Produkt zeigt, ruhig, aber nie stehend wirkt, in 22,5 s die wichtigsten Fakten nennt und für Suchmaschinen sauber beschrieben ist.
 
-## 1. Dramaturgie (15 s)
+## 1. Dramaturgie (22,5 s, seit 10.12.2026; vorher 15 s)
 | Abschnitt | Dauer | Inhalt |
 |---|---|---|
-| Hook | 0–2,5 s | **Hauptbild sofort**, kein Schwarzbild, kein Logo zuerst. Bewegung *heraus* (Zoom out), damit das ganze Motiv sichtbar wird. Name als Text ab 0,3 s |
-| Details | 2,5–11,5 s | 3–4 Einstellungen à 2–2,5 s, Detailfotos (Stiche, Struktur). Je Einstellung **eine** Textzeile |
-| Abschluss | 11,5–15 s | Logo, Call to Action („Download now“), Domain. Hintergrund bewegt sich weiter |
+| Hook | 0–3,75 s | **Hauptbild sofort**, kein Schwarzbild, kein Logo zuerst. Bewegung *heraus* (Zoom out), damit das ganze Motiv sichtbar wird. Name als Text ab 0,3 s |
+| Details | 3,75–17,25 s | 3–4 Einstellungen à 3–3,4 s, Detailfotos (Stiche, Struktur). Je Einstellung **eine** Textzeile |
+| Abschluss | 17,25–22,5 s | Logo, Call to Action („Download now“), Domain. Hintergrund bewegt sich weiter |
 
-- Schnittlänge 1,8–3 s. Unter 1,5 s wirkt hektisch, über 3,5 s langweilig.
+- Schnittlänge 2,7–3,4 s. Unter 2 s wirkt hektisch, über 3,5 s langweilig.
 - Wenige Bilder: dasselbe Bild mit **anderem Ausschnitt und anderer Bewegung** wiederverwenden, nie zweimal gleich.
 - **Keine Datenblätter** (Tabellen mit Stichzahl, Maßen, Datum): Sie sind im Shop nützlich, im Video Fremdkörper. Der Renderer erkennt sie am hohen Anteil reinweißen Hintergrunds (> 50 %) und lässt sie weg; `auftrag.yml: mit_bilder` erzwingt ein Bild trotzdem.
 
@@ -47,7 +47,7 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 
 ## 6. Technik
 - H.264 (High), `yuv420p`, 30 fps, CRF 22–24, `+faststart`, AAC-Tonspur (leer, wenn keine lizenzierte Musik).
-- Galerie 1080×1080, Reels 1080×1920. Ziel < 6 MB pro 15 s.
+- Galerie 1080×1080, Reels 1080×1920. Ziel < 9 MB pro 22,5 s.
 - Vorschaubild (Poster): ein Bild aus dem Hook mit voll sichtbarem Produkt, **ohne** Abschluss-Karte.
 
 ## 7. SEO
@@ -63,6 +63,6 @@ Ein Video hilft der Produktseite nur, wenn Suchmaschinen verstehen, was es zeigt
 ## 8. Prüfen vor der Freigabe
 1. `python3 -m unittest discover -s tests` grün; nach Änderungen an Vorlagen oder `daten.py` die Stichprobe (`python3 -m renderer.pruefen`, siehe README) ohne Fehler.
 2. Kontaktbogen ansehen (Bilder bei 1, 4, 7, 10, 13 s): Bewegung erkennbar, Text lesbar, nichts abgeschnitten.
-3. Dauer 15,0 s, Größe < 6 MB, Poster vorhanden, `seo.json` vollständig.
+3. Dauer 22,5 s, Größe < 9 MB, Poster vorhanden, `seo.json` vollständig.
 4. Bewegungen und Übergänge im Log: keine Wiederholung direkt hintereinander.
 5. Bildrechte: Für alle Shop-Bilder liegen sie vor (schriftliche Zusage der Ersteller, 30.11.2026). Bilder aus anderen Quellen nur nach Rückfrage. Ungeeignete Bilder (z. B. Datenblätter mit Stichzahlen) mit `auftrag.yml: ohne_bilder` ausschließen.

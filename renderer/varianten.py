@@ -94,17 +94,27 @@ def waehlen(varianten: list[Variante], produkt_id: int, nummer: int | None = Non
     return varianten[random.Random(produkt_id).randrange(len(varianten))]
 
 
+def vorname(name: str) -> str:
+    """Erstes Wort des Namens, nur Buchstaben, erster Buchstabe groß; „Anonymous“ und Leeres ergeben ""."""
+    erstes = (_text(name).split() or [""])[0]
+    erstes = "".join(c for c in erstes if c.isalpha() or c in "-'")
+    if len(erstes) < 2 or erstes.lower() in {"anonymous", "anonym", "guest", "customer"}:
+        return ""
+    return erstes[0].upper() + erstes[1:]
+
+
 def bewertung_waehlen(bewertungen: list[dict], produkt_id: int, max_zeichen: int = 66) -> dict | None:
-    """Kürzeste Auswahl: eine Bewertung mit 4–5 Sternen, die als Zitat auf die Karte passt.
+    """Kürzeste Auswahl: eine 5-Sterne-Bewertung, die als Zitat auf die Karte passt (Entscheidung Clemens, 10.12.2026).
 
     Eingabe ist die Liste der Store API (`/wp-json/wc/store/v1/products/reviews`). Der Text wird nur angezeigt
-    (HTML entfernt), nie ausgeführt; Namen werden nicht übernommen."""
+    (HTML entfernt), nie ausgeführt. Vom Namen wird nur der Vorname übernommen (`vorname`, sonst leer)."""
     kandidaten = []
     for b in bewertungen:
-        if int(b.get("product_id", 0)) != int(produkt_id) or int(b.get("rating", 0)) < 4:
+        if int(b.get("product_id", 0)) != int(produkt_id) or int(b.get("rating", 0)) != 5:
             continue
         text = _text(b.get("review", ""))
         if 12 <= len(text) <= max_zeichen:
-            kandidaten.append({"text": text, "rating": int(b["rating"]), "verified": bool(b.get("verified"))})
+            kandidaten.append({"text": text, "rating": 5, "verified": bool(b.get("verified")),
+                               "vorname": vorname(b.get("reviewer", ""))})
     kandidaten.sort(key=lambda k: (-k["rating"], -len(k["text"])))
     return kandidaten[0] if kandidaten else None

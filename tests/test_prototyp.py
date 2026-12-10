@@ -178,6 +178,24 @@ class TestVarianten(unittest.TestCase):
                     self.assertGreater(cy - halb_h, 0, (name, fmt))
                     self.assertLess(cy + halb_h, unten, (name, fmt))
 
+    def test_vorname_und_nur_fuenf_sterne(self):
+        self.assertEqual(varianten.vorname("Julia G."), "Julia")
+        self.assertEqual(varianten.vorname("kittie schorel"), "Kittie")
+        self.assertEqual(varianten.vorname("Anonymous"), "")
+        self.assertEqual(varianten.vorname("<b>x</b>"), "")
+        liste = [{"product_id": 1, "rating": 4, "review": "<p>Very nice design indeed</p>", "verified": True, "reviewer": "Ann"},
+                 {"product_id": 1, "rating": 5, "review": "<p>Lovely stitch out</p>", "verified": True, "reviewer": "Mary Kay"}]
+        b = varianten.bewertung_waehlen(liste, 1)
+        self.assertEqual((b["rating"], b["vorname"]), (5, "Mary"))
+        self.assertIsNone(varianten.bewertung_waehlen(liste[:1], 1))
+
+    def test_zitat_karte_mit_vorname_ist_hoeher_belegt(self):
+        c = clip("galerie")
+        mit = prototyp.zitat_karte("Love it", 5, True, 400, c.schreib_pfad, c.herz, c.z.pfad_halb, c.petrol, "Julia")
+        ohne = prototyp.zitat_karte("Love it", 5, True, 400, c.schreib_pfad, c.herz, c.z.pfad_halb, c.petrol)
+        self.assertEqual(mit.size, ohne.size)
+        self.assertNotEqual(mit.tobytes(), ohne.tobytes())
+
     def test_bewertung_waehlen(self):
         liste = [{"product_id": 301, "rating": 5, "review": "<p>Love this design. The birds are cute.</p>", "verified": True},
                  {"product_id": 301, "rating": 5, "review": "<p>" + "lang " * 40 + "</p>", "verified": True},

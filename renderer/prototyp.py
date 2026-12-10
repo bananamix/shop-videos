@@ -14,7 +14,7 @@ Ablauf (22,5 s = 150 % der ersten Fassung), alles auf getöntem Leinen, kein Fre
 
 Zehn Varianten (stil/<shop>/varianten.yml) kombinieren dieselben Bausteine verschieden; die Wahl folgt der
 Produkt-ID. Ton: nur aus dem Videoausschnitt (Nähmaschinengeräusch), sonst Stille. Keine Musik.
-Der bisherige Renderer (`clip.py`, 15 s) bleibt unverändert.
+Der bisherige Renderer (`clip.py`) hat dieselbe Gesamtdauer (22,5 s) und bleibt sonst unverändert.
 """
 from __future__ import annotations
 
@@ -118,8 +118,8 @@ def umbrechen_frei(text: str, font: ImageFont.FreeTypeFont, max_breite: float) -
 
 
 def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_pfad: str, herz: Image.Image | None,
-                inter_pfad: str, petrol: tuple) -> Image.Image:
-    """Karte mit Herzen als Sternen und dem Zitat (höchstens 4 kurze Zeilen); kein Name, nur der Text."""
+                inter_pfad: str, petrol: tuple, vorname: str = "") -> Image.Image:
+    """Karte mit Herzen als Sternen, dem Zitat (höchstens 4 kurze Zeilen), Vorname und „Verified buyer“."""
     r = int(breite * 0.07)
     hoehe = int(breite * 1.12)
     papier = Image.new("RGBA", (breite, hoehe), (252, 250, 246, 255))
@@ -132,7 +132,7 @@ def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_
         for k in range(rating):
             papier.alpha_composite(h, ((breite - gesamt) // 2 + k * (h.width + 8), r))
     innen = breite - 2 * r
-    unten = 44 if verifiziert else 0
+    unten = (44 if verifiziert else 0) + (int(breite * 0.12) if vorname else 0)
     for groesse in range(50, 25, -2):
         font = schreibfont(schrift_pfad, groesse)
         zeilen = umbrechen_frei(f"\u201c{text}\u201d", font, innen)
@@ -144,10 +144,17 @@ def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_
     for z in zeilen:
         d.text(((breite - font.getlength(z)) / 2, y), z, font=font, fill=petrol + (255,))
         y += zh
+    klein = ImageFont.truetype(inter_pfad, max(20, int(breite * 0.058)))
+    y_unten = hoehe - r
     if verifiziert:
-        klein = ImageFont.truetype(inter_pfad, max(20, int(breite * 0.058)))
         t = "Verified buyer"
-        d.text(((breite - klein.getlength(t)) / 2, hoehe - r - klein.size * 1.1), t, font=klein, fill=(110, 110, 110, 255))
+        y_unten -= klein.size * 1.1
+        d.text(((breite - klein.getlength(t)) / 2, y_unten), t, font=klein, fill=(110, 110, 110, 255))
+    if vorname:
+        namefont = schreibfont(schrift_pfad, max(30, int(breite * 0.085)))
+        t = f"\u2013 {vorname}"
+        d.text(((breite - namefont.getlength(t)) / 2, y_unten - namefont.size * 1.45), t, font=namefont,
+               fill=petrol + (255,))
     return mit_schatten(papier)
 
 
@@ -418,7 +425,8 @@ class Prototyp:
         if mit_zitat:
             slot = self.slots[4]
             ebene = zitat_karte(bewertung["text"], bewertung["rating"], bewertung["verified"], int(slot[3] * 1.12),
-                                self.schreib_pfad, self.herz, self.z.pfad_halb, self.petrol)
+                                self.schreib_pfad, self.herz, self.z.pfad_halb, self.petrol,
+                                bewertung.get("vorname", ""))
             self.zitat = {"ebene": ebene, "slot": slot, "t0": self.t_info1 - 1.9, "phase": 4.1}
         self.titel_zeilen, self.titel_font = self._titel()
         self.baender: dict[int, Image.Image] = {}

@@ -75,7 +75,7 @@ Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koord
 
 `python -m renderer.prototyp beispiele/freshly-hatched-chick --formate galerie,reel [--variante N] [--video original.mp4 --tempo 4] [--bewertungen bewertungen.json] [--bogen bogen.jpg]` erzeugt Galerie (1:1) und Reel (9:16) im neuen Stil, getrennt vom bisherigen Renderer. Code: `renderer/prototyp.py`, `renderer/varianten.py`, Tests: `tests/test_prototyp.py`.
 
-**Dauer: 22,5 s (150 % der ersten Fassung, Wunsch Clemens 10.12.2026).** Das gilt nur für den Prototyp. `clip.py`, AGENTS.md und der Skill `produktvideo` bleiben bei 15 s, bis entschieden ist, ob das übernommen wird (siehe „Offen“).
+**Dauer: 22,5 s (150 % der ersten Fassung, Entscheidung Clemens 10.12.2026).** Gilt auch für `clip.py`, `seo.py` (`PT22.5S`), AGENTS.md und den Skill `produktvideo` (Zeiten dort entsprechend skaliert).
 
 | Zeit | Inhalt |
 |---|---|
@@ -91,7 +91,7 @@ Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koord
 
 ### Zitat-Karte
 
-Aus den Shop-Bewertungen (Store API, öffentlich): 4–5 Sterne, mindestens 12 Zeichen, höchstens 66 Zeichen (kurze Zitate), kein Kundenname, nur „Verified buyer“. Ohne passende Bewertung entfällt die Karte (dann drei Infokarten).
+Aus den Shop-Bewertungen (Store API, öffentlich): nur 5 Sterne, 12–66 Zeichen (kurze Zitate), darunter der **Vorname** (erstes Wort des Namens; „Anonymous“ oder Leeres ergibt keinen Namen) und „Verified buyer“ (Entscheidung Clemens 10.12.2026). Ohne passende Bewertung entfällt die Karte (dann drei Infokarten).
 
 ### Schriften
 
@@ -127,8 +127,5 @@ Clemens möchte die Animation (10.12.2026). Vorgehen: `pyembroidery` liest die S
 
 ## Offen
 
-- 22,5 s auch für `clip.py`, AGENTS.md und Skill übernehmen oder nur im neuen Stil?
-- Schriften freigeben (Kaushan, Dancing Script, Caveat, Satisfy)?
 - Stich-für-Stich-Animation aus der Stickdatei prüfen lassen (Rechte, Server)?
-- Bewertungen: Vorname zeigen, nur 5 Sterne?
 - Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).

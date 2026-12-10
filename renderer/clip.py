@@ -6,8 +6,8 @@ Formate:
   galerie  1080×1080 (1:1), Produktgalerie im Shop
   reel     1080×1920 (9:16), Instagram/Facebook Reels
 
-Ablauf (15 s): Hook 2,5 s (Hauptbild, Zoom out) → 4 Detail-Einstellungen à 2,25 s (je eine Textzeile)
-→ Abschluss 3,5 s (Logo, Call to Action). Jede Einstellung bewegt sich, Bewegungen und Übergänge
+Ablauf (22,5 s = 150 %, Entscheidung Clemens 10.12.2026): Hook 3,75 s (Hauptbild, Zoom out) → 4 Detail-Einstellungen
+à 3,375 s (je eine Textzeile) → Abschluss 5,25 s (Logo, Call to Action). Jede Einstellung bewegt sich, Bewegungen und Übergänge
 wechseln und werden reproduzierbar aus der Produkt-ID gewählt.
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS = 30
+GESAMT_DAUER = 22.5    # Sekunden
 UEBERGANG = 0.5        # Sekunden
 TEXT_EIN = 0.4         # Sekunden für Einblenden/Hochgleiten
 TEXT_HUB = 28          # Pixel, um die Text nach oben gleitet
@@ -261,10 +262,10 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
-                dauer: float = 15.0) -> list[Szene]:
+                dauer: float = GESAMT_DAUER) -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen."""
     rng = random.Random(seed)
-    hook_d, ende_d = 2.5, 3.5
+    hook_d, ende_d = 2.5 * 1.5, 3.5 * 1.5
     info_zeilen = texte.get("info", [])
     n = 4  # = vorlagen.MAX_INFO_ZEILEN
     je = (dauer - hook_d - ende_d) / n

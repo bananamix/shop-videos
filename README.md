@@ -2,7 +2,7 @@
 
 Generieren von Produktvideos.
 
-Erzeugt aus Produktdaten und -bildern 15-Sekunden-Clips mit Textoverlay und Call to Action:
+Erzeugt aus Produktdaten und -bildern 22,5-Sekunden-Clips mit Textoverlay und Call to Action:
 
 | Datei | Format | Zweck |
 |---|---|---|
