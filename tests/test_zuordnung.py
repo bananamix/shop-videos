@@ -28,6 +28,14 @@ class TestZuordnung(unittest.TestCase):
         self.assertEqual(erg["artikel"]["vegetable-set1"]["bilder"], ["2023/5432 Gemüse/IMG_001.jpg"])
         self.assertEqual(erg["artikel"]["vegetable-set1"]["videos"], ["2023/5432 Gemüse/clip.mp4"])
 
+    def test_bericht_nennt_artikel_mit_video(self):
+        datei(self.w, "2023/5432 Gemüse/clip.mp4", b"v")
+        datei(self.w, "2023/760/a.jpg", b"a")
+        erg = zuordnung.zuordnen(self.w, NUMMERN)
+        text = zuordnung.bericht(erg, NUMMERN, [])
+        self.assertIn("Artikel mit mindestens einem Video: 1", text)
+        self.assertIn("vegetable-set1: 2023/5432 Gemüse/clip.mp4", text)
+
     def test_doppelte_nach_pruefsumme_nicht_nach_name(self):
         datei(self.w, "2023/760/a.jpg", b"gleich")
         datei(self.w, "2023/760/b_kopie.jpg", b"gleich")

@@ -126,6 +126,7 @@ def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
 def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
     z = [f"# Zuordnungsliste Originale", "",
          f"- Artikel im Shop: {len(set(nummern.values()))}, davon mit Originalen: {len(erg['artikel'])}, ohne: {len(erg['artikel_ohne_originale'])}",
+         f"- Artikel mit mindestens einem Video: {sum(1 for a in erg['artikel'].values() if a['videos'])}",
          f"- Doppelte Gruppen: {len(erg['doppelte'])}, Ordner ohne Artikel: {len(erg['ordner_ohne_artikel'])}, "
          f"Dateien ohne Artikelordner: {len(erg['dateien_ohne_ordner'])}",
          f"- Artikel ohne SKU (auch bei Varianten), Zuordnung nur über Produkt-ID, wahrscheinlich ohne Treffer: {len(ohne_sku)}", ""]
@@ -138,11 +139,13 @@ def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
     z.extend(f"| {s} | {', '.join(a['nummern'])} | {len(a['bilder'])} | {len(a['videos'])} |"
              for s, a in erg["artikel"].items())
     z.append("")
+    abschnitt("Artikel mit Video (Videos aus den Originalen)",
+              [f"{s}: " + ", ".join(a["videos"]) for s, a in erg["artikel"].items() if a["videos"]])
     abschnitt("Doppelte (gleiche Prüfsumme, die erste Datei gilt)",
               [f"{d['artikel']}: " + " = ".join(d["dateien"]) for d in erg["doppelte"]])
     abschnitt("Artikel ohne Originale (behalten das Video aus den Shop-Bildern)",
               erg["artikel_ohne_originale"])
-    abschnitt("Ordner ohne passenden Artikel", erg["ordner_ohne_artikel"])
+    abschnitt("Ordner ohne passenden Artikel (erwartet: Artikel, die es nur in elfenidee gibt)", erg["ordner_ohne_artikel"])
     abschnitt("Dateien ohne Artikelordner", erg["dateien_ohne_ordner"])
     abschnitt("Mehrdeutige Ordner", erg["mehrdeutig"])
     abschnitt("Dateiname widerspricht Ordner", erg["widerspruch_dateiname"])
