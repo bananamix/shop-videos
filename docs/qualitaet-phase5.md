@@ -71,6 +71,31 @@ Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koord
 - **Grenzen:** Es ist eine Zeichnung aus Linien, kein Foto. DST-Dateien enthalten keine Garnfarben, dort wären es Standardfarben. Die Dateien sind das bezahlte Produkt (geschützter Download), der Dienst auf dem Server braucht Zugriff darauf; das ist eine Entscheidung für Clemens, außerdem ungeklärt, ob wir sie dort ablegen dürfen.
 - **Alternative ohne Datei:** echte Stickvideos aus OneDrive im Zeitraffer (siehe Entscheidungen). Das ist der Weg für den ersten Prototyp.
 
+## Prototyp (10.12.2026)
+
+`python -m renderer.prototyp beispiele/freshly-hatched-chick --formate galerie,reel [--video original.mp4 --tempo 4]` erzeugt Galerie (1:1) und Reel (9:16) im neuen Stil, getrennt vom bisherigen Renderer (`clip.py` bleibt unverändert). Code: `renderer/prototyp.py`, Tests: `tests/test_prototyp.py`.
+
+| Zeit (mit Video) | Inhalt |
+|---|---|
+| 0–2,2 s | Foto als Polaroid-Karte poppt auf (Unschärfe → scharf), Titel in Kaushan Script wird getippt, rote Nahtlinie darunter |
+| 2,2–4,6 s | **Nahaufnahme**: die Karte wächst zum Fenster und zoomt auf eine Stichstelle (Bildbereich mit den meisten Kanten, wie beim bisherigen Detail-Zoom), dann zurück in die Collage |
+| 4,6–9,4 s | Collage: je Infozeile fliegt eine weitere Karte gedreht ein, Textband in Inter |
+| 9,4–12 s | **Videoausschnitt**: Collage tritt zurück, Videokarte fliegt ein und läuft im Zeitraffer; **Ton aus dem Video** (Nähmaschinengeräusch) |
+| 12–15 s | Galerie: Reißverschluss-Wischer mit Naht; Reel: Spiralwischer. Dann Nahtrahmen, Herz poppt und schlägt zweimal, Logo schreibt sich, Knopf und Domain |
+
+- **Ohne `--video`** entfällt der Videoausschnitt: Die Collage läuft bis 11,5 s, der Abschluss dauert 3,5 s, Ton ist Stille.
+- **Videoausschnitt:** mittlerer Teil des Videos, quadratisch zugeschnitten, Zeitraffer mit `--tempo` (Standard 4×). Ist das Video kürzer als nötig, sinkt das Tempo (nie unter Echtzeit), reicht es immer noch nicht, läuft es in Schleife. Der Ton wird in normaler Geschwindigkeit aus demselben Abschnitt genommen, angeglichen (`loudnorm`), ein- und ausgeblendet; ohne Tonspur bleibt es still.
+- Hintergrund ist ein berechnetes Leinen, kein Freistellen. Schrift: `stil/elvesideas/schrift/KaushanScript-Regular.ttf` mit Lizenztext (OFL), Pfad unter `schrift.schreib` im `stil.yml`.
+- Reel: Karten und Textband bleiben über den unteren 400 px (Instagram), Rahmen und Logo innerhalb der rechten 160 px.
+- Rechenzeit je Video: Galerie etwa 20 s, Reel etwa 30 s.
+- **Bildschärfe der Nahaufnahme:** Mit den verkleinerten Shop-Bildern (ca. 1400 px) wird der 2,1-fache Zoom etwas weich. Mit den Originalen aus OneDrive wird das schärfer.
+- **Vorführung (10.12.2026):** Gerendert mit einem **Platzhalter-Video** (Kamerafahrt über ein Shop-Foto mit synthetischem Rauschen), weil die echten Originalvideos noch fehlen. Die Tonlautstärke und der Ausschnitt müssen mit echtem Material neu beurteilt werden.
+- **Noch nicht enthalten:** Kundenfotos, Bewertungen, Schriftwechsel je Video, Stich-für-Stich-Animation. Die Vorlagen (`standard`, `xmas` …) liefern die Texte unverändert.
+
+## Nächster Baustein: Stich-für-Stich
+
+Clemens möchte die Animation (10.12.2026). Vorgehen: `pyembroidery` liest die Stickdatei, der Renderer zeichnet die Stiche in Garnfarben nacheinander und wechselt am Ende zur Foto-Karte. Dafür nötig: **eine Beispieldatei** (am besten eine kostenlose aus „free embroidery“) und die Klärung, wie der Dienst auf dem Server an die Dateien kommt (geschützter Download, siehe Abschnitt oben). Der Prototyp läuft ohne diese Datei.
+
 ## Entscheidungen Clemens (10.12.2026)
 
 - **Ton:** Das Nähmaschinengeräusch aus den Originalvideos wird als Ton verwendet. Vor dem Einbau prüfen: Stimmen oder Nebengeräusche auf der Spur? Dann Ausschnitt wählen, ausblenden, Lautstärke angleichen (`loudnorm`). **Keine Musik** für den Anfang.
