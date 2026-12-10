@@ -73,24 +73,38 @@ Eine Stickdatei (DST, PES, JEF, EXP, VP3) ist eine Liste von Nadelstichen: Koord
 
 ## Prototyp (10.12.2026)
 
-`python -m renderer.prototyp beispiele/freshly-hatched-chick --formate galerie,reel [--video original.mp4 --tempo 4]` erzeugt Galerie (1:1) und Reel (9:16) im neuen Stil, getrennt vom bisherigen Renderer (`clip.py` bleibt unverändert). Code: `renderer/prototyp.py`, Tests: `tests/test_prototyp.py`.
+`python -m renderer.prototyp beispiele/freshly-hatched-chick --formate galerie,reel [--variante N] [--video original.mp4 --tempo 4] [--bewertungen bewertungen.json] [--bogen bogen.jpg]` erzeugt Galerie (1:1) und Reel (9:16) im neuen Stil, getrennt vom bisherigen Renderer. Code: `renderer/prototyp.py`, `renderer/varianten.py`, Tests: `tests/test_prototyp.py`.
 
-| Zeit (mit Video) | Inhalt |
+**Dauer: 22,5 s (150 % der ersten Fassung, Entscheidung Clemens 10.12.2026).** Gilt auch für `clip.py`, `seo.py` (`PT22.5S`), AGENTS.md und den Skill `produktvideo` (Zeiten dort entsprechend skaliert).
+
+| Zeit | Inhalt |
 |---|---|
-| 0–2,2 s | Foto als Polaroid-Karte poppt auf (Unschärfe → scharf), Titel in Kaushan Script wird getippt, rote Nahtlinie darunter |
-| 2,2–4,6 s | **Nahaufnahme**: die Karte wächst zum Fenster und zoomt auf eine Stichstelle (Bildbereich mit den meisten Kanten, wie beim bisherigen Detail-Zoom), dann zurück in die Collage |
-| 4,6–9,4 s | Collage: je Infozeile fliegt eine weitere Karte gedreht ein, Textband in Inter |
-| 9,4–12 s | **Videoausschnitt**: Collage tritt zurück, Videokarte fliegt ein und läuft im Zeitraffer; **Ton aus dem Video** (Nähmaschinengeräusch) |
-| 12–15 s | Galerie: Reißverschluss-Wischer mit Naht; Reel: Spiralwischer. Dann Nahtrahmen, Herz poppt und schlägt zweimal, Logo schreibt sich, Knopf und Domain |
+| 0–3,3 s | **Hook**: Foto als Polaroid-Karte (schwebt leicht) oder formatfüllend, Titel in Schreibschrift wird getippt, Nahtlinie |
+| 3,3–6,9 s | **Nahaufnahme**: Fenster oder Vollbild, Zoom oder Schwenk über eine Stichstelle |
+| 6,9 s – Ende der Collage | Collage: je Infozeile eine weitere Karte (Eintritt je Variante), Textband; mit Bewertung zusätzlich eine **Zitat-Karte** |
+| letzte 3,9 s vor dem Abschluss | **Ausschnitt**: Videoausschnitt im Zeitraffer mit Ton, **ohne Video eine Kamerafahrt über ein Bild** (zwei Fokuspunkte) – der Zeitplan ist mit und ohne Video gleich |
+| letzte 4,5 s | Wischer (je Variante), Rahmen, Herz, schreibendes Logo, Knopf, Domain |
 
-- **Ohne `--video`** entfällt der Videoausschnitt: Die Collage läuft bis 11,5 s, der Abschluss dauert 3,5 s, Ton ist Stille.
-- **Videoausschnitt:** mittlerer Teil des Videos, quadratisch zugeschnitten, Zeitraffer mit `--tempo` (Standard 4×). Ist das Video kürzer als nötig, sinkt das Tempo (nie unter Echtzeit), reicht es immer noch nicht, läuft es in Schleife. Der Ton wird in normaler Geschwindigkeit aus demselben Abschnitt genommen, angeglichen (`loudnorm`), ein- und ausgeblendet; ohne Tonspur bleibt es still.
-- Hintergrund ist ein berechnetes Leinen, kein Freistellen. Schrift: `stil/elvesideas/schrift/KaushanScript-Regular.ttf` mit Lizenztext (OFL), Pfad unter `schrift.schreib` im `stil.yml`.
-- Reel: Karten und Textband bleiben über den unteren 400 px (Instagram), Rahmen und Logo innerhalb der rechten 160 px.
-- Rechenzeit je Video: Galerie etwa 20 s, Reel etwa 30 s.
-- **Bildschärfe der Nahaufnahme:** Mit den verkleinerten Shop-Bildern (ca. 1400 px) wird der 2,1-fache Zoom etwas weich. Mit den Originalen aus OneDrive wird das schärfer.
-- **Vorführung (10.12.2026):** Gerendert mit einem **Platzhalter-Video** (Kamerafahrt über ein Shop-Foto mit synthetischem Rauschen), weil die echten Originalvideos noch fehlen. Die Tonlautstärke und der Ausschnitt müssen mit echtem Material neu beurteilt werden.
-- **Noch nicht enthalten:** Kundenfotos, Bewertungen, Schriftwechsel je Video, Stich-für-Stich-Animation. Die Vorlagen (`standard`, `xmas` …) liefern die Texte unverändert.
+### Zehn Varianten
+
+`stil/elvesideas/varianten.yml`; die Wahl folgt reproduzierbar der Produkt-ID, erzwingbar mit `--variante 1…10`. Gleiche Bausteine, jeweils anders kombiniert: Schrift (Kaushan Script, Dancing Script, Caveat, Satisfy), Leinenfarbe (creme, salbei, sand, rose, nebel), Hook (Karte, große Karte, Vollbild), Nahaufnahme (Fenster/Vollbild, Zoom/Schwenk), Layout (raster, streu, treppe), Eintritt der Karten (Kante, oben, pop, gleiten), Wischer (Reißverschluss, Spirale, Kreis, Schieben), Videokarte oder -fenster, Herz (rot/hell) und Rahmen (Naht, doppelt, keiner). `--bogen datei.jpg` rendert einen Kontaktbogen aller zehn.
+
+### Zitat-Karte
+
+Aus den Shop-Bewertungen (Store API, öffentlich): nur 5 Sterne, 12–66 Zeichen (kurze Zitate), darunter der **Vorname** (erstes Wort des Namens; „Anonymous“ oder Leeres ergibt keinen Namen) und „Verified buyer“ (Entscheidung Clemens 10.12.2026). Ohne passende Bewertung entfällt die Karte (dann drei Infokarten).
+
+### Schriften
+
+Alle vier liegen mit Lizenztext unter `stil/elvesideas/schrift/` (Kaushan, Dancing Script, Caveat: OFL; Satisfy: Apache 2.0), Liste unter `schrift.schreib_liste` im `stil.yml`. Variable Schriften werden auf Bold gesetzt.
+
+### Hinweise
+
+- Ohne `--video`: Kamerafahrt, Ton ist Stille. Mit Video: mittlerer Teil, quadratisch zugeschnitten, Tempo `--tempo` (Standard 4×), Ton im Normaltempo aus demselben Abschnitt (`loudnorm`, Ein-/Ausblenden).
+- Reel: Karten und Textband bleiben über den unteren 400 px und links von den rechten 160 px (ein Test prüft die Layouts).
+- Rechenzeit je Video: etwa 25–40 s.
+- **Bildschärfe der Nahaufnahme:** Mit den verkleinerten Shop-Bildern wird der Zoom etwas weich; die Originale aus OneDrive lösen das.
+- **Vorführung:** Platzhalter-Video (synthetisch), Lautstärke und Ausschnitt mit echtem Material neu beurteilen.
+- **Noch nicht enthalten:** Kundenfotos, Stich-für-Stich-Animation, Einbau in den Dienst (`dienst.py`, Docker-Image mit Schriften, n8n).
 
 ## Nächster Baustein: Stich-für-Stich
 
@@ -114,5 +128,4 @@ Clemens möchte die Animation (10.12.2026). Vorgehen: `pyembroidery` liest die S
 ## Offen
 
 - Stich-für-Stich-Animation aus der Stickdatei prüfen lassen (Rechte, Server)?
-- Bewertungen: Vorname zeigen, nur 5 Sterne?
 - Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).

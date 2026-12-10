@@ -7,17 +7,17 @@ regeln:
   max_zeichen_zeile: 28      # pro Bildschirmzeile; erlaubt sind höchstens 2 Zeilen
   max_info_zeilen: 4         # so viele Detail-Einstellungen hat der Clip
 szenen:
-  hook:                      # 0–2,5 s, erstes Bild
+  hook:                      # 0–3,75 s, erstes Bild
     - text: ["{name_satz}", "{name_haupt}"]   # zu langer Name -> Teil vor dem Gedankenstrich
       pflicht: true
-  info:                      # 2,5–11,5 s, eine Zeile je Detail-Einstellung; Reihenfolge = Vorrang, leere fallen weg
+  info:                      # 3,75–17,25 s, eine Zeile je Detail-Einstellung; Reihenfolge = Vorrang, leere fallen weg
     - text: "{gratis}"         # nur Kategorie "free embroidery" (Entscheidung Clemens, 06.12.2026)
     - text: "{art}"
     - text: "{varianten}"
     - text: "{masse}"
     - text: "Formats: {formate}"
     - text: "{stiche}"
-  ende:                      # 11,5–15 s, Abschluss mit Logo
+  ende:                      # 17,25–22,5 s, Abschluss mit Logo
     - text: "Download now"
       pflicht: true
     - text: "{domain}"

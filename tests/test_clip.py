@@ -16,9 +16,9 @@ def bilder(n):
 
 
 class TestSchnittplan(unittest.TestCase):
-    def test_dauer_15_s(self):
+    def test_dauer_22_5_s(self):
         plan = clip.schnittplan(bilder(4), TEXTE, seed=1)
-        self.assertAlmostEqual(sum(s.dauer for s in plan), 15.0)
+        self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5)
 
     def test_reproduzierbar(self):
         a = clip.beschreibung(clip.schnittplan(bilder(4), TEXTE, seed=760))

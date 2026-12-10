@@ -1,25 +1,26 @@
 """Prototyp Phase 5: neuer Stil mit Karten, Tipp-Text, Nahtlinie und Herz (docs/qualitaet-phase5.md).
 
-Aufruf: python -m renderer.prototyp <artikelordner> [--formate galerie,reel] [--ausgabe ordner]
+Aufruf: python -m renderer.prototyp <artikelordner> [--formate galerie,reel] [--variante N] [--video datei]
+        [--bewertungen datei] [--bogen bogen.jpg] [--ausgabe ordner]
 
-Ablauf (15 s), alles auf Leinen-Hintergrund, kein Freistellen:
-  0–2,2 s     Hook: Foto als Polaroid-Karte poppt auf (Unschärfe → scharf), Titel in Schreibschrift wird getippt,
-              Nahtlinie darunter
-  2,2–4,6 s   Nahaufnahme: die Karte wächst zum Fenster und zoomt auf eine Stichstelle (Bereich mit den
-              meisten Kanten), dann zurück in die Collage
-  4,6–9,4 s   Info: je Infozeile fliegt eine weitere Karte gedreht ein, Textband
-  9,4–12 s    Videoausschnitt (nur mit --video): Zeitraffer aus dem Originalvideo als Karte, mit dem Ton
-  ab 12 s     Abschluss: Reißverschluss-Wischer (Galerie) oder Spiralwischer (Reel), Nahtrahmen, Herz poppt und
-              schlägt, Logo schreibt sich, Knopf und Domain
-Ohne Video wächst die Info-Phase bis 11,5 s und der Abschluss beginnt dort.
+Ablauf (22,5 s = 150 % der ersten Fassung), alles auf getöntem Leinen, kein Freistellen:
+  Hook         Foto als Polaroid-Karte poppt auf (oder füllt das Format) und bewegt sich leicht, Titel in
+               Schreibschrift wird getippt, Nahtlinie darunter
+  Nahaufnahme  Karte wächst zum Fenster (oder Vollbild) und zoomt bzw. schwenkt über eine Stichstelle
+  Collage      je Infozeile kommt eine weitere Karte (Eintritt je nach Variante), Textband; mit Bewertung
+               zusätzlich eine Zitat-Karte
+  Ausschnitt   Videoausschnitt im Zeitraffer mit Ton – ohne Video eine Kamerafahrt über ein Bild
+  Abschluss    Wischer (je Variante), Nahtrahmen, Herz poppt und schlägt, Logo schreibt sich, Knopf, Domain
 
-Ton: nur aus dem Videoausschnitt (Nähmaschinengeräusch), sonst Stille. Keine Musik.
-Der bisherige Renderer (`clip.py`) bleibt unverändert.
+Zehn Varianten (stil/<shop>/varianten.yml) kombinieren dieselben Bausteine verschieden; die Wahl folgt der
+Produkt-ID. Ton: nur aus dem Videoausschnitt (Nähmaschinengeräusch), sonst Stille. Keine Musik.
+Der bisherige Renderer (`clip.py`) hat dieselbe Gesamtdauer (22,5 s) und bleibt sonst unverändert.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import io
 import math
 import random
 import subprocess
@@ -32,11 +33,14 @@ import yaml
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .clip import FORMATE, FPS, Zeichner, farbe, fokus_ziel, quadrat, weich
+from .varianten import LAYOUTS, TINTEN, Variante, bewertung_waehlen, laden as varianten_laden, waehlen as variante_waehlen
 
-GESAMT = 15.0
-T_NAH0, T_INFO0 = 2.2, 4.6   # Nahaufnahme von … bis …
-T_VIDEO = 2.6               # Dauer des Videoausschnitts
-WISCHER = 0.7           # Dauer des Übergangs in den Abschluss
+DAUER = 1.5             # Faktor gegenüber der ersten Fassung (Clemens, 10.12.2026): 15 s → 22,5 s
+GESAMT = 15.0 * DAUER
+T_NAH0, T_INFO0 = 2.2 * DAUER, 4.6 * DAUER   # Nahaufnahme von … bis …
+T_VIDEO = 2.6 * DAUER                       # Dauer des Videoausschnitts bzw. der Kamerafahrt
+ENDE_DAUER = 3.0 * DAUER                    # Abschluss
+WISCHER = 0.8                               # Dauer des Übergangs in den Abschluss
 CREME = (246, 243, 238)
 
 
@@ -60,14 +64,14 @@ def mix(a: float, b: float, p: float) -> float:
 
 
 # --- Gestaltungselemente -----------------------------------------------------
-def leinen(groesse: tuple[int, int], seed: int = 7) -> Image.Image:
+def leinen(groesse: tuple[int, int], seed: int = 7, tinte: tuple = CREME) -> Image.Image:
     """Leinen-Hintergrund, rein berechnet (feines Gewebe, leichtes Rauschen)."""
     b, h = groesse
     rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:b]
     gewebe = 2.2 * np.sin(x * 1.9) * np.sin(y * 0.35) + 2.2 * np.sin(y * 1.9) * np.sin(x * 0.35)
     rauschen = rng.normal(0, 1.6, (h, b))
-    ebene = np.array(CREME, dtype=np.float32)[None, None, :] + (gewebe + rauschen)[:, :, None]
+    ebene = np.array(tinte, dtype=np.float32)[None, None, :] + (gewebe + rauschen)[:, :, None]
     return Image.fromarray(np.clip(ebene, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -78,13 +82,80 @@ def karte(bild: Image.Image, breite: int, rand: float = 0.035, unten: float = 0.
     hoehe = r + foto.height + u
     papier = Image.new("RGBA", (breite, hoehe), (252, 250, 246, 255))
     papier.paste(foto, (r, r))
+    return mit_schatten(papier)
+
+
+def mit_schatten(papier: Image.Image) -> Image.Image:
+    breite, hoehe = papier.size
     pad = int(breite * 0.08)
-    groesse = (breite + 2 * pad, hoehe + 2 * pad)
-    schatten = Image.new("RGBA", groesse, (0, 0, 0, 0))
+    schatten = Image.new("RGBA", (breite + 2 * pad, hoehe + 2 * pad), (0, 0, 0, 0))
     ImageDraw.Draw(schatten).rectangle([pad + 6, pad + 14, pad + breite + 6, pad + hoehe + 14], fill=(30, 30, 30, 95))
     schatten = schatten.filter(ImageFilter.GaussianBlur(pad * 0.35))
     schatten.alpha_composite(papier, (pad, pad))
     return schatten
+
+
+def schreibfont(pfad: str, groesse: int) -> ImageFont.FreeTypeFont:
+    """Schreibschrift laden; variable Schriften (Dancing Script, Caveat) in Fett, damit sie auch klein tragen."""
+    font = ImageFont.truetype(pfad, groesse)
+    try:
+        font.set_variation_by_name("Bold")
+    except (OSError, AttributeError, ValueError):
+        pass
+    return font
+
+
+def umbrechen_frei(text: str, font: ImageFont.FreeTypeFont, max_breite: float) -> list[str]:
+    zeilen, aktuell = [], ""
+    for wort in text.split():
+        probe = f"{aktuell} {wort}".strip()
+        if aktuell and font.getlength(probe) > max_breite:
+            zeilen.append(aktuell)
+            aktuell = wort
+        else:
+            aktuell = probe
+    return zeilen + ([aktuell] if aktuell else [])
+
+
+def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_pfad: str, herz: Image.Image | None,
+                inter_pfad: str, petrol: tuple, vorname: str = "") -> Image.Image:
+    """Karte mit Herzen als Sternen, dem Zitat (höchstens 4 kurze Zeilen), Vorname und „Verified buyer“."""
+    r = int(breite * 0.07)
+    hoehe = int(breite * 1.12)
+    papier = Image.new("RGBA", (breite, hoehe), (252, 250, 246, 255))
+    d = ImageDraw.Draw(papier)
+    hs = int(breite * 0.095)
+    if herz is not None:
+        h = herz.copy()
+        h.thumbnail((hs, hs), Image.LANCZOS)
+        gesamt = rating * (h.width + 8) - 8
+        for k in range(rating):
+            papier.alpha_composite(h, ((breite - gesamt) // 2 + k * (h.width + 8), r))
+    innen = breite - 2 * r
+    unten = (44 if verifiziert else 0) + (int(breite * 0.12) if vorname else 0)
+    for groesse in range(50, 25, -2):
+        font = schreibfont(schrift_pfad, groesse)
+        zeilen = umbrechen_frei(f"\u201c{text}\u201d", font, innen)
+        if len(zeilen) <= 4 and all(font.getlength(z) <= innen for z in zeilen):
+            break
+    zh = int(groesse * 1.22)
+    frei_oben, frei_unten = r + hs + 16, hoehe - r - unten
+    y = frei_oben + (frei_unten - frei_oben - zh * len(zeilen)) / 2
+    for z in zeilen:
+        d.text(((breite - font.getlength(z)) / 2, y), z, font=font, fill=petrol + (255,))
+        y += zh
+    klein = ImageFont.truetype(inter_pfad, max(20, int(breite * 0.058)))
+    y_unten = hoehe - r
+    if verifiziert:
+        t = "Verified buyer"
+        y_unten -= klein.size * 1.1
+        d.text(((breite - klein.getlength(t)) / 2, y_unten), t, font=klein, fill=(110, 110, 110, 255))
+    if vorname:
+        namefont = schreibfont(schrift_pfad, max(30, int(breite * 0.085)))
+        t = f"\u2013 {vorname}"
+        d.text(((breite - namefont.getlength(t)) / 2, y_unten - namefont.size * 1.45), t, font=namefont,
+               fill=petrol + (255,))
+    return mit_schatten(papier)
 
 
 def platzieren(leinwand: Image.Image, ebene: Image.Image, cx: float, cy: float, winkel: float,
@@ -165,6 +236,35 @@ def reissverschluss(alt: Image.Image, neu: Image.Image, p: float, farbe_: tuple)
     return aus
 
 
+def kreis_wischer(alt: Image.Image, neu: Image.Image, p: float, farbe_: tuple, mitte: tuple[float, float]) -> Image.Image:
+    """Das neue Bild wächst als Kreis aus der Mitte, am Rand läuft eine Naht."""
+    b, h = alt.size
+    r = klemmen(p) * math.hypot(max(mitte[0], b - mitte[0]), max(mitte[1], h - mitte[1])) * 1.02
+    if r < 2:
+        return alt
+    maske = Image.new("L", (b, h), 0)
+    ImageDraw.Draw(maske).ellipse([mitte[0] - r, mitte[1] - r, mitte[0] + r, mitte[1] + r], fill=255)
+    aus = Image.composite(neu, alt, maske.filter(ImageFilter.GaussianBlur(1.5)))
+    if p < 0.98:
+        ring = [(mitte[0] + r * math.cos(a * math.pi / 45), mitte[1] + r * math.sin(a * math.pi / 45)) for a in range(91)]
+        naht(aus, ring, 1.0, farbe_, dicke=7, strich=26, luecke=16, versatz=-p * 300)
+    return aus
+
+
+def schieben_wischer(alt: Image.Image, neu: Image.Image, p: float, farbe_: tuple) -> Image.Image:
+    """Das neue Bild schiebt sich von rechts über das alte (das alte weicht ein Stück), mit Nahtkante."""
+    b, h = alt.size
+    p = klemmen(p)
+    x = int((1 - p) * b)
+    aus = Image.new("RGB", (b, h))
+    aus.paste(alt, (-int(p * b * 0.18), 0))
+    if x < b:
+        aus.paste(neu.crop((0, 0, b - x, h)), (x, 0))
+    if 0 < x < b:
+        naht(aus, [(x, -10), (x, h + 10)], 1.0, farbe_, dicke=8, strich=30, luecke=18, versatz=p * 200)
+    return aus
+
+
 class Spirale:
     """Spiralwischer: neues Bild wird im Uhrzeigersinn aufgedeckt (mit leichtem Drall nach außen)."""
 
@@ -191,11 +291,13 @@ def zoomfenster(basis: Image.Image, groesse: tuple[int, int], zoom: float, cx: f
     return basis.resize((w, h), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
 
 
-def fenster_zeichnen(bild: Image.Image, rect: tuple[float, float, float, float], inhalt_fn) -> None:
-    """Fenster mit weißem Rand und Schatten; inhalt_fn(breite, hoehe) liefert das Foto."""
+def fenster_zeichnen(bild: Image.Image, rect: tuple[float, float, float, float], inhalt_fn, rand: int = 14) -> None:
+    """Fenster mit weißem Rand und Schatten (rand 0 = Vollbild ohne beides); inhalt_fn(breite, hoehe) liefert das Foto."""
     x0, y0, x1, y1 = (int(v) for v in rect)
     w, h = max(x1 - x0, 8), max(y1 - y0, 8)
-    rand = 14
+    if rand <= 0:
+        bild.paste(inhalt_fn(w, h), (x0, y0))
+        return
     schatten = Image.new("L", (w + 2 * rand + 80, h + 2 * rand + 80), 0)
     ImageDraw.Draw(schatten).rectangle([40, 52, 40 + w + 2 * rand, 52 + h + 2 * rand], fill=95)
     schatten = schatten.filter(ImageFilter.GaussianBlur(14))
@@ -214,17 +316,30 @@ def video_info(pfad: Path) -> tuple[float, bool]:
     return dauer, ton
 
 
+def deckend(bild: Image.Image, groesse: tuple[int, int]) -> Image.Image:
+    """Bild so skalieren und mittig beschneiden, dass es die Größe vollständig füllt."""
+    w, h = groesse
+    faktor = max(w / bild.width, h / bild.height)
+    nb, nh = bild.width * faktor, bild.height * faktor
+    x0, y0 = max((nb - w) / 2 / faktor, 0.0), max((nh - h) / 2 / faktor, 0.0)
+    x1, y1 = min((nb + w) / 2 / faktor, bild.width), min((nh + h) / 2 / faktor, bild.height)
+    return bild.resize((w, h), Image.BILINEAR, box=(x0, y0, x1, y1))
+
+
 def video_frames(pfad: Path, start: float, quell_dauer: float, tempo: float, kante: int,
-                 anzahl: int) -> list[Image.Image]:
-    """Quadratische Frames im Zeitraffer; zu kurze Videos laufen in Schleife."""
+                 anzahl: int) -> list[bytes]:
+    """Quadratische Frames im Zeitraffer als JPEG (spart Speicher); zu kurze Videos laufen in Schleife."""
     befehl = ["ffmpeg", "-v", "error", "-stream_loop", "-1", "-ss", f"{start:.3f}", "-t", f"{quell_dauer:.3f}",
               "-i", str(pfad), "-an", "-vf",
               f"setpts=PTS/{tempo},fps={FPS},crop='min(iw,ih)':'min(iw,ih)',scale={kante}:{kante}",
               "-frames:v", str(anzahl), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     roh = subprocess.run(befehl, capture_output=True, check=True).stdout
     groesse = kante * kante * 3
-    frames = [Image.frombytes("RGB", (kante, kante), roh[i * groesse:(i + 1) * groesse])
-              for i in range(len(roh) // groesse)]
+    frames = []
+    for i in range(len(roh) // groesse):
+        puffer = io.BytesIO()
+        Image.frombytes("RGB", (kante, kante), roh[i * groesse:(i + 1) * groesse]).save(puffer, "JPEG", quality=92)
+        frames.append(puffer.getvalue())
     if not frames:
         raise RuntimeError(f"keine Bilder aus {pfad}")
     while len(frames) < anzahl:
@@ -233,9 +348,17 @@ def video_frames(pfad: Path, start: float, quell_dauer: float, tempo: float, kan
 
 
 # --- Der Clip -----------------------------------------------------------------
+def leben(t: float, phase: float, stark: float = 1.0) -> tuple[float, float, float]:
+    """Leichtes Schweben einer gelandeten Karte: (dx, dy, Winkel)."""
+    return (3.0 * stark * math.sin(1.1 * t + phase), 3.0 * stark * math.cos(0.9 * t + phase * 1.3),
+            0.7 * stark * math.sin(0.8 * t + phase))
+
+
 class Prototyp:
     def __init__(self, bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
-                 stil_ordner: Path, seed: int = 0, video: Path | None = None, tempo: float = 4.0):
+                 stil_ordner: Path, seed: int = 0, video: Path | None = None, tempo: float = 4.0,
+                 variante: Variante | None = None, bewertung: dict | None = None):
+        self.v = v = variante or Variante(name="klassik")
         self.fmt = fmt
         self.b, self.h = FORMATE[fmt]
         self.reel = self.h > self.b
@@ -245,53 +368,66 @@ class Prototyp:
         self.petrol = farbe(f["petrol"])[:3]
         self.petrol_hell = farbe(f["petrol_hell"])[:3]
         self.herz_rot = farbe(f["herz"])[:3]
-        pfad = stil_ordner / stil.get("schrift", {}).get("schreib", "")
+        schrift = stil.get("schrift", {})
+        pfad = stil_ordner / schrift.get("schreib_liste", {}).get(v.schrift, schrift.get("schreib", ""))
         self.schreib_pfad = str(pfad) if pfad.is_file() else self.z.pfad_fett
         self.texte = texte
         self.rng = random.Random(seed)
-        self.hintergrund = leinen((self.b, self.h))
+        self.hg_gross = leinen((self.b + 80, self.h + 80), tinte=TINTEN[v.hintergrund])
         herz = stil_ordner / "herz.png"
         self.herz = Image.open(herz).convert("RGBA") if herz.exists() else None
-        self.spirale = Spirale((self.b, self.h), (self.b / 2, self.h * 0.45)) if self.reel else None
+        self.spirale: Spirale | None = None
+        self.naht_farbe = self.herz_rot if v.naht == "herz" else self.petrol_hell
+        self.slots = LAYOUTS[v.layout]["reel" if self.reel else "galerie"]
+        voll_hook = v.hook == "vollbild"
+        self.titel_farbe = (255, 255, 255) if voll_hook else self.petrol
+        self.titel_naht = (255, 255, 255) if voll_hook else self.naht_farbe
 
-        # Zeitplan: Hook, Nahaufnahme, Info (Collage), optional Videoausschnitt, Abschluss
+        # Zeitplan: Hook, Nahaufnahme, Collage, Videoausschnitt/Kamerafahrt, Abschluss
         self.video = video
         self.t_nah0, self.t_info0 = T_NAH0, T_INFO0
-        self.t_ende = GESAMT - 3.0 if video else GESAMT - 3.5
-        self.t_info1 = self.t_ende - T_VIDEO if video else self.t_ende
+        self.t_ende = GESAMT - ENDE_DAUER
+        self.t_info1 = self.t_ende - T_VIDEO
         info = texte.get("info", [])
         self.n = max(len(info), 2)
         self.je = (self.t_info1 - self.t_info0) / self.n
         self.info = info
         if self.reel:
             self.mitte_x = 490
-            self.hero = (490, 680, -3.0, 700)
-            self.slots = [(270, 480, -6, 440), (710, 460, 5, 440), (260, 960, 4, 440), (720, 980, -5, 440),
-                          (490, 720, 2, 470)]
-            self.band_y, self.titel_y, self.titel_breite = 1360, 1120, 860
+            self.hero = {"karte": (490, 680, -3.0, 700), "karte_gross": (490, 700, 4.0, 780),
+                         "vollbild": (490, 680, -3.0, 700)}[v.hook]
+            self.titel_y = {"karte": 1120, "karte_gross": 1180, "vollbild": 1130}[v.hook]
+            self.band_y, self.titel_breite = 1360, 860
             self.fenster = (60, 260, 920, 1300)
             self.video_karte_pos = (490, 780, 780)
         else:
             self.mitte_x = 540
-            self.hero = (540, 410, -3.0, 560)
-            self.slots = [(290, 245, -6, 330), (780, 225, 5, 330), (270, 610, 4, 330), (790, 600, -5, 330),
-                          (540, 420, 2, 360)]
-            self.band_y, self.titel_y, self.titel_breite = 965, 760, 920
+            self.hero = {"karte": (540, 410, -3.0, 560), "karte_gross": (540, 400, 4.0, 620),
+                         "vollbild": (540, 410, -3.0, 560)}[v.hook]
+            self.titel_y = {"karte": 760, "karte_gross": 790, "vollbild": 800}[v.hook]
+            self.band_y, self.titel_breite = 965, 920
             self.fenster = (50, 50, 1030, 1030)
             self.video_karte_pos = (540, 520, 700)
         weitere = bilder[1:] or bilder[:1]
         self.hero_karte = karte(bilder[0], self.hero[3])
-        order = [1, 2, 3, 4]
         self.karten = []
-        for i in range(self.n):
-            slot = self.slots[order[i % 4] if i < 4 else order[i % 4]]
-            quelle = weitere[i % len(weitere)]
-            richtung = i % 4
+        mit_zitat = bewertung is not None
+        for i in range(min(self.n, 3 if mit_zitat else 4)):
+            slot = self.slots[[1, 2, 3, 4][i]]
             cx, cy = slot[0], slot[1]
-            start = [(-320, cy), (self.b + 320, cy), (cx, -380), (cx, self.h + 380)][richtung]
+            start = {"kante": [(-320, cy), (self.b + 320, cy), (cx, -380), (cx, self.h + 380)][i % 4],
+                     "oben": (cx, -420), "pop": (cx, cy),
+                     "gleiten": (-360 if i % 2 == 0 else self.b + 360, cy)}[v.eintritt]
             drall = self.rng.choice([-1, 1]) * self.rng.uniform(25, 40)
-            self.karten.append({"ebene": karte(quelle, slot[3]), "slot": slot, "start": start, "drall": drall,
-                                "t0": self.t_info0 + i * self.je + 0.1})
+            self.karten.append({"ebene": karte(weitere[i % len(weitere)], slot[3]), "slot": slot, "start": start,
+                                "drall": drall, "t0": self.t_info0 + i * self.je + 0.1, "phase": i * 1.7 + 0.5})
+        self.zitat = None
+        if mit_zitat:
+            slot = self.slots[4]
+            ebene = zitat_karte(bewertung["text"], bewertung["rating"], bewertung["verified"], int(slot[3] * 1.12),
+                                self.schreib_pfad, self.herz, self.z.pfad_halb, self.petrol,
+                                bewertung.get("vorname", ""))
+            self.zitat = {"ebene": ebene, "slot": slot, "t0": self.t_info1 - 1.9, "phase": 4.1}
         self.titel_zeilen, self.titel_font = self._titel()
         self.baender: dict[int, Image.Image] = {}
         self.ende_ebenen = self.z.abschluss_ebenen((self.b, self.h), texte.get("ende", []))
@@ -299,39 +435,66 @@ class Prototyp:
         # Nahaufnahme: quadratische Basis und Ziel (Bereich mit den meisten Kanten)
         self.nah_basis = quadrat(bilder[0].convert("RGB"), 1500)
         self.nah_ziel = fokus_ziel(bilder[0], 2.1, random.Random(seed))
+        self.zoom0 = 1.10 if voll_hook else 1.0
+        self.scrim = None
+        if voll_hook:
+            verlauf = np.clip((np.arange(self.h, dtype=np.float32) / self.h - 0.42) / 0.58, 0, 1) ** 1.3 * 170
+            ebene = np.zeros((self.h, self.b, 4), dtype=np.uint8)
+            ebene[:, :, 0], ebene[:, :, 1], ebene[:, :, 2] = 8, 38, 36
+            ebene[:, :, 3] = verlauf[:, None].astype(np.uint8)
+            self.scrim = Image.fromarray(ebene, "RGBA")
+        # Ausschnitt: Video oder Kamerafahrt über ein Bild
         self.collage_schluss: Image.Image | None = None
-        self.video_frames: list[Image.Image] = []
+        self.video_frames: list[bytes] = []
         self.video_start = 0.0
         self.video_ton = False
-        self.video_ebene = None
+        self.slot_sichtbar = self.t_ende - self.t_info1 - 0.2
+        breite = self.video_karte_pos[2]
+        self.slot_ebene = karte(Image.new("RGB", (breite, breite), (90, 90, 90)), breite)
         if video is not None:
             self._video_vorbereiten(video, tempo)
+        else:
+            kam = (bilder[1] if len(bilder) > 1 else bilder[0]).convert("RGB")
+            self.kam_basis = quadrat(kam, 1500)
+            rng = random.Random(seed + 11)
+            a = fokus_ziel(kam, 1.7, rng)
+            b = a
+            for _ in range(8):
+                b = fokus_ziel(kam, 1.7, rng)
+                if math.dist(a, b) > 0.3:
+                    break
+            if math.dist(a, b) <= 0.3:
+                b = (1 - a[0], 1 - a[1])
+            self.kam_pfad = (a, b)
 
     def _video_vorbereiten(self, video: Path, tempo: float) -> None:
         gesamt, self.video_ton = video_info(video)
-        sichtbar = self.t_ende - self.t_info1 - 0.2
+        sichtbar = self.slot_sichtbar
         quell = sichtbar * tempo
         if 0 < gesamt < quell:            # kurzes Video: weniger Tempo, nie unter Echtzeit
             tempo = max(1.0, gesamt / sichtbar)
             quell = sichtbar * tempo
         self.video_start = max(0.0, (gesamt - quell) / 2)
         self.video_dauer = sichtbar
-        breite = self.video_karte_pos[2]
-        r = int(breite * 0.035)
-        self.video_frames = video_frames(video, self.video_start, quell, tempo, breite - 2 * r,
+        kante = max(self.fenster[2] - self.fenster[0], self.fenster[3] - self.fenster[1])
+        self.video_frames = video_frames(video, self.video_start, quell, tempo, kante,
                                          int(math.ceil(sichtbar * FPS)) + 2)
-        self.video_ebene = karte(Image.new("RGB", (breite, breite), (90, 90, 90)), breite)
 
     # --- Teile ---
+    def bg(self, t: float) -> Image.Image:
+        """Leinen, das ganz leicht driftet."""
+        ox, oy = 40 + int(34 * math.sin(t * 0.32)), 40 + int(34 * math.cos(t * 0.27))
+        return self.hg_gross.crop((ox, oy, ox + self.b, oy + self.h))
+
     def _titel(self):
         text = " ".join(self.texte.get("hook", [])).strip()
         # erst eine Zeile (bis 76 px), sonst zwei Zeilen, so groß wie möglich
-        for groesse in range(104, 75, -4):
-            font = ImageFont.truetype(self.schreib_pfad, groesse)
+        for groesse in range(116, 75, -4):
+            font = schreibfont(self.schreib_pfad, groesse)
             if font.getlength(text) <= self.titel_breite:
                 return [text], font
-        for groesse in range(96, 51, -4):
-            font = ImageFont.truetype(self.schreib_pfad, groesse)
+        for groesse in range(104, 51, -4):
+            font = schreibfont(self.schreib_pfad, groesse)
             zeilen = self.z.umbrechen(text, font, self.titel_breite)
             if len(zeilen) <= 2 and all(font.getlength(z) <= self.titel_breite for z in zeilen):
                 return zeilen, font
@@ -342,11 +505,11 @@ class Prototyp:
             return None
         ebene = Image.new("RGBA", (self.b, self.h), (0, 0, 0, 0))
         tippen(ebene, self.titel_zeilen, self.titel_font, self.mitte_x, self.titel_y,
-               (t - 0.4) / 1.1, self.petrol + (255,))
+               (t - 0.5) / 1.5, self.titel_farbe + (255,))
         breite = max(self.titel_font.getlength(z) for z in self.titel_zeilen)
         y = self.titel_y + len(self.titel_zeilen) * int(self.titel_font.size * 1.22) + int(self.titel_font.size * 0.22)
-        naht(ebene, [(self.mitte_x - breite / 2, y), (self.mitte_x + breite / 2, y)], (t - 1.5) / 0.5,
-             self.herz_rot + (255,), dicke=6)
+        naht(ebene, [(self.mitte_x - breite / 2, y), (self.mitte_x + breite / 2, y)], (t - 2.1) / 0.6,
+             self.titel_naht + (255,), dicke=6)
         return mit_alpha(ebene, 1 - (t - self.t_nah0) / 0.4)
 
     def _band(self, i: int) -> Image.Image:
@@ -354,28 +517,38 @@ class Prototyp:
             self.baender[i] = self.z.band(self.info[i], 58, (860 if self.reel else 940))
         return self.baender[i]
 
+    def _vollbild_hook(self, t: float) -> Image.Image:
+        zoom = mix(1.0, self.zoom0, weich(t / self.t_nah0))
+        bild = zoomfenster(self.nah_basis, (self.b, self.h), zoom, 0.5, 0.5)
+        unscharf = 16 * (1 - klemmen(t / 1.1))
+        if unscharf > 0.5:
+            bild = bild.filter(ImageFilter.GaussianBlur(unscharf))
+        bild = bild.convert("RGBA")
+        bild.alpha_composite(self.scrim)
+        return bild.convert("RGB")
+
     # --- Szenen ---
     def karten_szene(self, t: float) -> Image.Image:
-        bild = self.hintergrund.copy()
-        # Hook-Karte
+        voll_hook = self.v.hook == "vollbild" and t < self.t_nah0
+        bild = self._vollbild_hook(t) if voll_hook else self.bg(t)
         hx, hy, hw, hb = self.hero
         sx, sy, sw, sb = self.slots[0]
-        if t < self.t_info0:          # Hook: Karte poppt in der Mitte auf
-            p = t / 0.9
-            platzieren(bild, self.hero_karte, hx, hy, hw, mix(0.82, 1.0, aus_zurueck(p)), alpha=klemmen(p * 3),
-                       unschaerfe=16 * (1 - klemmen(t / 1.1)))
+        if t < self.t_info0:          # Hook: Karte poppt in der Mitte auf und schwebt leicht
+            if not voll_hook:
+                p = t / 0.9
+                frei = klemmen((t - 0.8) / 0.6)
+                extra = 1 + 0.03 * klemmen(t / self.t_nah0)
+                platzieren(bild, self.hero_karte, hx, hy + 6 * frei * math.sin(t * 1.5),
+                           hw + 0.7 * frei * math.sin(t * 1.1), mix(0.82, 1.0, aus_zurueck(p)) * extra,
+                           alpha=klemmen(p * 3), unschaerfe=16 * (1 - klemmen(t / 1.1)))
         else:                          # Collage: Karte liegt im ersten Platz
-            platzieren(bild, self.hero_karte, sx, sy, sw, sb / hb)
-        # weitere Karten in Eintrittsreihenfolge
+            dx, dy, da = leben(t, 0.0)
+            platzieren(bild, self.hero_karte, sx + dx, sy + dy, sw + da, sb / hb)
         for k in self.karten:
-            q = (t - k["t0"]) / 0.8
-            if q <= 0:
-                continue
-            slot = k["slot"]
-            e = aus_kubisch(q)
-            platzieren(bild, k["ebene"], mix(k["start"][0], slot[0], e), mix(k["start"][1], slot[1], e),
-                       slot[2] + k["drall"] * (1 - e), skala=mix(0.9, 1.0, aus_zurueck(q)))
-        titel = self._titel_ebene(t)
+            self._karte_zeichnen(bild, k, t)
+        if self.zitat is not None:
+            self._zitat_zeichnen(bild, t)
+        titel = self._titel_ebene(t) if t < self.t_nah0 + 0.4 else None
         if titel is not None:
             bild.paste(titel, (0, 0), titel)
         # Textband der laufenden Einstellung
@@ -389,6 +562,40 @@ class Prototyp:
                 platzieren(bild, band, self.mitte_x, self.band_y + hub, 0, alpha=a)
         return bild
 
+    def _karte_zeichnen(self, bild: Image.Image, k: dict, t: float) -> None:
+        q = (t - k["t0"]) / 0.8
+        if q <= 0:
+            return
+        sx_, sy_, winkel, _ = k["slot"]
+        start, modus = k["start"], self.v.eintritt
+        e = aus_kubisch(q)
+        skala, alpha, unscharf = 1.0, 1.0, 0.0
+        if modus == "kante":
+            cx, cy, a = mix(start[0], sx_, e), mix(start[1], sy_, e), winkel + k["drall"] * (1 - e)
+            skala = mix(0.9, 1.0, aus_zurueck(q))
+        elif modus == "oben":      # fällt von oben und federt nach
+            cx, cy = sx_, mix(start[1], sy_, aus_zurueck(q))
+            a = winkel + k["drall"] * 0.4 * (1 - e)
+        elif modus == "gleiten":   # gleitet gerade von der Seite herein
+            cx, cy, a = mix(start[0], sx_, e), sy_, winkel + 6 * (1 - e) * (1 if start[0] < 0 else -1)
+        else:                      # pop: wächst am Platz auf, Unschärfe → scharf
+            cx, cy, a = sx_, sy_, winkel + k["drall"] * 0.25 * (1 - e)
+            skala = mix(0.3, 1.0, aus_zurueck(q))
+            alpha, unscharf = klemmen(q * 3), 10 * (1 - klemmen(q * 1.5))
+        s = klemmen((q - 0.9) / 0.5)       # nach der Landung schwebt die Karte leicht
+        dx, dy, da = leben(t, k["phase"], s)
+        platzieren(bild, k["ebene"], cx + dx, cy + dy, a + da, skala, alpha, unscharf)
+
+    def _zitat_zeichnen(self, bild: Image.Image, t: float) -> None:
+        z = self.zitat
+        q = (t - z["t0"]) / 0.8
+        if q <= 0:
+            return
+        sx_, sy_, winkel, _ = z["slot"]
+        dx, dy, da = leben(t, z["phase"], klemmen((q - 0.9) / 0.5))
+        platzieren(bild, z["ebene"], sx_ + dx, sy_ + dy, winkel + 5 * (1 - aus_kubisch(q)) + da,
+                   skala=mix(0.3, 1.0, aus_zurueck(q)), alpha=klemmen(q * 3), unschaerfe=10 * (1 - klemmen(q * 1.5)))
+
     def _foto_rect(self, cx: float, cy: float, breite: float) -> tuple[float, float, float, float]:
         """Fläche des Fotos innerhalb einer Karte (Rotation vernachlässigt)."""
         r = int(breite * 0.035)
@@ -397,61 +604,94 @@ class Prototyp:
         x0, y0 = cx - breite / 2 + r, cy - hoehe / 2 + r
         return x0, y0, x0 + kante, y0 + kante
 
+    def _nah_pfad(self, ein: float, aus: float) -> tuple[float, float, float]:
+        """Zoom und Mittelpunkt der Nahaufnahme: hineinzoomen (zoom) oder zoomen und über das Detail schwenken."""
+        a = weich(ein)
+        if self.v.nah_bewegung == "schwenk":
+            zoom = mix(self.zoom0, 1.75, klemmen(a * 2.5))
+            cx, cy = mix(0.12, 0.88, a), mix(0.5, self.nah_ziel[1], klemmen(a * 2.5))
+        else:
+            zoom = mix(self.zoom0, 2.1, a)
+            cx, cy = mix(0.5, self.nah_ziel[0], a), mix(0.5, self.nah_ziel[1], a)
+        r = weich(aus)                    # zum Schluss zurück auf das ganze Bild
+        return mix(zoom, 1.0, r), mix(cx, 0.5, r), mix(cy, 0.5, r)
+
     def nah_szene(self, t: float) -> Image.Image:
-        """Die Hook-Karte wächst zum Fenster, das auf eine Stichstelle zoomt und zurück in die Collage schrumpft."""
-        bild = self.hintergrund.copy()
+        """Die Hook-Karte (oder das Vollbild) wächst zum Fenster, zoomt/schwenkt und schrumpft in die Collage."""
+        bild = self.bg(t)
         t0, t1 = self.t_nah0, self.t_info0
         hx, hy, _, hb = self.hero
         sx, sy, _, sb = self.slots[0]
+        voll = (0, 0, self.b, self.h)
+        ziel = voll if self.v.nah == "vollbild" else self.fenster
         halb = (t0 + t1) / 2
-        raus = 0.5
+        raus = 0.6
         if t < halb:
-            start, m = self._foto_rect(hx, hy, hb), weich((t - t0) / 0.5)
+            start = voll if self.v.hook == "vollbild" else self._foto_rect(hx, hy, hb)
+            m = weich((t - t0) / 0.6)
         else:
             start, m = self._foto_rect(sx, sy, sb), weich((t1 - t) / raus)
-        rect = tuple(mix(a, b, m) for a, b in zip(start, self.fenster))
-        # Zoom hinein bis kurz vor dem Ende, dann schnell zurück auf das ganze Bild
+        rect = tuple(mix(a, b, m) for a, b in zip(start, ziel))
         ein = klemmen((t - t0) / (t1 - t0 - raus))
         aus = klemmen((t - (t1 - raus)) / raus)
-        e = weich(ein) * (1 - weich(aus))
-        zoom = mix(1.0, 2.1, e)
-        cx, cy = mix(0.5, self.nah_ziel[0], e), mix(0.5, self.nah_ziel[1], e)
+        zoom, cx, cy = self._nah_pfad(ein, aus)
         titel = self._titel_ebene(t)          # liegt unter dem Fenster, das wachsende Foto deckt ihn zu
         if titel is not None:
             bild.paste(titel, (0, 0), titel)
-        fenster_zeichnen(bild, rect, lambda w, h: zoomfenster(self.nah_basis, (w, h), zoom, cx, cy))
-        # Karte blendet beim Wachsen aus und beim Schrumpfen wieder ein
-        if t < t0 + 0.35:
+        flaeche = (rect[2] - rect[0]) * (rect[3] - rect[1]) / (self.b * self.h)
+        rand = int(14 * (1 - klemmen((flaeche - 0.85) / 0.15)))      # Vollbild hat keinen Rand
+        fenster_zeichnen(bild, rect, lambda w, h: zoomfenster(self.nah_basis, (w, h), zoom, cx, cy), rand)
+        if self.v.hook != "vollbild" and t < t0 + 0.35:
             platzieren(bild, self.hero_karte, hx, hy, self.hero[2], 1.0, alpha=1 - klemmen((t - t0) / 0.35))
         elif t > t1 - 0.35:
             platzieren(bild, self.hero_karte, sx, sy, self.slots[0][2], sb / hb, alpha=klemmen((t - (t1 - 0.35)) / 0.35))
         return bild
 
-    def video_szene(self, t: float) -> Image.Image:
-        """Collage tritt zurück, die Videokarte fliegt ein und läuft im Zeitraffer."""
+    def _slot_bild(self, zeit: float, w: int, h: int) -> Image.Image:
+        """Inhalt der Videokarte: ein Bild des Videoausschnitts, sonst die Kamerafahrt über ein Foto."""
+        if self.video is not None:
+            i = min(max(int(zeit * FPS), 0), len(self.video_frames) - 1)
+            return deckend(Image.open(io.BytesIO(self.video_frames[i])).convert("RGB"), (w, h))
+        e = weich(zeit / self.slot_sichtbar)
+        (ax, ay), (bx, by) = self.kam_pfad
+        return zoomfenster(self.kam_basis, (w, h), mix(1.45, 1.95, e), mix(ax, bx, e), mix(ay, by, e))
+
+    def slot_szene(self, t: float) -> Image.Image:
+        """Collage tritt zurück, Video (oder Kamerafahrt) kommt als Karte oder großes Fenster."""
         if self.collage_schluss is None:
             self.collage_schluss = self.karten_szene(self.t_info1 - 0.01)
         q = (t - self.t_info1) / 0.7
-        bild = Image.blend(self.collage_schluss, self.hintergrund, 0.6 * aus_kubisch(q * 2))
-        cx, cy, breite = self.video_karte_pos
-        e = aus_kubisch(q)
-        r = int(breite * 0.035)
-        pad = int(breite * 0.08)
-        idx = min(max(int((t - self.t_info1 - 0.2) * FPS), 0), len(self.video_frames) - 1)
-        karte_ebene = self.video_ebene.copy()
-        karte_ebene.paste(self.video_frames[idx], (pad + r, pad + r))
-        platzieren(bild, karte_ebene, cx, mix(self.h + 600, cy, e), mix(14.0, -2.0, e),
-                   skala=mix(0.95, 1.0, aus_zurueck(q)))
+        bild = Image.blend(self.collage_schluss, self.bg(t), 0.6 * aus_kubisch(q * 2))
+        zeit = max(t - self.t_info1 - 0.2, 0.0)
+        if self.v.slot == "karte":
+            cx, cy, breite = self.video_karte_pos
+            e = aus_kubisch(q)
+            r, pad = int(breite * 0.035), int(breite * 0.08)
+            kante = breite - 2 * r
+            ebene = self.slot_ebene.copy()
+            ebene.paste(self._slot_bild(zeit, kante, kante), (pad + r, pad + r))
+            platzieren(bild, ebene, cx, mix(self.h + 600, cy, e), mix(14.0, -2.0, e),
+                       skala=mix(0.95, 1.0, aus_zurueck(q)))
+        else:
+            x0, y0, x1, y1 = self.fenster
+            m = mix(0.35, 1.0, aus_zurueck(q))
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            rect = (mx - (x1 - x0) / 2 * m, my - (y1 - y0) / 2 * m, mx + (x1 - x0) / 2 * m, my + (y1 - y0) / 2 * m)
+            fenster_zeichnen(bild, rect, lambda w, h: self._slot_bild(zeit, w, h))
         return bild
 
     def ende_szene(self, te: float) -> Image.Image:
-        bild = self.hintergrund.copy()
-        # Nahtrahmen
+        bild = self.bg(self.t_ende + te)
         if self.reel:
             rahmen = [(60, 440), (920, 440), (920, 1180), (60, 1180), (60, 440)]
         else:
             rahmen = [(50, 50), (1030, 50), (1030, 1030), (50, 1030), (50, 50)]
-        naht(bild, rahmen, weich(te / 1.6), self.petrol_hell, dicke=6, versatz=te * 20)
+        if self.v.rahmen != "keiner":
+            naht(bild, rahmen, weich(te / 1.6), self.petrol_hell, dicke=6, versatz=te * 20)
+        if self.v.rahmen == "doppelt":
+            innen = [(x + (22 if x < self.b / 2 else -22), y + (22 if y < (self.h if self.reel else 1080) / 2 + (-40 if self.reel else 0) else -22))
+                     for x, y in rahmen]
+            naht(bild, innen, weich((te - 0.3) / 1.6), self.herz_rot, dicke=4, strich=14, luecke=14, versatz=-te * 20)
         logo, lx, ly = self.ende_ebenen[0]
         # Herz: poppt über dem Logo auf und schlägt zweimal
         if self.herz is not None and te > 0.2:
@@ -478,6 +718,18 @@ class Prototyp:
                 platzieren(bild, ebene, x + ebene.width / 2, y + ebene.height / 2 + 24 * (1 - aus_kubisch(q)), 0, alpha=q)
         return bild
 
+    def _wischen(self, alt: Image.Image, neu: Image.Image, p: float) -> Image.Image:
+        w = self.v.wischer
+        if w == "spirale":
+            if self.spirale is None:
+                self.spirale = Spirale((self.b, self.h), (self.b / 2, self.h * 0.45))
+            return self.spirale.mischen(alt, neu, p)
+        if w == "kreis":
+            return kreis_wischer(alt, neu, p, self.petrol_hell, (self.b / 2, self.h * 0.45))
+        if w == "schieben":
+            return schieben_wischer(alt, neu, p, self.petrol_hell)
+        return reissverschluss(alt, neu, p, self.petrol_hell)
+
     def frame(self, t: float) -> Image.Image:
         if t < self.t_nah0:
             return self.karten_szene(t)
@@ -485,19 +737,15 @@ class Prototyp:
             return self.nah_szene(t)
         if t < self.t_info1:
             return self.karten_szene(t)
-        if self.video is not None and t < self.t_ende:
-            return self.video_szene(t)
+        if t < self.t_ende:
+            return self.slot_szene(t)
         te = t - self.t_ende
         ende = self.ende_szene(te)
         if te >= WISCHER:
             return ende
         if self.info_schluss is None:
-            self.info_schluss = (self.video_szene(self.t_ende - 0.01) if self.video is not None
-                                 else self.karten_szene(self.t_ende - 0.01))
-        p = weich(te / WISCHER)
-        if self.reel:
-            return self.spirale.mischen(self.info_schluss, ende, p)
-        return reissverschluss(self.info_schluss, ende, p, self.petrol_hell)
+            self.info_schluss = self.slot_szene(self.t_ende - 0.01)
+        return self._wischen(self.info_schluss, ende, weich(te / WISCHER))
 
     def rendern(self, ziel: Path, poster: Path | None = None) -> None:
         ziel.parent.mkdir(parents=True, exist_ok=True)
@@ -529,7 +777,29 @@ class Prototyp:
         if prozess.wait() != 0:
             raise RuntimeError(f"ffmpeg ist fehlgeschlagen ({ziel})")
         if poster is not None:
-            self.frame(2.0).save(poster, quality=90)
+            self.frame(self.t_nah0 - 0.3).save(poster, quality=90)
+
+
+def bogen(varianten: list[Variante], ziel: Path, bauen) -> None:
+    """Kontaktbogen: je Variante eine Zeile mit sechs Standbildern (Hook, Nahaufnahme, Collage, Ausschnitt, Wischer, Ende)."""
+    zeilen = []
+    for v in varianten:
+        c = bauen(v)
+        zeiten = [c.t_nah0 - 0.4, (c.t_nah0 + c.t_info0) / 2 + 0.2, c.t_info1 - 0.3,
+                  (c.t_info1 + c.t_ende) / 2 + 0.3, c.t_ende + WISCHER * 0.45, GESAMT - 0.3]
+        zeilen.append((v, [c.frame(t) for t in zeiten]))
+    breite = 240 if zeilen[0][1][0].width == zeilen[0][1][0].height else 135
+    hoehe = int(breite * zeilen[0][1][0].height / zeilen[0][1][0].width)
+    blatt = Image.new("RGB", (breite * 6 + 5 * 4, (hoehe + 4) * len(zeilen)), (255, 255, 255))
+    d = ImageDraw.Draw(blatt)
+    schrift = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", 15)
+    for r, (v, bilder) in enumerate(zeilen):
+        for s, b in enumerate(bilder):
+            blatt.paste(b.resize((breite, hoehe), Image.LANCZOS), (s * (breite + 4), r * (hoehe + 4)))
+        d.rectangle([4, r * (hoehe + 4) + 4, 4 + d.textlength(f"{r + 1} {v.name}", font=schrift) + 10,
+                     r * (hoehe + 4) + 26], fill=(22, 82, 79))
+        d.text((9, r * (hoehe + 4) + 6), f"{r + 1} {v.name}", font=schrift, fill=(255, 255, 255))
+    blatt.save(ziel, quality=88)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -543,8 +813,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--datum", type=dt.date.fromisoformat, default=dt.date.today())
     ap.add_argument("--ausgabe", type=Path, default=WURZEL / "ausgabe" / "prototyp")
     ap.add_argument("--formate", default="galerie,reel")
+    ap.add_argument("--variante", type=int, help="Variante 1–10 erzwingen (sonst aus der Produkt-ID)")
+    ap.add_argument("--bewertungen", type=Path, help="JSON-Liste der Store API (products/reviews) für die Zitat-Karte")
     ap.add_argument("--video", type=Path, help="Originalvideo für den Ausschnitt (mit Ton)")
     ap.add_argument("--tempo", type=float, default=4.0, help="Zeitraffer-Faktor des Videoausschnitts")
+    ap.add_argument("--bogen", type=Path, help="statt Videos: Kontaktbogen aller Varianten (JPEG) im ersten Format")
     a = ap.parse_args(argv)
     stil_ordner = WURZEL / "stil" / a.shop
     stil = yaml.safe_load((stil_ordner / "stil.yml").read_text(encoding="utf-8"))
@@ -552,14 +825,29 @@ def main(argv: list[str] | None = None) -> int:
     werte = produkt.platzhalter(stil)
     bilder = bilder_laden(a.ordner, produkt, set())
     vorlagen = alle_vorlagen(WURZEL / "vorlagen" / a.shop)
-    for fmt in a.formate.split(","):
+    varianten = varianten_laden(stil_ordner)
+    bewertung = None
+    if a.bewertungen:
+        import json
+        bewertung = bewertung_waehlen(json.loads(a.bewertungen.read_text(encoding="utf-8")), produkt.id)
+    formate = a.formate.split(",")
+
+    def bauen(fmt: str, variante: Variante) -> Prototyp:
         vorlage = waehle(vorlagen, produkt, "galerie" if fmt == "galerie" else "reel", a.datum, None)
+        return Prototyp(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id, video=a.video,
+                        tempo=a.tempo, variante=variante, bewertung=bewertung)
+
+    if a.bogen:
+        bogen(varianten, a.bogen, lambda v: bauen(formate[0], v))
+        print("OK   ", a.bogen)
+        return 0
+    variante = variante_waehlen(varianten, produkt.id, a.variante)
+    for fmt in formate:
         start = time.time()
-        clip = Prototyp(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id,
-                        video=a.video, tempo=a.tempo)
+        clip = bauen(fmt, variante)
         ziel = a.ausgabe / produkt.slug / f"{produkt.slug}-{fmt}.mp4"
         clip.rendern(ziel, ziel.with_suffix(".jpg"))
-        print(f"OK    {ziel} ({time.time() - start:.0f} s)")
+        print(f"OK    {ziel} (Variante {variante.name}, {time.time() - start:.0f} s)")
     return 0
 
 
