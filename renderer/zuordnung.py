@@ -83,6 +83,26 @@ def _zips(originale: Path, nummern: dict[str, str]) -> dict[str, list[str]]:
     return dict(je_artikel)
 
 
+KOPIE = re.compile(r"(\(\d+\)|[ _-]+(kopie|copy)( \d+)?)\s*$", re.IGNORECASE)
+
+
+def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
+    """Wählt die ZIP, aus der die Sticksimulation das Motiv nimmt (Regel von Clemens, 11.12.2026).
+
+    1. Nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
+    2. Ohne Kopien („… (2).zip“, „… Kopie.zip“, „… copy.zip“); bleibt nichts übrig, mit Kopien.
+    3. Davon die größte Datei (die vollständigste Fassung, meist die größte Größe oder das Set);
+       bei gleicher Größe der Pfad, der alphabetisch zuerst kommt (reproduzierbar)."""
+    if not zips:
+        raise ValueError("keine ZIP zur Auswahl")
+    kandidaten = list(zips)
+    mit_nummer = [z for z in kandidaten if _treffer(Path(z).stem, {n: n for n in nummern})]
+    kandidaten = mit_nummer or kandidaten
+    ohne_kopie = [z for z in kandidaten if not KOPIE.search(Path(z).stem)]
+    kandidaten = ohne_kopie or kandidaten
+    return min(kandidaten, key=lambda z: (-(originale / z).stat().st_size, z))
+
+
 def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
     medien = sorted(p for p in originale.rglob("*") if p.is_file() and p.suffix.lower() in BILD | VIDEO)
     artikel: dict[str, list[Path]] = defaultdict(list)
@@ -137,6 +157,9 @@ def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
         }
     ergebnis["artikel_ohne_originale"] = sorted(set(nummern.values()) - set(artikel))
     ergebnis["stickdateien"] = _zips(originale, nummern)
+    ergebnis["stickdatei_wahl"] = {
+        slug: waehle_zip(zips, sorted(n for n, sl in nummern.items() if sl == slug), originale)
+        for slug, zips in ergebnis["stickdateien"].items()}
     return ergebnis
 
 
@@ -159,8 +182,9 @@ def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
     z.append("")
     abschnitt("Artikel mit Video (Videos aus den Originalen)",
               [f"{s}: " + ", ".join(a["videos"]) for s, a in erg["artikel"].items() if a["videos"]])
-    abschnitt("Artikel mit mehreren ZIPs (der Renderer wählt, Regel offen)",
-              [f"{s}: " + ", ".join(z) for s, z in erg.get("stickdateien", {}).items() if len(z) > 1])
+    abschnitt("Artikel mit mehreren ZIPs (gewählt für die Sticksimulation: Name mit Artikelnummer, keine Kopie, größte)",
+              [f"{s}: gewählt {erg['stickdatei_wahl'][s]}; alle: " + ", ".join(z)
+               for s, z in erg.get("stickdateien", {}).items() if len(z) > 1])
     abschnitt("Doppelte (gleiche Prüfsumme, die erste Datei gilt)",
               [f"{d['artikel']}: " + " = ".join(d["dateien"]) for d in erg["doppelte"]])
     abschnitt("Artikel ohne Originale (behalten das Video aus den Shop-Bildern)",

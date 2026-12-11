@@ -102,5 +102,31 @@ class TestZuordnung(unittest.TestCase):
         self.assertIn("Artikel mit Stickdatei-ZIP (für die Sticksimulation): 1", text)
         self.assertIn("Artikel mit mehreren ZIPs", text)
 
+    def test_zip_auswahl_nummer_im_namen_keine_kopie_groesste(self):
+        w = self.w
+        datei(w, "2023/5432-Gemuese/5432-Gemuese-klein.zip", b"1" * 10)
+        datei(w, "2023/5432-Gemuese/5432-Gemuese-gross.zip", b"1" * 50)
+        datei(w, "2023/5432-Gemuese/5432-Gemuese-gross (2).zip", b"1" * 90)      # Kopie, größer, aber ausgeschlossen
+        datei(w, "2023/5432-Gemuese/Anleitung.zip", b"1" * 99)                     # keine Artikelnummer im Namen
+        erg = zuordnung.zuordnen(w, NUMMERN)
+        self.assertEqual(erg["stickdatei_wahl"]["vegetable-set1"], "2023/5432-Gemuese/5432-Gemuese-gross.zip")
+        text = zuordnung.bericht(erg, NUMMERN, [])
+        self.assertIn("gewählt 2023/5432-Gemuese/5432-Gemuese-gross.zip", text)
+
+    def test_zip_auswahl_rueckfaelle_und_gleiche_groesse(self):
+        w = self.w
+        datei(w, "2023/760-Chick/ohne-nummer-a.zip", b"1" * 20)        # keine Nummer im Namen: alle zählen
+        datei(w, "2023/760-Chick/ohne-nummer-b.zip", b"1" * 20)        # gleich groß: Pfad entscheidet
+        datei(w, "2023/5432-Gemuese/5432 Kopie.zip", b"1" * 5)         # nur eine Kopie: bleibt als Rückfall
+        erg = zuordnung.zuordnen(w, NUMMERN)
+        self.assertEqual(erg["stickdatei_wahl"]["chick"], "2023/760-Chick/ohne-nummer-a.zip")
+        self.assertEqual(erg["stickdatei_wahl"]["vegetable-set1"], "2023/5432-Gemuese/5432 Kopie.zip")
+
+    def test_zip_auswahl_einzelne_zip_und_kopie_muster(self):
+        for name in ("x (2)", "x - Kopie", "x_copy", "x Kopie 2", "x copy 3"):
+            self.assertTrue(zuordnung.KOPIE.search(name), name)
+        for name in ("x", "x2", "5488-Kritzelvogel-Chor18x30", "x (alt) neu"):
+            self.assertFalse(zuordnung.KOPIE.search(name), name)
+
 if __name__ == "__main__":
     unittest.main()
