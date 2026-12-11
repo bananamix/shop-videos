@@ -51,6 +51,15 @@ def artikelnummern(artikel: Path, varianten: list[dict] | None = None) -> tuple[
             skus = [str(daten["id"])]
         for nummer in skus:
             nummern.setdefault(nummer, daten["slug"])
+    # Varianten-SKUs wie „5582-19“: die Ordner heißen meist nur nach der Basisnummer („5582-Obstkringel-Set2“).
+    # Die Basisnummer gilt nur, wenn sie eindeutig zu einem Artikel gehört und keine eigene SKU ist.
+    basen: dict[str, set[str]] = defaultdict(set)
+    for nummer, slug in list(nummern.items()):
+        if re.fullmatch(r"\d+-\d+", nummer):
+            basen[nummer.split("-")[0]].add(slug)
+    for basis, slugs in basen.items():
+        if len(slugs) == 1 and basis not in nummern:
+            nummern[basis] = next(iter(slugs))
     return nummern, ohne_sku
 
 
@@ -68,16 +77,22 @@ def _pruefsumme(pfad: Path) -> str:
 
 
 def _zips(originale: Path, nummern: dict[str, str]) -> dict[str, list[str]]:
-    """Artikel-ZIPs (enthalten die Stickdateien für die Sticksimulation) je Artikel, gleiche Ordnerregel wie bei den Medien.
+    """Artikel-ZIPs (enthalten die Stickdateien für die Sticksimulation) je Artikel.
+
+    Nennt der ZIP-Name genau einen Artikel (Nummer im Namen), gilt dieser, auch wenn die ZIP im Ordner eines anderen
+    Artikels liegt (Beispiel: `5721-Wolly-naeht-13x18.zip` im Ordner `5719-Lilly-naeht-13x18`). Sonst gilt die
+    Ordnerregel wie bei den Medien.
 
     Mehrere ZIPs je Artikel sind normal (Größen, Sets); die Auswahl trifft der Renderer, hier steht nur die Liste."""
     je_artikel: dict[str, list[str]] = defaultdict(list)
     for z in sorted(p for p in originale.rglob("*") if p.is_file() and p.suffix.lower() == ".zip"):
         teile = z.relative_to(originale).parts[:-1]
-        gefunden: list[str] = []
-        for t in (t for t in teile if not JAHR.match(t)):
-            gefunden = _treffer(t, nummern) or gefunden
-        slugs = {nummern[n] for n in gefunden}
+        slugs = {nummern[n] for n in _treffer(z.stem, nummern)}     # der ZIP-Name nennt das Produkt genau
+        if len(slugs) != 1:                                          # sonst gilt der Artikelordner
+            gefunden: list[str] = []
+            for t in (t for t in teile if not JAHR.match(t)):
+                gefunden = _treffer(t, nummern) or gefunden
+            slugs = {nummern[n] for n in gefunden}
         if len(slugs) == 1:
             je_artikel[slugs.pop()].append(z.relative_to(originale).as_posix())
     return dict(je_artikel)
