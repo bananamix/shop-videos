@@ -26,7 +26,7 @@ from pathlib import Path
 
 BILD = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
-JAHR = re.compile(r"^(?:.+-)?(19|20)\d\d$")   # „2016“ und „Elfenidee-Shop-2016“
+JAHR = re.compile(r"^(?:Elfenidee-Shop-)?(19|20)\d\d$", re.IGNORECASE)   # nur „2016“ und „Elfenidee-Shop-2016“, nicht „6029-KBOsterei-Appli-2030“
 
 
 def artikelnummern(artikel: Path, varianten: list[dict] | None = None) -> tuple[dict[str, str], list[str]]:
