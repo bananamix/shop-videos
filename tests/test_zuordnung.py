@@ -128,5 +128,17 @@ class TestZuordnung(unittest.TestCase):
         for name in ("x", "x2", "5488-Kritzelvogel-Chor18x30", "x (alt) neu"):
             self.assertFalse(zuordnung.KOPIE.search(name), name)
 
+    def test_artikelordner_mit_jahreszahl_am_ende_ist_kein_jahresordner(self):
+        datei(self.w, "Elfenidee-Shop-2017/760-Chick-Ostern-2030/a.jpg", b"a")
+        datei(self.w, "Elfenidee-Shop-2017/760-Chick-Ostern-2030/760-Chick.zip", b"z")
+        erg = zuordnung.zuordnen(self.w, NUMMERN)
+        self.assertEqual(erg["artikel"]["chick"]["bilder"], ["Elfenidee-Shop-2017/760-Chick-Ostern-2030/a.jpg"])
+        self.assertEqual(erg["dateien_ohne_ordner"], [])
+        self.assertIn("chick", erg["stickdateien"])
+        for name in ("2016", "elfenidee-shop-2023", "Elfenidee-Shop-1999"):
+            self.assertTrue(zuordnung.JAHR.match(name), name)
+        for name in ("6029-KBOsterei-Appli-2030", "Ostern-2019", "5237-Herzspiel2020", "Shop-2017"):
+            self.assertFalse(zuordnung.JAHR.match(name), name)
+
 if __name__ == "__main__":
     unittest.main()
