@@ -140,5 +140,26 @@ class TestZuordnung(unittest.TestCase):
         for name in ("6029-KBOsterei-Appli-2030", "Ostern-2019", "5237-Herzspiel2020", "Shop-2017"):
             self.assertFalse(zuordnung.JAHR.match(name), name)
 
+    def test_basisnummer_aus_varianten_sku_und_eindeutigkeit(self):
+        art = self.w / "artikel"
+        for slug, pid, skus in (("jam", 1, ["5435-20", "5582-19"]), ("a", 2, ["9000-01"]), ("b", 3, ["9000-02"])):
+            datei(art, f"{slug}/produkt.json",
+                  json.dumps({"id": pid, "slug": slug, "sku": "", "variations": [{"sku": k} for k in skus]}).encode())
+        nummern, _ = zuordnung.artikelnummern(art)
+        self.assertEqual(nummern["5435"], "jam")
+        self.assertEqual(nummern["5582"], "jam")
+        self.assertNotIn("9000", nummern)            # gehört zu zwei Artikeln: nicht raten
+        datei(self.w, "Elfenidee-Shop-2021/5582-Obstkringel-Set2/a.jpg", b"a")
+        erg = zuordnung.zuordnen(self.w, nummern)
+        self.assertEqual(erg["artikel"]["jam"]["bilder"], ["Elfenidee-Shop-2021/5582-Obstkringel-Set2/a.jpg"])
+
+    def test_zip_name_mit_nummer_geht_vor_dem_ordner(self):
+        datei(self.w, "Elfenidee-Shop-2024/760-Chick/a.jpg", b"a")
+        datei(self.w, "Elfenidee-Shop-2024/760-Chick/5432-Gemuese.zip", b"zz")     # Name nennt anderen Artikel
+        datei(self.w, "Elfenidee-Shop-2024/760-Chick/760-Chick.zip", b"z")
+        erg = zuordnung.zuordnen(self.w, NUMMERN)
+        self.assertEqual(erg["stickdateien"]["vegetable-set1"], ["Elfenidee-Shop-2024/760-Chick/5432-Gemuese.zip"])
+        self.assertEqual(erg["stickdateien"]["chick"], ["Elfenidee-Shop-2024/760-Chick/760-Chick.zip"])
+
 if __name__ == "__main__":
     unittest.main()

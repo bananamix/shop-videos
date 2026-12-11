@@ -152,6 +152,16 @@ Lesebefund über alle 1.469 ZIPs (nur Inhaltsverzeichnisse gelesen, alle lesbar)
 
 Noch offen für die Animation: Wahl des Motivs bei mehreren Motiven in einer ZIP (`sticksim.py` nimmt das größte; Gegenprobe mit dem Produktfoto fehlt), Drehung quer digitalisierter Motive (`--drehen`, je Artikel), Einbau in den Dienst (`dienst.py`, Image, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
 
+### Erster Lauf der Zuordnung auf dem Server (11.12.2026)
+
+107 Artikel und 156 Varianten aus der Store API, Originale unter `~/eingang-medien/onedrive-originale` auf dem Server. Stand nach der Korrektur der Jahresordner (Pull Request 19): 100 Artikel mit Originalen, 20 davon mit Video, 100 mit Stickdatei-ZIP (bei 99 mehrere ZIPs), 40 Gruppen Doppelte, 2 lose Dateien ohne Artikelordner, 21 Hinweise „Dateiname widerspricht Ordner“ (meist Set-Ordner mit Bild eines Einzelartikels).
+
+Die 7 Artikel ohne Originale und ihre Ursachen:
+
+- **Fünf Freebies** (`flower-of-live` 7048, `lillys-book` 7028, `round-coaster-freebie` 7093, `singing-angel` 7081, `scribble-heart` 8008): Die Originale liegen in `Freebies-Elfenidee`, das noch nicht kopiert ist.
+- **`cover-for-jam-jars-with-pictures-of-fruits`**: nur Varianten-SKUs (`5435-20`, `5582-19` …), die Ordner heißen nach der Basisnummer (`5582-Marm-Set2-2021`, `5582-Obstkringel-Set2`). Die Zuordnung nimmt jetzt die Basisnummer vor dem Bindestrich, wenn sie eindeutig zu einem Artikel gehört und keine eigene SKU ist.
+- **`wollys-sewing-machine`** (5721, 5722): Die ZIPs liegen im Ordner `5719-Lilly-naeht-13x18` und tragen die Wolly-Nummer im Dateinamen. Für ZIPs gilt jetzt die Nummer im Dateinamen vor dem Ordner. Die Bilder des Artikels liegen dort unter Lilly; ob Wolly eigene Originalbilder hat, ist offen.
+
 ## Offen
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026), Motivwahl, Drehen und Einbau in den Dienst offen (siehe Abschnitt oben).
