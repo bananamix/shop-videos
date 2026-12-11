@@ -88,5 +88,19 @@ class TestZuordnung(unittest.TestCase):
         self.assertEqual(ohne, ["c"])
 
 
+    def test_jahresordner_mit_praefix_und_zips_je_artikel(self):
+        datei(self.w, "Elfenidee-Shop-2023/5432-Gemuese/a.jpg", b"a")
+        datei(self.w, "Elfenidee-Shop-2023/5432-Gemuese/5432-Gemuese.zip", b"z1")
+        datei(self.w, "Elfenidee-Shop-2023/5432-Gemuese/5432-Gemuese (2).ZIP", b"z2")
+        datei(self.w, "Elfenidee-Shop-2023/760-Chick/b.jpg", b"b")
+        datei(self.w, "Elfenidee-Shop-2023/9999-unbekannt/x.zip", b"u")
+        erg = zuordnung.zuordnen(self.w, NUMMERN)
+        self.assertEqual(erg["artikel"]["vegetable-set1"]["bilder"], ["Elfenidee-Shop-2023/5432-Gemuese/a.jpg"])
+        self.assertEqual(sorted(erg["stickdateien"]), ["vegetable-set1"])
+        self.assertEqual(len(erg["stickdateien"]["vegetable-set1"]), 2)
+        text = zuordnung.bericht(erg, NUMMERN, [])
+        self.assertIn("Artikel mit Stickdatei-ZIP (für die Sticksimulation): 1", text)
+        self.assertIn("Artikel mit mehreren ZIPs", text)
+
 if __name__ == "__main__":
     unittest.main()

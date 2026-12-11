@@ -137,7 +137,22 @@ Clemens möchte die Animation (10.12.2026). Vorgehen: `pyembroidery` liest die S
 - Ordner ohne passenden Artikel sind erwartet (Artikel nur in elfenidee) und kein Fehler.
 - Artikel mit Video bekommen zuerst die neue Vorlage (Maschinengeräusch als Ton, Zeitraffer-Einschub); Artikel ohne Video behalten Bilder aus dem Shop beziehungsweise den Originalen.
 
+## Stickdateien auf dem Server (Stand 11.12.2026)
+
+Clemens hat die Stickdatei-ZIPs für die Sticksimulation freigegeben (11.12.2026). Sie liegen zusammen mit den Bildern und Videos aus OneDrive auf dem Server (Einrichtung, Prüfung und Zahlen: `docs/shops/onedrive-originale.md` im Repo `bananamix/vps-ops`). Die Dateien sind das bezahlte Produkt und kommen nie ins Repo.
+
+Lesebefund über alle 1.469 ZIPs (nur Inhaltsverzeichnisse gelesen, alle lesbar):
+
+- Stickformate stecken fast überall: `dst` 1.443, `pes` 1.442, `hus`/`vp3`/`exp`/`xxx`/`sew`/`jef` je rund 1.430, `vip` 1.302 ZIPs. `sticksim.py` bevorzugt `vp3`, `pes`, `jef`, `xxx`, `exp`, `dst` (Reihenfolge mit Garnfarben vorne) und unterscheidet Groß- und Kleinschreibung nicht (`.DST`, `.PES` kommen vor).
+- Ein ZIP enthält oft **mehrere Motive** (Beispiele: `5488-Kritzelvogel-Chor` mit zusätzlichem `Notenzug-Welle`, `5019-Triquetra-Set` mit `Triquetra` und `Triquetra_Kreis`). `sticksim.py` nimmt das größte Motiv. Ob das das Motiv des Produktfotos ist, ist offen.
+- Je Artikelordner liegen oft **mehrere ZIPs** (Größen, Sets, `(2)`-Kopien). Welche ZIP zum Video gehört, ist noch nicht geregelt (Vorschlag: ZIP, deren Name die Artikelnummer trägt und kein `(2)`; sonst die größte).
+- `bmp` (1.250 ZIPs) sind nur kleine Vorschauen (im Beispiel 11 KB), `jpg` steckt nur in 35 ZIPs, die PDFs (Info, Farblagen, Arbeitsblatt, AGB) werden nicht gebraucht.
+
+`renderer.zuordnung` kennt seit 11.12.2026 auch die ZIPs: Ergebnis `stickdateien` je Artikel (Liste der ZIP-Pfade), im Bericht „Artikel mit Stickdatei-ZIP“ und „Artikel mit mehreren ZIPs“. Jahresordner heißen auf dem Server `Elfenidee-Shop-<Jahr>`, das erkennt die Zuordnung jetzt ebenfalls.
+
+Noch offen für die Animation: Auswahlregel bei mehreren ZIPs und Motiven, Drehung quer digitalisierter Motive (`--drehen`, je Artikel), Einbau in den Dienst (`dienst.py`, Image, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
+
 ## Offen
 
-- Stich-für-Stich-Animation aus der Stickdatei prüfen lassen (Rechte, Server)?
+- Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); Auswahlregel und Einbau in den Dienst offen (siehe Abschnitt oben).
 - Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).

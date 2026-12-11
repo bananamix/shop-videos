@@ -26,7 +26,7 @@ from pathlib import Path
 
 BILD = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
-JAHR = re.compile(r"^(19|20)\d\d$")
+JAHR = re.compile(r"^(?:.+-)?(19|20)\d\d$")   # „2016“ und „Elfenidee-Shop-2016“
 
 
 def artikelnummern(artikel: Path, varianten: list[dict] | None = None) -> tuple[dict[str, str], list[str]]:
@@ -65,6 +65,22 @@ def _pruefsumme(pfad: Path) -> str:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def _zips(originale: Path, nummern: dict[str, str]) -> dict[str, list[str]]:
+    """Artikel-ZIPs (enthalten die Stickdateien für die Sticksimulation) je Artikel, gleiche Ordnerregel wie bei den Medien.
+
+    Mehrere ZIPs je Artikel sind normal (Größen, Sets); die Auswahl trifft der Renderer, hier steht nur die Liste."""
+    je_artikel: dict[str, list[str]] = defaultdict(list)
+    for z in sorted(p for p in originale.rglob("*") if p.is_file() and p.suffix.lower() == ".zip"):
+        teile = z.relative_to(originale).parts[:-1]
+        gefunden: list[str] = []
+        for t in (t for t in teile if not JAHR.match(t)):
+            gefunden = _treffer(t, nummern) or gefunden
+        slugs = {nummern[n] for n in gefunden}
+        if len(slugs) == 1:
+            je_artikel[slugs.pop()].append(z.relative_to(originale).as_posix())
+    return dict(je_artikel)
 
 
 def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
@@ -120,6 +136,7 @@ def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
             "videos": [r for r in rel if Path(r).suffix.lower() in VIDEO],
         }
     ergebnis["artikel_ohne_originale"] = sorted(set(nummern.values()) - set(artikel))
+    ergebnis["stickdateien"] = _zips(originale, nummern)
     return ergebnis
 
 
@@ -127,6 +144,7 @@ def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
     z = [f"# Zuordnungsliste Originale", "",
          f"- Artikel im Shop: {len(set(nummern.values()))}, davon mit Originalen: {len(erg['artikel'])}, ohne: {len(erg['artikel_ohne_originale'])}",
          f"- Artikel mit mindestens einem Video: {sum(1 for a in erg['artikel'].values() if a['videos'])}",
+         f"- Artikel mit Stickdatei-ZIP (für die Sticksimulation): {len(erg.get('stickdateien', {}))}",
          f"- Doppelte Gruppen: {len(erg['doppelte'])}, Ordner ohne Artikel: {len(erg['ordner_ohne_artikel'])}, "
          f"Dateien ohne Artikelordner: {len(erg['dateien_ohne_ordner'])}",
          f"- Artikel ohne SKU (auch bei Varianten), Zuordnung nur über Produkt-ID, wahrscheinlich ohne Treffer: {len(ohne_sku)}", ""]
@@ -141,6 +159,8 @@ def bericht(erg: dict, nummern: dict[str, str], ohne_sku: list[str]) -> str:
     z.append("")
     abschnitt("Artikel mit Video (Videos aus den Originalen)",
               [f"{s}: " + ", ".join(a["videos"]) for s, a in erg["artikel"].items() if a["videos"]])
+    abschnitt("Artikel mit mehreren ZIPs (der Renderer wählt, Regel offen)",
+              [f"{s}: " + ", ".join(z) for s, z in erg.get("stickdateien", {}).items() if len(z) > 1])
     abschnitt("Doppelte (gleiche Prüfsumme, die erste Datei gilt)",
               [f"{d['artikel']}: " + " = ".join(d["dateien"]) for d in erg["doppelte"]])
     abschnitt("Artikel ohne Originale (behalten das Video aus den Shop-Bildern)",
