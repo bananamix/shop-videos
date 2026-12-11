@@ -145,14 +145,14 @@ Lesebefund über alle 1.469 ZIPs (nur Inhaltsverzeichnisse gelesen, alle lesbar)
 
 - Stickformate stecken fast überall: `dst` 1.443, `pes` 1.442, `hus`/`vp3`/`exp`/`xxx`/`sew`/`jef` je rund 1.430, `vip` 1.302 ZIPs. `sticksim.py` bevorzugt `vp3`, `pes`, `jef`, `xxx`, `exp`, `dst` (Reihenfolge mit Garnfarben vorne) und unterscheidet Groß- und Kleinschreibung nicht (`.DST`, `.PES` kommen vor).
 - Ein ZIP enthält oft **mehrere Motive** (Beispiele: `5488-Kritzelvogel-Chor` mit zusätzlichem `Notenzug-Welle`, `5019-Triquetra-Set` mit `Triquetra` und `Triquetra_Kreis`). `sticksim.py` nimmt das größte Motiv. Ob das das Motiv des Produktfotos ist, ist offen.
-- Je Artikelordner liegen oft **mehrere ZIPs** (Größen, Sets, `(2)`-Kopien). Welche ZIP zum Video gehört, ist noch nicht geregelt (Vorschlag: ZIP, deren Name die Artikelnummer trägt und kein `(2)`; sonst die größte).
+- Je Artikelordner liegen oft **mehrere ZIPs** (Größen, Sets, `(2)`-Kopien). Welche ZIP zum Video gehört, regelt seit 11.12.2026 `zuordnung.waehle_zip` (Ergebnis `stickdatei_wahl` je Artikel): erst nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (gibt es keine, alle), dann ohne Kopien (`(2)`, `Kopie`, `copy` am Namensende; bleibt nichts, mit Kopien), davon die größte Datei, bei Gleichstand der alphabetisch erste Pfad.
 - `bmp` (1.250 ZIPs) sind nur kleine Vorschauen (im Beispiel 11 KB), `jpg` steckt nur in 35 ZIPs, die PDFs (Info, Farblagen, Arbeitsblatt, AGB) werden nicht gebraucht.
 
 `renderer.zuordnung` kennt seit 11.12.2026 auch die ZIPs: Ergebnis `stickdateien` je Artikel (Liste der ZIP-Pfade), im Bericht „Artikel mit Stickdatei-ZIP“ und „Artikel mit mehreren ZIPs“. Jahresordner heißen auf dem Server `Elfenidee-Shop-<Jahr>`, das erkennt die Zuordnung jetzt ebenfalls.
 
-Noch offen für die Animation: Auswahlregel bei mehreren ZIPs und Motiven, Drehung quer digitalisierter Motive (`--drehen`, je Artikel), Einbau in den Dienst (`dienst.py`, Image, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
+Noch offen für die Animation: Wahl des Motivs bei mehreren Motiven in einer ZIP (`sticksim.py` nimmt das größte; Gegenprobe mit dem Produktfoto fehlt), Drehung quer digitalisierter Motive (`--drehen`, je Artikel), Einbau in den Dienst (`dienst.py`, Image, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
 
 ## Offen
 
-- Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); Auswahlregel und Einbau in den Dienst offen (siehe Abschnitt oben).
+- Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026), Motivwahl, Drehen und Einbau in den Dienst offen (siehe Abschnitt oben).
 - Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).
