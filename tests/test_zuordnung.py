@@ -51,6 +51,18 @@ class TestZuordnung(unittest.TestCase):
         self.assertFalse(zuordnung.ist_sammel_zip(ordner / "5432-Set.zip"))
         self.assertEqual(zuordnung.gewaehlte_zip(liste, "vegetable-set1", self.w), "2017/5432-Set/5432-Set.zip")
 
+    def test_zip_mit_garnfarben_vor_groesserer_nur_dst(self):
+        import zipfile
+        ordner = self.w / "2018/5432-Vogel"
+        ordner.mkdir(parents=True)
+        with zipfile.ZipFile(ordner / "5432-Vogel-W6hochk.zip", "w") as z:
+            z.writestr("5432-Vogel-W6hochk.DST", b"d" * 9000)
+        with zipfile.ZipFile(ordner / "5432-Vogel.zip", "w") as z:
+            z.writestr("5432-Vogel.vp3", b"v")
+        liste = {"stickdateien": {"vegetable-set1": ["2018/5432-Vogel/5432-Vogel-W6hochk.zip", "2018/5432-Vogel/5432-Vogel.zip"]},
+                 "artikel": {"vegetable-set1": {"nummern": ["5432"]}}}
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "vegetable-set1", self.w), "2018/5432-Vogel/5432-Vogel.zip")
+
     def test_doppelte_nach_pruefsumme_nicht_nach_name(self):
         datei(self.w, "2023/760/a.jpg", b"gleich")
         datei(self.w, "2023/760/b_kopie.jpg", b"gleich")
