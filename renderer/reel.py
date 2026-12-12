@@ -24,7 +24,7 @@ UEBERGANG = 0.6
 class Reel(Prototyp):
     def __init__(self, bilder, *args, **kwargs):
         super().__init__(bilder, *args, **kwargs)
-        self.fotos = [quadrat(b.convert("RGB"), 1500) for b in bilder[:max(min(len(self.info), 4), 1)]]
+        self.fotos = [quadrat(b.convert("RGB"), 1500) for b in self.bilder[:max(min(len(self.info), 4), 1)]]
         self.t_maschine = 0.0
         if self.video is not None:
             self.t_maschine = T_MASCHINE if self.sim is None else T_MASCHINE_KURZ

@@ -355,13 +355,36 @@ def leben(t: float, phase: float, stark: float = 1.0) -> tuple[float, float, flo
             0.7 * stark * math.sin(0.8 * t + phase))
 
 
+def mit_zusatz(bilder: list[Image.Image], zusatz: list[Image.Image] | None, karten: int = 4) -> list[Image.Image]:
+    """Hauptbild, dann die Detailbilder aus dem Shop, dazwischen die zusätzlichen Originale (höchstens 3).
+
+    Die Zusatzbilder stehen auf der zweiten und der letzten sichtbaren Karte (bei `karten` Karten: Plätze 2, `karten`,
+    3 der Detailliste von 1 an gezählt), die übrigen Plätze füllen die Shopbilder der Reihe nach."""
+    if not zusatz:
+        return list(bilder)
+    details, extras = list(bilder[1:]), list(zusatz[:3])
+    gesamt = len(details) + len(extras)
+    plaetze: list[int] = []
+    for p in (1, karten - 1, 2):                      # Index in der Detailliste
+        if p < gesamt and p not in plaetze:
+            plaetze.append(p)
+    plaetze += [p for p in range(gesamt) if p not in plaetze]
+    plaetze = sorted(plaetze[:len(extras)])           # Zusatzbilder in der Reihenfolge ihrer Auswahl
+    ergebnis: list[Image.Image | None] = [None] * gesamt
+    for p, e in zip(plaetze, extras):
+        ergebnis[p] = e
+    rest = iter(details)
+    return [bilder[0]] + [e if e is not None else next(rest) for e in ergebnis]
+
+
 class Prototyp:
     tonquelle: Path | None = None      # Ton aus einer anderen Aufnahme (Video stumm oder mit Musik)
 
     def __init__(self, bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
                  stil_ordner: Path, seed: int = 0, video: Path | None = None, tempo: float = 4.0,
                  variante: Variante | None = None, bewertung: dict | None = None, stickdatei: Path | None = None, drehen: int = 0,
-                 motiv: str | None = None):
+                 motiv: str | None = None, zusatz: list[Image.Image] | None = None):
+        bilder = self.bilder = mit_zusatz(bilder, zusatz, 3 if bewertung is not None or fmt == "reel" else 4)
         self.v = v = variante or Variante(name="klassik")
         self.fmt = fmt
         self.b, self.h = FORMATE[fmt]
@@ -834,6 +857,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stickdatei", type=Path, help="Stickdatei oder Artikel-ZIP für die Sticksimulation")
     ap.add_argument("--ton", type=Path, help="Aufnahme, deren Ton verwendet wird (statt dem von --video)")
     ap.add_argument("--drehen", type=int, default=0, help="Simulation um 90/180/270 Grad drehen")
+    ap.add_argument("--zusatz", type=Path, nargs="*", default=[],
+                    help="zusätzliche Originalfotos (aus renderer.zusatzbilder), werden unter die Detailbilder gemischt")
     ap.add_argument("--motiv", help="Motiv in der ZIP (Name wie in renderer.motivwahl, sonst das größte)")
     ap.add_argument("--tempo", type=float, default=4.0, help="Zeitraffer-Faktor des Videoausschnitts")
     ap.add_argument("--bogen", type=Path, help="statt Videos: Kontaktbogen aller Varianten (JPEG) im ersten Format")
@@ -850,6 +875,7 @@ def main(argv: list[str] | None = None) -> int:
         import json
         bewertung = bewertung_waehlen(json.loads(a.bewertungen.read_text(encoding="utf-8")), produkt.id)
     formate = a.formate.split(",")
+    zusatz = [Image.open(f).convert("RGB") for f in a.zusatz]
 
     def bauen(fmt: str, variante: Variante) -> Prototyp:
         vorlage = waehle(vorlagen, produkt, "galerie" if fmt == "galerie" else "reel", a.datum, None)
@@ -860,7 +886,7 @@ def main(argv: list[str] | None = None) -> int:
             klasse = Prototyp
         clip = klasse(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id, video=a.video,
                       tempo=a.tempo, variante=variante, bewertung=bewertung, stickdatei=a.stickdatei, drehen=a.drehen,
-                      motiv=a.motiv)
+                      motiv=a.motiv, zusatz=zusatz)
         clip.tonquelle = a.ton
         return clip
 
