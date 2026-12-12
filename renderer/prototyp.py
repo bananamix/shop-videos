@@ -360,7 +360,8 @@ class Prototyp:
 
     def __init__(self, bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
                  stil_ordner: Path, seed: int = 0, video: Path | None = None, tempo: float = 4.0,
-                 variante: Variante | None = None, bewertung: dict | None = None, stickdatei: Path | None = None, drehen: int = 0):
+                 variante: Variante | None = None, bewertung: dict | None = None, stickdatei: Path | None = None, drehen: int = 0,
+                 motiv: str | None = None):
         self.v = v = variante or Variante(name="klassik")
         self.fmt = fmt
         self.b, self.h = FORMATE[fmt]
@@ -383,7 +384,8 @@ class Prototyp:
         self.sim = None
         if stickdatei is not None:
             from .sticksim import Sticksimulation
-            self.sim = Sticksimulation(stickdatei, leinen((600, 600), tinte=TINTEN["creme"]), drehen=drehen)
+            self.sim = Sticksimulation(stickdatei, leinen((600, 600), tinte=TINTEN["creme"]), drehen=drehen,
+                                       motiv=motiv)
         self.naht_farbe = self.herz_rot if v.naht == "herz" else self.petrol_hell
         self.slots = LAYOUTS[v.layout]["reel" if self.reel else "galerie"]
         voll_hook = v.hook == "vollbild"
@@ -832,6 +834,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stickdatei", type=Path, help="Stickdatei oder Artikel-ZIP für die Sticksimulation")
     ap.add_argument("--ton", type=Path, help="Aufnahme, deren Ton verwendet wird (statt dem von --video)")
     ap.add_argument("--drehen", type=int, default=0, help="Simulation um 90/180/270 Grad drehen")
+    ap.add_argument("--motiv", help="Motiv in der ZIP (Name wie in renderer.motivwahl, sonst das größte)")
     ap.add_argument("--tempo", type=float, default=4.0, help="Zeitraffer-Faktor des Videoausschnitts")
     ap.add_argument("--bogen", type=Path, help="statt Videos: Kontaktbogen aller Varianten (JPEG) im ersten Format")
     a = ap.parse_args(argv)
@@ -856,7 +859,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             klasse = Prototyp
         clip = klasse(bilder, texte(vorlage, werte), fmt, stil, stil_ordner, seed=produkt.id, video=a.video,
-                      tempo=a.tempo, variante=variante, bewertung=bewertung, stickdatei=a.stickdatei, drehen=a.drehen)
+                      tempo=a.tempo, variante=variante, bewertung=bewertung, stickdatei=a.stickdatei, drehen=a.drehen,
+                      motiv=a.motiv)
         clip.tonquelle = a.ton
         return clip
 

@@ -7,6 +7,10 @@ video: false          # kein Galerie-Video für diesen Artikel
 ohne_bilder: [856]    # Bild-IDs nicht verwenden
 mit_bilder: [870]     # Bild trotz Datenblatt-Erkennung verwenden
 vorlage_galerie: standard
+stick_motiv: 5719-Lilly-naeht-13x18/Wolly   # Motiv in der Stickdatei-ZIP (Name wie in renderer.motivwahl)
+stick_drehen: 90      # Sticksimulation um 90/180/270 Grad gegen den Uhrzeigersinn drehen
 ```
+
+`stick_motiv` und `stick_drehen` überschreiben den Vorschlag von `renderer.motivwahl` (Sticksimulation, Phase 5); die Werte oben sind nur ein Beispiel.
 
 Eine Änderung hier ändert den Fingerabdruck des Artikels: nach dem nächsten Image-Build wird er neu gerendert.

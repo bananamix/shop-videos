@@ -1,0 +1,190 @@
+"""Tests für renderer.motivwahl und die Motivauswahl in renderer.sticksim (synthetische Stickdateien, keine Produkte)."""
+import json
+import random
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+try:
+    import pyembroidery
+    from PIL import Image, ImageFilter
+
+    from renderer import motivwahl, sticksim
+    FEHLT = None
+except ImportError as fehler:              # pyembroidery oder numpy nicht installiert
+    FEHLT = str(fehler)
+
+
+def _flaeche(muster, punkte_innen, x0, y0, x1, y1, schritt=6):
+    """Füllt eine Fläche mit waagrechten Stichreihen (wie ein Füllstich), nur innerhalb von punkte_innen."""
+    y = y0
+    while y <= y1:
+        reihe = [x for x in range(x0, x1 + 1, schritt) if punkte_innen(x, y)]
+        if reihe:
+            muster.add_stitch_absolute(pyembroidery.JUMP, reihe[0], y)
+            for x in reihe:
+                muster.add_stitch_absolute(pyembroidery.STITCH, x, y)
+        y += schritt
+
+
+def _l_form(farbe):
+    """Asymmetrisches „L“: hoher Balken links, Fuß nach rechts (Einheiten 0,1 mm)."""
+    m = pyembroidery.EmbPattern()
+    m.add_thread(pyembroidery.EmbThread(farbe))
+    _flaeche(m, lambda x, y: x < 120 or y > 480, 0, 0, 400, 600)
+    m.add_command(pyembroidery.END)
+    return m
+
+
+def _kreis(farbe):
+    m = pyembroidery.EmbPattern()
+    m.add_thread(pyembroidery.EmbThread(farbe))
+    _flaeche(m, lambda x, y: (x - 250) ** 2 + (y - 250) ** 2 < 250 ** 2, 0, 0, 500, 500)
+    m.add_command(pyembroidery.END)
+    return m
+
+
+def _zip(ordner: Path, motive: dict) -> Path:
+    """ZIP wie im Shop: je Motiv mehrere Formate, dazu eine PDF und ein BMP (werden ignoriert)."""
+    pfad = ordner / "5432-Test.zip"
+    with zipfile.ZipFile(pfad, "w") as z:
+        for name, muster in motive.items():
+            for endung in ("pes", "dst"):
+                datei = ordner / f"tmp.{endung}"
+                pyembroidery.write(muster, str(datei))
+                z.write(datei, f"5432-Test/{name}.{endung}")
+        z.writestr("5432-Test/Info.pdf", b"%PDF-1.4")
+        z.writestr("5432-Test/vorschau.bmp", b"BM")
+    return pfad
+
+
+def _foto(zip_pfad: Path, motiv: str, drehen: int, ziel: Path) -> Path:
+    """Produktfoto-Ersatz: fertig gesticktes Motiv auf Leinen, verkleinert, mit Rand, Rauschen und Unschärfe."""
+    leinen = Image.new("RGB", (8, 8), (236, 228, 212))
+    sim = sticksim.Sticksimulation(zip_pfad, leinen, kante=300, rand=0.05, drehen=drehen, motiv=motiv)
+    motivbild = sim.bild(1.0, nadel=False).resize((220, 220))
+    foto = Image.new("RGB", (400, 300), (236, 228, 212))
+    foto.paste(motivbild, (120, 40))
+    rng = random.Random(1)
+    pixel = foto.load()
+    for _ in range(4000):
+        x, y = rng.randrange(400), rng.randrange(300)
+        r, g, b = pixel[x, y]
+        d = rng.randint(-14, 14)
+        pixel[x, y] = (r + d, g + d, b + d)
+    foto.filter(ImageFilter.GaussianBlur(0.8)).save(ziel, quality=90)
+    return ziel
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class MotivwahlTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ordner = Path(self.tmp.name)
+        self.zip = _zip(self.ordner, {"Wolly-L": _l_form("#c0392b"), "Kreis-gross": _kreis("#2e64c8")})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_motive_listet_jedes_motiv_einmal(self):
+        self.assertEqual(sticksim.motive(self.zip), ["5432-Test/Kreis-gross", "5432-Test/Wolly-L"])
+
+    def test_motiv_nach_namen_lesen(self):
+        l_stiche = sticksim.stiche(self.zip, "5432-Test/Wolly-L")
+        kreis = sticksim.stiche(self.zip, "5432-test/kreis-gross")       # Groß-/Kleinschreibung egal
+        self.assertNotEqual(len(l_stiche), len(kreis))
+        with self.assertRaises(ValueError):
+            sticksim.stiche(self.zip, "gibt-es-nicht")
+
+    def test_ohne_motiv_bleibt_das_groesste(self):
+        groesstes = sticksim.stiche(self.zip)
+        self.assertEqual(len(groesstes), len(sticksim.stiche(self.zip, "5432-Test/Kreis-gross")))
+
+    def test_drehen_tauscht_breite_und_hoehe(self):
+        st0 = sticksim.stiche(self.zip, "5432-Test/Wolly-L")
+        st90 = sticksim.stiche(self.zip, "5432-Test/Wolly-L", drehen=90)
+        breite = lambda st: max(p[0] for s in st for p in s[:2]) - min(p[0] for s in st for p in s[:2])
+        hoehe = lambda st: max(p[1] for s in st for p in s[:2]) - min(p[1] for s in st for p in s[:2])
+        self.assertAlmostEqual(breite(st90), hoehe(st0), delta=12)
+        self.assertAlmostEqual(hoehe(st90), breite(st0), delta=12)
+
+    def test_findet_motiv_und_drehung(self):
+        for drehen in (0, 90, 180, 270):
+            with self.subTest(drehen=drehen):
+                foto = _foto(self.zip, "5432-Test/Wolly-L", drehen, self.ordner / f"foto{drehen}.jpg")
+                v = motivwahl.vorschlagen(self.zip, [foto])
+                self.assertEqual(v.motiv, "5432-Test/Wolly-L")
+                self.assertEqual(v.drehen, drehen)
+                self.assertTrue(v.sicher, v.grund)
+
+    def test_kreis_gilt_trotz_gleichstand_der_drehungen_als_sicher(self):
+        foto = _foto(self.zip, "5432-Test/Kreis-gross", 0, self.ordner / "kreis.jpg")
+        v = motivwahl.vorschlagen(self.zip, [foto])
+        self.assertEqual(v.motiv, "5432-Test/Kreis-gross")
+        self.assertTrue(v.sicher, v.grund)
+
+    def test_bestes_foto_zaehlt(self):
+        leer = self.ordner / "leer.jpg"
+        Image.new("RGB", (300, 300), (240, 240, 240)).save(leer)
+        foto = _foto(self.zip, "5432-Test/Wolly-L", 90, self.ordner / "foto.jpg")
+        v = motivwahl.vorschlagen(self.zip, [leer, self.ordner / "kaputt.heic", foto])
+        self.assertEqual((v.motiv, v.drehen), ("5432-Test/Wolly-L", 90))
+        self.assertEqual(v.kandidaten[0].foto, "foto.jpg")
+
+    def test_ohne_brauchbares_foto_unsicher(self):
+        v = motivwahl.vorschlagen(self.zip, [])
+        self.assertFalse(v.sicher)
+        self.assertEqual(v.grund, "kein brauchbares Foto")
+
+    def test_fester_eintrag_gilt(self):
+        foto = _foto(self.zip, "5432-Test/Wolly-L", 0, self.ordner / "foto.jpg")
+        v = motivwahl.vorschlagen(self.zip, [foto], {"stick_motiv": "5432-Test/Kreis-gross", "stick_drehen": 270})
+        self.assertEqual((v.motiv, v.drehen, v.fest), ("5432-Test/Kreis-gross", 270, True))
+
+    def test_aufruf_schreibt_bericht_und_bogen(self):
+        originale = self.ordner / "originale"
+        (originale / "2024" / "5432-Test").mkdir(parents=True)
+        self.zip.rename(originale / "2024" / "5432-Test" / "5432-Test.zip")
+        zip_neu = originale / "2024" / "5432-Test" / "5432-Test.zip"
+        _foto(zip_neu, "5432-Test/Wolly-L", 90, originale / "2024" / "5432-Test" / "5432-01.jpg")
+        liste = {"artikel": {"wolly": {"bilder": ["2024/5432-Test/5432-01.jpg"], "videos": []}},
+                 "stickdatei_wahl": {"wolly": "2024/5432-Test/5432-Test.zip"}}
+        (self.ordner / "liste.json").write_text(json.dumps(liste))
+        auftraege = self.ordner / "auftraege"
+        auftraege.mkdir()
+        ausgabe = self.ordner / "aus"
+        self.assertEqual(motivwahl.main([str(self.ordner / "liste.json"), str(originale), "--ausgabe", str(ausgabe),
+                                         "--auftraege", str(auftraege)]), 0)
+        erg = json.loads((ausgabe / "motivwahl.json").read_text())
+        self.assertEqual((erg["wolly"]["motiv"], erg["wolly"]["drehen"], erg["wolly"]["motive"]),
+                         ("5432-Test/Wolly-L", 90, 2))
+        self.assertIn("| wolly | Wolly-L | 90 |", (ausgabe / "motivwahl.md").read_text())
+        with Image.open(ausgabe / "bogen" / "wolly.jpg") as b:
+            self.assertGreater(b.width, b.height)
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class MaskenTest(unittest.TestCase):
+    def test_normiert_haelt_seitenverhaeltnis(self):
+        import numpy as np
+        m = np.zeros((100, 300), bool)
+        m[40:60, 50:250] = True                 # Balken 10:1
+        n = motivwahl._normiert(m)
+        zeilen, spalten = np.where(n)
+        self.assertEqual(spalten.max() - spalten.min() + 1, motivwahl.N)
+        self.assertLess(zeilen.max() - zeilen.min() + 1, motivwahl.N // 5)
+
+    def test_iou(self):
+        import numpy as np
+        a = np.zeros((64, 64), bool)
+        a[10:50, 10:50] = True
+        self.assertAlmostEqual(motivwahl._iou(a, a), 1.0)
+        self.assertEqual(motivwahl._iou(a, np.zeros_like(a)), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
