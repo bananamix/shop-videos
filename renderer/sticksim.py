@@ -86,11 +86,11 @@ def _lesen(pfad: Path, motiv: str | None = None):
 
 
 def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
-    """Farben, Stiche und Sprungstiche des Motivs.
+    """Farben, Stiche, Fadenschnitte und Sprungstiche des Motivs (Schnitte und Sprünge: siehe `spruenge`).
     Farben: verschiedene Garnfarben in Farbblöcken mit Stichen (eine Farbe, die zweimal vorkommt, zählt einmal;
     leere Blöcke am Anfang oder Ende zählen nicht). Ohne Garnfarben in der Datei (DST): Blöcke mit Stichen.
-    Fadenschnitte werden nicht gezählt: Jedes Format speichert sie anders (VP3, PES, JEF und DST ergeben für
-    dasselbe Motiv verschiedene Zahlen), die Zahl wäre geraten."""
+    Die rohen TRIM-Befehle zählen nicht: Jedes Format speichert sie anders (VP3, PES, JEF und DST ergeben für
+    dasselbe Motiv verschiedene Zahlen)."""
     muster = _lesen(pfad, motiv)
     if muster is None or not muster.stitches:
         raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
@@ -107,15 +107,18 @@ def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
         farben = len({garne[b] for b in je_block})
     else:
         farben = len(je_block)
-    return {"farben": farben, "stiche": stiche_, "spruenge": spruenge(muster)}
+    ohne, mit = spruenge(muster)
+    return {"farben": farben, "stiche": stiche_, "spruenge": ohne, "schnitte": mit}
 
 
-def spruenge(muster, grenze: int = 120) -> int:
-    """Sprungstiche: Wege ohne sichtbaren Faden (JUMP, TRIM oder ein Stich über 12 mm) zwischen zwei genähten
-    Stellen in derselben Farbe. Der Weg zum Anfang einer Farbe zählt nicht. Die rohen JUMP-Befehle taugen nicht:
-    jedes Format schreibt Wege anders (doodle-bird-love-letter: 8 bis 37 JUMP je Format, Sprungstiche überall 0;
-    doodle-motorhome: überall 7, nur EXP 17, weil EXP keine Fadenschnitte kennt; Gegenprobe 12.12.2026)."""
-    n, genaeht, im_sprung, vorher = 0, False, False, None
+def spruenge(muster, grenze: int = 120) -> tuple[int, int]:
+    """Wege ohne sichtbaren Faden (JUMP, TRIM oder ein Stich über 12 mm) zwischen zwei genähten Stellen in derselben
+    Farbe, getrennt nach (ohne Fadenschnitt, mit Fadenschnitt). Der Weg zum Anfang einer Farbe zählt nicht.
+    Nur die Wege ohne Schnitt sind Sprungstiche, die man von Hand abschneiden muss; die mit Schnitt erledigt die
+    Maschine („trims“). Die rohen JUMP- und TRIM-Befehle taugen nicht, jedes Format schreibt Wege anders.
+    Gegenprobe 12.12.2026: doodle-bird-love-letter in allen Formaten 0 Wege; doodle-motorhome in allen Formaten
+    7 Wege (15 bis 156 mm), alle mit Schnitt; nur EXP 17 ohne Schnitt, weil EXP keine Fadenschnitte kennt."""
+    ohne, mit, genaeht, im_sprung, schnitt, vorher = 0, 0, False, False, False, None
     for x, y, befehl in muster.stitches:
         art = befehl & pyembroidery.COMMAND_MASK
         if art == pyembroidery.STITCH:
@@ -123,24 +126,31 @@ def spruenge(muster, grenze: int = 120) -> int:
                 im_sprung = True
             else:
                 if im_sprung and genaeht:
-                    n += 1
-                im_sprung, genaeht = False, True
+                    if schnitt:
+                        mit += 1
+                    else:
+                        ohne += 1
+                im_sprung, genaeht, schnitt = False, True, False
             vorher = (x, y)
         elif art in (pyembroidery.JUMP, pyembroidery.TRIM):
             im_sprung = True
-            if art == pyembroidery.JUMP:
+            if art == pyembroidery.TRIM:
+                schnitt = True
+            else:
                 vorher = (x, y)
         elif art == pyembroidery.COLOR_CHANGE:
-            genaeht, im_sprung, vorher = False, False, None
-    return n
+            genaeht, im_sprung, schnitt, vorher = False, False, False, None
+    return ohne, mit
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches".
-    Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
+    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches",
+    "49,300 stitches · 13 colours · 7 trims · no jump stitches". Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
     voneinander ab (doodle-bird-love-letter: 11,776 bis 11,798), eine genaue Zahl wäre nur scheinbar genau."""
     stiche = k["stiche"] if k["stiche"] < 1000 else int(round(k["stiche"] / 100) * 100)
     teile = [f"{stiche:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
+    if k.get("schnitte"):               # Wege mit Fadenschnitt: schneidet die Maschine
+        teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
     if "spruenge" in k:                 # „no jump stitches“ ist ein Verkaufsargument, also auch die 0 zeigen
         n = k["spruenge"]
         teile.append("no jump stitches" if n == 0 else f"{n} jump stitch" + ("es" if n != 1 else ""))
