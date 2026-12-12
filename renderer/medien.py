@@ -64,7 +64,8 @@ def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:
 def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
                 zusatz: dict | None = None) -> dict:
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
-    zip_rel = liste.get("stickdatei_wahl", {}).get(slug)
+    from .zuordnung import gewaehlte_zip
+    zip_rel = gewaehlte_zip(liste, slug, originale)
     if not zip_rel:
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
     wahl = (motivwahl or {}).get(slug, {})

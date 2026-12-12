@@ -36,6 +36,21 @@ class TestZuordnung(unittest.TestCase):
         self.assertIn("Artikel mit mindestens einem Video: 1", text)
         self.assertIn("vegetable-set1: 2023/5432 Gemüse/clip.mp4", text)
 
+    def test_sammel_zip_zaehlt_nicht(self):
+        import zipfile
+        ordner = self.w / "2017/5432-Set"
+        ordner.mkdir(parents=True)
+        with zipfile.ZipFile(ordner / "5432-set-small.zip", "w") as z:          # nur ZIPs darin, aber die größte
+            z.writestr("a.zip", b"x" * 5000)
+            z.writestr("b.zip", b"y" * 5000)
+        with zipfile.ZipFile(ordner / "5432-Set.zip", "w") as z:
+            z.writestr("a.dst", b"d")
+        liste = {"stickdateien": {"vegetable-set1": ["2017/5432-Set/5432-set-small.zip", "2017/5432-Set/5432-Set.zip"]},
+                 "artikel": {"vegetable-set1": {"nummern": ["5432"]}}}
+        self.assertTrue(zuordnung.ist_sammel_zip(ordner / "5432-set-small.zip"))
+        self.assertFalse(zuordnung.ist_sammel_zip(ordner / "5432-Set.zip"))
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "vegetable-set1", self.w), "2017/5432-Set/5432-Set.zip")
+
     def test_doppelte_nach_pruefsumme_nicht_nach_name(self):
         datei(self.w, "2023/760/a.jpg", b"gleich")
         datei(self.w, "2023/760/b_kopie.jpg", b"gleich")
