@@ -303,17 +303,31 @@ class KennzahlenTest(unittest.TestCase):
         # direkt am Muster: beim Schreiben setzt pyembroidery in PES, JEF und DST selbst einen Schnitt
         self.assertEqual(sticksim.spruenge(m), (1, 0))
 
+    def test_kurze_wege_unter_3_mm_zaehlen_nicht(self):
+        def muster(abstand):
+            m = pyembroidery.EmbPattern()
+            m.add_thread(pyembroidery.EmbThread("#d02020"))
+            for teil in range(2):
+                for i in range(40):
+                    m.add_stitch_absolute(pyembroidery.STITCH, teil * abstand + (i % 2) * 20, teil * 200 + i * 5)
+                if teil == 0:
+                    m.add_stitch_absolute(pyembroidery.JUMP, 20 + abstand, 200)
+            m.add_command(pyembroidery.END)
+            return m
+        self.assertEqual(sticksim.spruenge(muster(29)), (0, 0))    # 2,9 mm: zählt nicht
+        self.assertEqual(sticksim.spruenge(muster(150)), (1, 0))   # 15 mm: Sprungstich
+
     def test_zeile_fuer_die_collage(self):
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11,800 stitches · 10 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49,300 stitches · 13 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}),
-                         "11,800 stitches · 10 colours")
+                         "11,800 stitches · 10 colours · no jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303, "spruenge": 0, "schnitte": 7}),
-                         "49,300 stitches · 13 colours · 7 trims")
+                         "49,300 stitches · 13 colours · 7 trims · no jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "spruenge": 2, "schnitte": 1}),
-                         "900 stitches · 3 colours · 1 trim")
+                         "900 stitches · 3 colours · 1 trim · 2 jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 2, "stiche": 500, "spruenge": 1}),
-                         "500 stitches · 2 colours")
+                         "500 stitches · 2 colours · 1 jump stitch")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
 
     def test_zeile_kommt_immer_in_die_collage(self):
