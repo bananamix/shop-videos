@@ -25,6 +25,11 @@ except ImportError as fehler:
     FEHLT = str(fehler)
 
 WURZEL = Path(__file__).resolve().parent.parent
+
+
+def produkt_attrappe():
+    from types import SimpleNamespace
+    return SimpleNamespace(slug="chick", id=760)
 BEISPIEL = WURZEL / "beispiele" / "freshly-hatched-chick"
 
 
@@ -91,6 +96,48 @@ class MedienTest(Basis):
         self.assertAlmostEqual(dauer, 6, delta=0.3)
         r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, mit_video=False)
         self.assertIsNone(render.medien_lesen(self.ziel / "chick")["video"])
+
+    def test_ohne_eigenes_video_kommt_der_naehmaschinenton_dazu(self):
+        import subprocess
+        aufnahme = self.tmp / "naehmaschine.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=4",
+                        "-f", "lavfi", "-i", "sine=frequency=300:duration=4", "-shortest",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(aufnahme)], check=True)
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, ton=aufnahme)
+        self.assertEqual((r["video"], r["ton"]), (None, "naehmaschine.mp4"))
+        m = render.medien_lesen(self.ziel / "chick")
+        self.assertIsNone(m["video"])
+        from renderer.prototyp import video_info
+        self.assertTrue(video_info(m["ton"])[1])
+        # mit eigenem Video bleibt dessen Ton, keine ton.m4a
+        quelle = self.orig / "2024/760-Chick" / "eigen.mp4"
+        shutil.copy(aufnahme, quelle)
+        liste = dict(self.liste, artikel={"chick": {"videos": ["2024/760-Chick/eigen.mp4"]}})
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, ton=aufnahme)
+        self.assertEqual((r["ton"], render.medien_lesen(self.ziel / "chick")["ton"]), (None, None))
+        # Aufnahme ohne Tonspur ist ein Fehler, kein stilles Video
+        stumm = self.tmp / "stumm.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=2",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(stumm)], check=True)
+        with self.assertRaises(ValueError):
+            medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, ton=stumm)
+        self.assertFalse((self.ziel / "chick").exists())
+
+    def test_kamerafahrt_bekommt_den_ton_aus_dem_medienordner(self):
+        captured = {}
+        class Attrappe:
+            def __init__(self, *a, **k):
+                self.tonquelle = None
+            def rendern(self, *a, **k):
+                captured["ton"] = self.tonquelle
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        (self.ziel / "chick" / "ton.m4a").write_bytes(b"x")
+        m = render.medien_lesen(self.ziel / "chick")
+        with mock.patch("renderer.prototyp.Prototyp", Attrappe):
+            meldung = render.prototyp_galerie([], {}, produkt_attrappe(), {}, WURZEL / "stil" / "elvesideas", m,
+                                              self.tmp / "a.mp4", self.tmp / "a.jpg", {})
+        self.assertEqual(captured["ton"], self.ziel / "chick" / "ton.m4a")
+        self.assertIn("Kamerafahrt mit Nähmaschinenton", meldung)
 
     def test_fehler_hinterlaesst_keinen_halben_ordner(self):
         with self.assertRaises(ValueError):

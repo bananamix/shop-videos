@@ -2,6 +2,7 @@
 import subprocess
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -151,7 +152,20 @@ class TestVarianten(unittest.TestCase):
         self.assertEqual(len({tuple(vars(v).items())[1:] for v in vs}), 25)
         self.assertEqual(len({v.name for v in vs}), 25)
         zugeordnet = yaml.safe_load((WURZEL / "stil" / "elvesideas" / "artikel_varianten.yml").read_text(encoding="utf-8"))
-        self.assertEqual(len(set(zugeordnet.values())), len(zugeordnet), "zwei Artikel mit demselben Template")
+        # Seit 12.12.2026 alle 107 Artikel fest zugeordnet: jedes Template gleich oft (höchstens aufgerundet n/25)
+        haeufig = Counter(zugeordnet.values())
+        self.assertEqual(len(haeufig), 25, "jedes Template kommt vor")
+        self.assertLessEqual(max(haeufig.values()), -(-len(zugeordnet) // 25), "Templates ungleich verteilt")
+        self.assertGreaterEqual(min(haeufig.values()), len(zugeordnet) // 25, "Templates ungleich verteilt")
+        # Artikel einer Serie (Kommentarzeile "# <Serie>" darüber) haben verschiedene Templates
+        serie, serien = None, {}
+        for zeile in (WURZEL / "stil" / "elvesideas" / "artikel_varianten.yml").read_text(encoding="utf-8").splitlines():
+            if zeile.startswith("# ") and ":" not in zeile and "," not in zeile:
+                serie = zeile[2:]
+            elif zeile and not zeile.startswith("#") and serie and serie != "Übrige":
+                serien.setdefault(serie, []).append(zeile.split(":")[1].strip())
+        for name, templates in serien.items():
+            self.assertEqual(len(set(templates)), len(templates), f"Serie {name}: Template doppelt")
         for slug in zugeordnet:
             self.assertIsNotNone(varianten.fuer_artikel(WURZEL / "stil" / "elvesideas", vs, slug))
         self.assertGreaterEqual(len({v.schrift for v in vs}), 4)

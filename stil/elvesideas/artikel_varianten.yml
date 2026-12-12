@@ -1,26 +1,134 @@
-# Jeder Artikel hat sein eigenes Template (Name aus varianten.yml). Neue Artikel ohne Eintrag: Wahl aus der Produkt-ID.
-freshly-hatched-chick: klassik
-autumn-corner-ornament: tanz-salbei
-bird-electric-guitar: caveat-sand
-chicken-doodles-with-chicks: satisfy-rose
-christmas-greeting-card-motifs-ith: kaushan-nebel
-daisy-delight: tanz-creme
-dandelion-native-wild-plants: caveat-salbei
-doodle-birds-tower: satisfy-sand
-doodle-motorhome: kaushan-rose
-dragonfly-set-rippled-stitch: tanz-nebel
-easter-gnome: caveat-creme
+# Jeder Artikel hat ein festes Template (Name aus varianten.yml), Stand 12.12.2026: alle 107 Artikel von elvesideas.
+# 25 Templates, jedes höchstens 5-mal; Artikel einer Serie haben verschiedene Templates (Gruppen unten nur zur Übersicht).
+# Die ersten 25 Zuordnungen von 10.12.2026 sind unverändert. Neue Artikel ohne Eintrag: Wahl aus der Produkt-ID.
+
+# Wandern
+doodled-hiking-boots: kaushan-creme
+solid-hiking-boots: caveat-sand-2
+
+# Hippie-Tiere
+colorful-hippie-lama: kaushan-salbei
+halloween-hippy-bat: tanz-creme
+hippie-angel: caveat-salbei
+hippie-chick: satisfy-rose
 hippie-fish: satisfy-nebel
+hippie-piglet: tanz-sand
+hippie-rhino: kaushan-rose
+hippie-snail: caveat-creme
 hippy-cat: kaushan-sand
 hippy-chicken: tanz-rose
+hippy-dog: satisfy-salbei
+hippy-frog: tanz-nebel
 hippy-rabbit: caveat-nebel
 hippy-sheep: satisfy-creme
-lace-hearts: kaushan-salbei
-lillys-sewing-machine: tanz-sand
-murphy-the-cool-ostrich: caveat-rose
-squirrel-punk: satisfy-salbei
+hippy-slot: caveat-sand
+little-hippie-horse: klassik
+
+# Doodles
 birds-in-love: kaushan-creme
-singing-lilly: tanz-salbei-2
+chicken-doodles-with-chicks: satisfy-rose
 doodle-bird-love-letter: caveat-sand-2
-harrys-vacation: satisfy-rose-2
+doodle-bird-mini: tanz-salbei-2
+doodle-bird-set: caveat-nebel
+doodle-bird-with-hat: tanz-salbei
+doodle-birds-tower: satisfy-sand
+doodle-caravan: kaushan-nebel
+doodle-hearts: satisfy-creme
+doodle-motorhome: kaushan-rose
+scribble-heart: caveat-rose
+
+# Lilly und Wolly
+hippy-sewing-machine: kaushan-nebel-2
+lilly-in-love-with-her-herart: satisfy-rose-2
+lilly-kitten: kaushan-sand
+lillys-baloon-to-fly: satisfy-nebel
+lillys-book: tanz-rose
+lillys-flowers: satisfy-sand
+lillys-gift-heart: caveat-creme
+lillys-sewing-machine: tanz-sand
+singing-lilly: tanz-salbei-2
+wollys-sewing-machine: caveat-salbei
+
+# Gnome und Zwerge
+autumn-gnome-toadstool: tanz-sand
+dwarf-lights-up-his-lantern: satisfy-rose
+easter-gnome: caveat-creme
+gnome-girl-mini-set: kaushan-nebel-2
+gnome-set-with-4-designs: kaushan-salbei
+spring-gnome-mini-s: satisfy-nebel
+
+# Spitze (FSL)
+autumn-leaves: satisfy-creme
+easter-lace-set: caveat-sand
+lace-butterfly-set: tanz-nebel
+lace-easter-egg-set: satisfy-rose-2
+lace-hearts: kaushan-salbei
+lace-winter-bird: caveat-sand-2
+xmas-fsl-set-17: tanz-rose
+xmax-lace-set-8: klassik
+
+# Blumen
+birds-roses: kaushan-sand
+corn-flower: caveat-rose
+cowslip: satisfy-salbei
+crocus: kaushan-nebel
+daffodils: satisfy-sand
+daisy-delight: tanz-creme
+dandelion-native-wild-plants: caveat-salbei
+happy-flowers: caveat-nebel
+lilac: tanz-salbei
+lily-of-the-valley: kaushan-rose
+poppies: kaushan-creme
+red-clover: tanz-salbei-2
+rose-boots: satisfy-creme
+star-flower-triquetra-3d: tanz-rose
+watering-can-flowers: satisfy-nebel
+
+# Meer
+aquatic-turtle: tanz-creme
+crayfish: caveat-sand-2
+jellyfish: kaushan-nebel-2
+mussel-snails-sea-star: satisfy-rose-2
+seahorse: tanz-salbei-2
+
+# Engel und Weihnachten
+angel-and-candle: caveat-creme
+christmas-elves-with-heart: satisfy-sand
+christmas-greeting-card-motifs-ith: kaushan-nebel
+pudgy-angels: tanz-salbei
+shower-of-stars: kaushan-rose
+singing-angel: tanz-sand
+xmas-birds: satisfy-rose
+
+# Küche und Garten
+bread-and-croissant: tanz-creme
+cover-for-jam-jars-with-pictures-of-fruits: satisfy-salbei
+fruit-set: caveat-rose
 king-of-barbecue: kaushan-nebel-2
+mushrooms-set: caveat-sand
+vegetable-set1: kaushan-nebel
+vegetables-set2: kaushan-sand
+
+# Vögel und Natur
+autumn-corner-ornament: tanz-salbei
+bird-electric-guitar: caveat-sand
+butterfly-set: kaushan-creme
+dragonfly-set-rippled-stitch: tanz-nebel
+freshly-hatched-chick: klassik
+full-moon-chapel: caveat-nebel
+ith-insert-cover-set-for-bird-and-bell: kaushan-salbei
+murphy-the-cool-ostrich: caveat-rose
+raven-moon: caveat-salbei
+singing-birds: satisfy-rose
+squirrel-punk: satisfy-salbei
+
+# Übrige
+black-forest-bollenhut: tanz-nebel
+black-forest-impression: klassik
+cheerful-kites: caveat-sand
+circular-frame: caveat-salbei
+corner-frames: tanz-sand
+flower-of-live: kaushan-salbei
+harrys-vacation: satisfy-rose-2
+otto-the-pilot: satisfy-nebel
+round-coaster-freebie: kaushan-creme

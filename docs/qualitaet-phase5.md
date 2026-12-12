@@ -189,6 +189,13 @@ Die 7 Artikel ohne Originale und ihre Ursachen:
 
 Nach Pull Request 20 (Skript vom Merge-Commit `b1a38f8`) und mit dem zusätzlich kopierten Ordner `Freebies-Elfenidee`: **106 von 107 Artikeln mit Originalen**, 20 mit Video, **106 mit Stickdatei-ZIP**, 40 Gruppen Doppelte, 2 lose Dateien, 701 Ordner ohne Artikel (mehr wegen der Freebies, die es nur in elfenidee gibt). Die fünf Freebies und das Marmeladen-Set werden jetzt gefunden; bei `wollys-sewing-machine` wird die ZIP `5721-Wolly-naeht-13x18.zip` gewählt, eigene Bilder gibt es nicht (der Artikel behält das Video aus den Shop-Bildern). Einzelheiten in `bananamix/vps-ops`, `docs/shops/onedrive-originale.md`.
 
+### Probevideo und Templates (12.12.2026)
+
+- **Probevideo `doodle-bird-love-letter` abgenommen** (Clemens, 12.12.2026): gerendert bei `adm-cab` in `~/sv-probe` mit dem Image `shop-video-renderer:a21b880` (Stand Pull Request 31) und dem Dienst (`--einmal`, ohne Netz). Sticksimulation aufrecht (0°, fest in `auftraege/`), Garnfarben aus `stick.vp3`, 2 Zusatzfotos, Zitat-Karte, Kamerafahrt (kein Originalvideo), 46 s Rechenzeit.
+- **Videoausschnitt:** Hat ein Artikel ein Originalvideo (20 von 107), kommt ein Ausschnitt im Zeitraffer mit dessen Ton ins Video (`medien/<slug>/video.mp4`).
+- **Nähmaschinenton für alle** (Wunsch Clemens, 12.12.2026): Artikel ohne eigenes Video bekommen den Ton einer ausgewählten Aufnahme (`renderer.medien --ton`, siehe `docs/server.md`). Vorher lief die Kamerafahrt stumm.
+- **Templates:** Alle 107 Artikel haben ein festes Template in `stil/elvesideas/artikel_varianten.yml` (Entscheidung Clemens, 12.12.2026). 25 Templates, jedes 4- oder 5-mal; Artikel einer Serie (Hippie-Tiere, Doodles, Lilly, Gnome, Spitze, Blumen …) haben verschiedene Templates, möglichst mit verschiedener Schrift und Farbe. Die 25 Zuordnungen vom 10.12.2026 blieben unverändert. Neue Artikel ohne Eintrag: Wahl aus der Produkt-ID.
+
 ## Offen
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026); Vorschlag für Motiv und Drehung umgesetzt (`renderer.motivwahl`, 12.12.2026), Lauf auf dem Server und Durchsicht offen; Einbau in den Dienst offen (siehe Abschnitt oben).
