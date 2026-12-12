@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import tempfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import pyembroidery
@@ -84,6 +85,18 @@ def _lesen(pfad: Path, motiv: str | None = None):
         return pyembroidery.read(str(ziel))
 
 
+def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
+    """Farben (Farbblöcke), Stiche und Fadenschnitte des Motivs, wie sie die Maschine abarbeitet.
+    Fadenschnitte: TRIM-Befehle der Datei (DST: aus Sprungfolgen erkannt, wie pyembroidery es beim Lesen tut)."""
+    muster = _lesen(pfad, motiv)
+    if muster is None or not muster.stitches:
+        raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
+    anzahl = Counter(befehl & pyembroidery.COMMAND_MASK for _, _, befehl in muster.stitches)
+    stiche_ = anzahl[pyembroidery.STITCH]
+    return {"farben": anzahl[pyembroidery.COLOR_CHANGE] + 1 if stiche_ else 0, "stiche": stiche_,
+            "schnitte": anzahl[pyembroidery.TRIM]}
+
+
 def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:
     """Sichtbare Stiche als (von, nach, Farbe) in Einheiten der Datei (0,1 mm), gedreht um `drehen` Grad
     (Vielfache von 90, gegen den Uhrzeigersinn)."""
@@ -128,6 +141,8 @@ class Sticksimulation:
             return (gross / 2 + (p[0] - mx) * faktor, gross / 2 + (p[1] - my) * faktor)
 
         self.stiche = [(punkt(a), punkt(b), f) for a, b, f in stiche_]
+        # Anteil der Stiche, an dem der n-te Farbblock beginnt (für die mitlaufende Farbanzeige)
+        self.farbwechsel = [i / len(stiche_) for i in range(1, len(stiche_)) if stiche_[i][2] != stiche_[i - 1][2]]
         self.dicke = max(int(3.6 * faktor), 3)           # Garn ist etwa 0,36 mm dick (Einheit 0,1 mm)
         self.kante = kante
         self.leer = hintergrund.convert("RGB").resize((gross, gross))

@@ -405,10 +405,12 @@ class Prototyp:
         self.herz = Image.open(herz).convert("RGBA") if herz.exists() else None
         self.spirale: Spirale | None = None
         self.sim = None
+        self.kennzahlen: dict[str, int] | None = None
         if stickdatei is not None:
-            from .sticksim import Sticksimulation
+            from .sticksim import Sticksimulation, kennzahlen
             self.sim = Sticksimulation(stickdatei, leinen((600, 600), tinte=TINTEN["creme"]), drehen=drehen,
                                        motiv=motiv)
+            self.kennzahlen = kennzahlen(stickdatei, motiv)
         self.naht_farbe = self.herz_rot if v.naht == "herz" else self.petrol_hell
         self.slots = LAYOUTS[v.layout]["reel" if self.reel else "galerie"]
         voll_hook = v.hook == "vollbild"
@@ -549,6 +551,31 @@ class Prototyp:
             self.baender[i] = self.z.band(self.info[i], 58, (860 if self.reel else 940))
         return self.baender[i]
 
+    @staticmethod
+    def zaehler_text(k: dict[str, int], p: float, farbe_jetzt: int | None = None) -> str:
+        """Mitlaufende Kennzahlen der Sticksimulation nach dem Anteil p; bei p = 1 die Werte der Datei."""
+        p = klemmen(p)
+        farben = k["farben"] if p >= 1 else min(k["farben"], max(1, farbe_jetzt or 1))
+        teile = [f"{round(k['stiche'] * p):,} stitches", f"{farben} colour" + ("s" if farben != 1 else "")]
+        if k.get("schnitte"):
+            teile.append(f"{round(k['schnitte'] * p)} trims")
+        return " · ".join(teile)
+
+    def _zaehler(self, p: float, p_sim: float) -> Image.Image:
+        """Band mit Stichen, Farben und Fadenschnitten; Breite fest nach dem Endstand, damit nichts springt."""
+        k = self.kennzahlen
+        font = self.z.font(40 if not self.reel else 36)
+        ende = self.zaehler_text(k, 1.0)
+        b = int(font.getlength(ende.replace(",", "") + "00")) + 64
+        h = int(font.size * 1.25) + 34
+        ebene = Image.new("RGBA", (b, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(ebene)
+        d.rounded_rectangle([0, 0, b - 1, h - 1], radius=h // 2, fill=(*self.petrol, 225))
+        jetzt = 1 + sum(1 for w in self.sim.farbwechsel if w <= p_sim)
+        text = self.zaehler_text(k, p, jetzt)
+        d.text(((b - font.getlength(text)) / 2, 15), text, font=font, fill=(255, 255, 255))
+        return ebene
+
     def _vollbild_hook(self, t: float) -> Image.Image:
         zoom = mix(1.0, self.zoom0, weich(t / self.t_nah0))
         bild = zoomfenster(self.nah_basis, (self.b, self.h), zoom, 0.5, 0.5)
@@ -681,6 +708,13 @@ class Prototyp:
             return Image.blend(gestickt, zoomfenster(self.nah_basis, (w, h), 1.0, 0.5, 0.5), foto) if foto else gestickt
 
         fenster_zeichnen(bild, rect, inhalt, rand)
+        if self.kennzahlen:     # Stiche, Farben, Fadenschnitte zählen mit der Simulation hoch
+            a = min(klemmen((t - t0 - 0.4) / 0.3), klemmen((t1 - raus - t) / 0.3))
+            if a > 0:
+                p_sim = (t - t0 - 0.3) / (t1 - t0 - 1.3)
+                # Zähler ist nach 60 % der Simulation am Endstand, damit die Zahlen gut 1 s lesbar stehen
+                p_zahl = aus_kubisch(klemmen(p_sim / 0.6))
+                platzieren(bild, self._zaehler(p_zahl, p_sim), self.mitte_x, 1235 if self.reel else 975, 0, alpha=a)
         if self.v.hook != "vollbild" and t < t0 + 0.35:
             platzieren(bild, self.hero_karte, hx, hy, self.hero[2], 1.0, alpha=1 - klemmen((t - t0) / 0.35))
         elif t > t1 - 0.35:
