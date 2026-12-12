@@ -13,6 +13,10 @@ beide tauschen nur Dateien in jobs/ aus:
   fertig/<slug>/hochgeladen.json  n8n: nach erfolgreichem Upload und Aufruf des Endpunkts
   stand.json             Dienst: Fingerabdruck je Produkt-ID des zuletzt hochgeladenen Videos
 
+Optional (--medien /medien, schreibgeschützt): je Artikel ein Ordner mit Stickdatei und Zusatzfotos (renderer.medien).
+Solche Artikel entstehen im neuen Stil mit Sticksimulation. Mit --nur-medien beauftragt der Abgleich ausschließlich
+sie; alle übrigen Artikel bleiben unverändert, auch wenn sich Vorlagen oder Stil seit ihrem Video geändert haben.
+
 Neu gerendert wird ein Produkt, wenn sich sein Fingerabdruck ändert: Name, Texte, Tags, Kategorien,
 Attribute, Bild-IDs, Vorlagen und Stil des Shops, auftrag.yml und RENDER_STAND.
 """
@@ -89,7 +93,19 @@ def _ohne_zufalls_ids(text: str | None) -> str | None:
     return _FLUECHTIGE_ID.sub(r"\1\2-#", text) if text else text
 
 
-def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None) -> str:
+def medien_hash(medien: Path | None, slug: str) -> str | None:
+    """Prüfsumme des Medienordners eines Artikels (Pfade und Inhalte); None ohne Ordner."""
+    ordner = medien / slug if medien is not None else None
+    if ordner is None or not ordner.is_dir():
+        return None
+    h = hashlib.sha256()
+    for f in sorted(p for p in ordner.rglob("*") if p.is_file()):
+        h.update(f.relative_to(ordner).as_posix().encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None, m_hash: str | None = None) -> str:
     """Nur Felder, die ins Video oder seine SEO-Angaben eingehen; Preise, Bestand usw. bleiben außen vor."""
     relevant = {
         "name": daten.get("name"),
@@ -105,11 +121,13 @@ def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None) -> str:
         "vorlagen": v_hash if v_hash is not None else vorlagen_hash(shop),
         "stand": RENDER_STAND,
     }
+    if m_hash is not None:      # nur mit Medien im Fingerabdruck: alle anderen Artikel behalten ihren bisherigen Wert
+        relevant["medien"] = m_hash
     return hashlib.sha256(json.dumps(relevant, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 
 # --- 1. Abgleich: Katalog -> Aufträge ------------------------------------------
-def abgleich(jobs: Path, shop: str, stapel: int) -> dict | None:
+def abgleich(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur_medien: bool = False) -> dict | None:
     """Liest katalog/katalog.json, schreibt auftraege.json. None, wenn kein neuer Katalog da ist."""
     katalog_datei = jobs / "katalog" / "katalog.json"
     ziel = jobs / "auftraege.json"
@@ -131,7 +149,11 @@ def abgleich(jobs: Path, shop: str, stapel: int) -> dict | None:
         if not d.get("images"):
             uebersprungen.append({"id": d.get("id"), "slug": slug, "grund": "keine Bilder"})
             continue
-        fp = fingerabdruck(d, shop, v_hash)
+        m_hash = medien_hash(medien, slug)
+        if nur_medien and m_hash is None:
+            uebersprungen.append({"id": d.get("id"), "slug": slug, "grund": "keine Medien (--nur-medien)"})
+            continue
+        fp = fingerabdruck(d, shop, v_hash, m_hash)
         if stand.get(pid, {}).get("fingerabdruck") == fp or slug in in_arbeit:
             continue
         if lies_json(jobs / "fehler" / slug / "ergebnis.json", {}).get("fingerabdruck") == fp:
@@ -154,7 +176,7 @@ def abgleich(jobs: Path, shop: str, stapel: int) -> dict | None:
 
 
 # --- 2. Rendern: eingang -> fertig / fehler -------------------------------------
-def rendern(jobs: Path, shop: str, datum: dt.date | None = None) -> list[str]:
+def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | None = None) -> list[str]:
     eingang = jobs / "eingang"
     if not eingang.exists():
         return []
@@ -167,7 +189,7 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None) -> list[str]:
             daten = lies_json(ordner / "produkt.json", None)
             if daten is None:
                 raise VorlagenFehler("produkt.json fehlt")
-            ergebnis["fingerabdruck"] = fingerabdruck(daten, shop)
+            ergebnis["fingerabdruck"] = fingerabdruck(daten, shop, None, medien_hash(medien, slug))
             produkt = Produkt.aus_store_api(daten)
             if produkt.slug != slug:
                 raise VorlagenFehler(f"Ordner {slug} passt nicht zum Produkt {produkt.slug}")
@@ -179,7 +201,8 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None) -> list[str]:
             arbeit.mkdir(exist_ok=True)
             for alt in (arbeit / slug, jobs / "fertig" / slug, jobs / "fehler" / slug):
                 shutil.rmtree(alt, ignore_errors=True)
-            m = verarbeiten(ordner, shop, datum or dt.date.today(), arbeit, FORMATE)
+            m = verarbeiten(ordner, shop, datum or dt.date.today(), arbeit, FORMATE,
+                            medien / slug if medien is not None else None)
             seo = lies_json(arbeit / slug / "seo.json", {})
             galerie = seo.get("dateien", {}).get("galerie", {})
             if not galerie.get("video"):
@@ -240,13 +263,13 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
     return meldungen
 
 
-def runde(jobs: Path, shop: str, stapel: int) -> list[str]:
+def runde(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur_medien: bool = False) -> list[str]:
     meldungen = aufraeumen(jobs)
-    a = abgleich(jobs, shop, stapel)
+    a = abgleich(jobs, shop, stapel, medien, nur_medien)
     if a is not None:
         meldungen.append(f"ABGLEICH {a['katalog']} Artikel, {a['offen_gesamt']} offen, "
                          f"{len(a['auftraege'])} beauftragt, {len(a['uebersprungen'])} übersprungen")
-    return meldungen + rendern(jobs, shop)
+    return meldungen + rendern(jobs, shop, None, medien)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -255,13 +278,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--shop", default="elvesideas")
     ap.add_argument("--stapel", type=int, default=30, help="höchstens so viele Aufträge je Abgleich")
     ap.add_argument("--pause", type=int, default=30, help="Sekunden zwischen zwei Runden")
+    ap.add_argument("--medien", type=Path, help="Ordner mit <slug>/stick.* und zusatz/ (renderer.medien), schreibgeschützt")
+    ap.add_argument("--nur-medien", action="store_true", help="nur Artikel mit Medienordner beauftragen")
     ap.add_argument("--einmal", action="store_true", help="eine Runde, dann Ende (für Tests)")
     a = ap.parse_args(argv)
     for d in ("katalog", "eingang", "fertig", "fehler"):
         (a.jobs / d).mkdir(parents=True, exist_ok=True)
     print(f"{jetzt()} Renderer-Dienst {RENDER_STAND} gestartet, jobs={a.jobs}, shop={a.shop}", flush=True)
     while True:
-        for m in runde(a.jobs, a.shop, a.stapel):
+        for m in runde(a.jobs, a.shop, a.stapel, a.medien, a.nur_medien):
             print(f"{jetzt()} {m}", flush=True)
         if a.einmal:
             return 0

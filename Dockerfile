@@ -3,8 +3,12 @@
 # Bauen auf dem Server aus dem Merge-Commit, siehe docs/server.md.
 FROM ubuntu:24.04
 
+# numpy und pyembroidery: Sticksimulation (liest die Stickdateien aus /medien). pyembroidery gibt es nicht als Paket,
+# es wird beim Bauen (mit Netz) installiert; zur Laufzeit braucht der Container kein Netz.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 python3-pil python3-yaml ffmpeg fonts-inter \
+ && apt-get install -y --no-install-recommends python3 python3-pil python3-yaml python3-numpy python3-pip ffmpeg fonts-inter \
+ && pip3 install --no-cache-dir --break-system-packages pyembroidery==1.5.1 \
+ && apt-get purge -y python3-pip && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

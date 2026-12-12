@@ -6,6 +6,9 @@ Der Artikelordner enthält produkt.json (Store API) und bilder/. Optional auftra
   ohne_bilder: [856]            # Bild-IDs nicht verwenden
   mit_bilder: [870]             # Bild trotz Datenblatt-Erkennung verwenden
   video: false                  # Artikel überspringen
+
+Mit `medien` (Ordner <slug> aus renderer.medien: stick.<endung>, stick.yml, zusatz/NN.jpg) entsteht das Galerie-Video
+im neuen Stil (renderer.prototyp) mit Sticksimulation und Zusatzfotos; ohne bleibt es beim bisherigen Schnitt (clip.py).
 """
 from __future__ import annotations
 
@@ -65,8 +68,35 @@ def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int], mit: set[int] |
     return bilder
 
 
+def medien_lesen(medien: Path | None) -> dict | None:
+    """Stickdatei, Drehung und Zusatzfotos aus einem Medienordner; None, wenn keine Stickdatei darin liegt."""
+    if medien is None or not medien.is_dir():
+        return None
+    stick = sorted(medien.glob("stick.*"))
+    stick = [f for f in stick if f.suffix.lower() != ".yml"]
+    if not stick:
+        return None
+    angaben = yaml.safe_load((medien / "stick.yml").read_text(encoding="utf-8")) if (medien / "stick.yml").is_file() else {}
+    zusatz = [Image.open(f).convert("RGB") for f in sorted((medien / "zusatz").glob("*.jpg"))]
+    return {"stick": stick[0], "drehen": int((angaben or {}).get("drehen") or 0), "zusatz": zusatz}
+
+
+def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt: Produkt, stil: dict,
+                     stil_ordner: Path, medien: dict, mp4: Path, poster: Path, metadaten: dict[str, str]) -> list[str]:
+    """Galerie-Video im neuen Stil: Variante je Artikel, Sticksimulation, Zusatzfotos in der Collage."""
+    from .prototyp import Prototyp
+    from .varianten import fuer_artikel, laden, waehlen
+    varianten = laden(stil_ordner)
+    variante = fuer_artikel(stil_ordner, varianten, produkt.slug) or waehlen(varianten, produkt.id)
+    clip_ = Prototyp(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
+                     stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"])
+    clip_.rendern(mp4, poster, metadaten=metadaten)
+    return [f"neuer Stil, Variante {variante.name}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
+            f"{len(medien['zusatz'])} Zusatzfotos"]
+
+
 def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
-                formate: tuple[str, ...] = ("galerie", "reel")) -> list[str]:
+                formate: tuple[str, ...] = ("galerie", "reel"), medien: Path | None = None) -> list[str]:
     stil_ordner = WURZEL / "stil" / shop
     stil = yaml.safe_load((stil_ordner / "stil.yml").read_text(encoding="utf-8"))
     vorlagen = alle_vorlagen(WURZEL / "vorlagen" / shop)
@@ -79,6 +109,7 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     meldungen: list[str] = []
     bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])),
                           set(auftrag.get("mit_bilder", [])), meldungen)
+    stick = medien_lesen(medien)
     ziel = ausgabe / produkt.slug
     ziel.mkdir(parents=True, exist_ok=True)
     seo_info = seo.angaben(produkt, stil)
@@ -91,8 +122,12 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
         post = caption(vorlage, werte) if verwendung == "reel" else ""  # vor dem Rendern prüfen
         basis = f"{seo_info['dateiname']}{endung}"
         start = time.time()
-        plan = clip.rendern(bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
-                            seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info))
+        if stick is not None and fmt == "galerie":
+            plan = prototyp_galerie(bilder, t, produkt, stil, stil_ordner, stick, ziel / f"{basis}.mp4",
+                                    ziel / f"{basis}-poster.jpg", seo.mp4_metadaten(seo_info))
+        else:
+            plan = clip.rendern(bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
+                                seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info))
         groesse = (ziel / f"{basis}.mp4").stat().st_size / 1e6
         meldungen.append(f"{produkt.slug}: {basis}.mp4 mit Vorlage '{vorlage.name}', "
                          f"{time.time() - start:.0f} s, {groesse:.1f} MB | " + " ".join(plan))
