@@ -70,6 +70,24 @@ Ohne Docker: `python3 -m renderer.dienst <jobs-ordner> --einmal`.
 - **Zeitpläne:** Abgleich täglich 03:40, Galerie täglich 04:40 (Europe/Berlin), `anzahl` 30. Dazwischen liegt eine Stunde zum Rendern (rund 25 s je Artikel, höchstens 30 je Abgleich). Im Normalbetrieb sind es nur wenige Artikel pro Nacht.
 - **Zeiten lesen:** n8n zeigt Ortszeit (UTC+1), Renderer-Log und Serverbefehle UTC.
 
+### Sticksimulation und Zusatzfotos im Dienst (neu, 12.12.2026)
+
+Der Dienst kann Galerie-Videos im neuen Stil (`renderer.prototyp`) mit Sticksimulation und Zusatzfotos erzeugen. Er bekommt dafür
+schreibgeschützt `./medien` als `/medien` (Compose) und startet mit `--medien /medien --nur-medien`:
+
+- **Medienordner je Artikel** (`medien/<slug>/stick.<endung>`, `stick.yml`, `zusatz/NN.jpg`) bereitet `python -m renderer.medien` bei `adm-cab`
+  aus den Originalen vor: nur die Stickdatei des gewählten Motivs (nicht die ganze ZIP) und höchstens 1600 Pixel große Zusatzfotos.
+  Motiv, Drehung und Zusatzfotos kommen aus `renderer.motivwahl` und `renderer.zusatzbilder` (nach Durchsicht der Bögen durch Clemens, Korrekturen in `auftraege/`).
+- **Nur diese Artikel** werden beauftragt und im neuen Stil gerendert (`--nur-medien`). Alle übrigen Artikel bleiben unverändert, auch wenn sich
+  `vorlagen/` oder `stil/` seit ihrem Video geändert haben (das ist seit Phase 5 der Fall: ein neues Image würde sonst alle 107 neu beauftragen).
+  Ohne `--nur-medien` (nach Freigabe der neuen Optik) rendern alle Artikel neu; Artikel ohne Medienordner im bisherigen Schnitt.
+- **Fingerabdruck:** der Medienordner geht ein (`medien_hash`), aber nur wenn er existiert; für alle anderen Artikel bleibt der Fingerabdruck wie bisher.
+  Neue Motivwahl oder neue Zusatzfotos beauftragen den Artikel also neu.
+- **Image:** `numpy` (Paket) und `pyembroidery==1.5.1` (pip beim Bauen) sind neu im `Dockerfile`; das Bauen braucht Netz, der Container nicht.
+  *Das Bauen des Images ist nicht getestet* (kein Docker in der Entwicklungsumgebung); der Dienst selbst lief als Python-Prozess mit Testdaten:
+  32 s je Video, 411 MB Spitzenspeicher (Limit 1 GB).
+- **Hochladen** wie bisher durch n8n; der neue Stil ändert das Protokoll nicht.
+
 ### Massenlauf von Hand (08.12.2026)
 
 Fünf Läufe (10, 30, 30, 30 und 9 Artikel, der erste zur Probe) an einem Vormittag, 107 Artikel, 0 Fehler. Je Lauf:

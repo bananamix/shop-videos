@@ -787,8 +787,11 @@ class Prototyp:
             self.info_schluss = self.slot_szene(self.t_ende - 0.01)
         return self._wischen(self.info_schluss, ende, weich(te / WISCHER))
 
-    def rendern(self, ziel: Path, poster: Path | None = None) -> None:
+    def rendern(self, ziel: Path, poster: Path | None = None, metadaten: dict[str, str] | None = None) -> None:
         ziel.parent.mkdir(parents=True, exist_ok=True)
+        meta: list[str] = []
+        for k, v in (metadaten or {}).items():
+            meta += ["-metadata", f"{k}={v}"]
         eingang = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.b}x{self.h}", "-r", str(FPS), "-i", "-"]
         quelle = self.tonquelle or (self.video if self.video_ton else None)
         if quelle is not None:
@@ -806,7 +809,7 @@ class Prototyp:
             "ffmpeg", "-y", "-loglevel", "error", *eingang, *ton,
             "-t", str(GESAMT), "-c:v", "libx264", "-preset", "medium", "-crf", "23",
             "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "96k",
-            "-movflags", "+faststart", str(ziel),
+            *meta, "-movflags", "+faststart", str(ziel),
         ]
         prozess = subprocess.Popen(befehl, stdin=subprocess.PIPE)
         for i in range(int(round(GESAMT * FPS))):

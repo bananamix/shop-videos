@@ -1,0 +1,116 @@
+"""Medien für den Renderer-Dienst vorbereiten (Phase 5): Stickdatei und Zusatzfotos je Artikel.
+
+Aufruf (bei adm-cab, liest die Originale nur, schreibt nur in --ziel):
+  python -m renderer.medien <liste.json> <originale> --ziel <medien-ordner> --nur <slug>,<slug>
+      [--motivwahl <motivwahl.json>] [--zusatz <zusatzbilder.json>]
+
+Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ordner schreibgeschützt als /medien:
+
+  <ziel>/<slug>/stick.<endung>   die Stickdatei des gewählten Motivs (eine Datei, nicht die ganze ZIP)
+  <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft), nur zur Nachvollziehbarkeit
+  <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
+
+Nur Artikel mit einem Ordner hier werden vom Dienst im neuen Stil mit Sticksimulation gerendert (siehe
+docs/server.md). Motiv und Drehung kommen aus motivwahl.json (Vorschlag oder fester Eintrag in auftraege/),
+die Zusatzfotos aus zusatzbilder.json (Feld `zusatz`). Fehlt eine der beiden Dateien, gilt: größtes Motiv ohne
+Drehung beziehungsweise keine Zusatzfotos. Die Stickdateien sind das bezahlte Produkt: der Ordner bleibt auf dem
+Server (im Backup des Stacks), nie ins Repo.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+import yaml
+from PIL import Image, ImageOps
+
+from .sticksim import BEVORZUGT, _bestes_format, _eintraege
+
+ZUSATZ_KANTE = 1600
+
+
+def stickdatei_kopieren(zip_pfad: Path, motiv: str | None, ziel: Path) -> str:
+    """Schreibt die Stickdatei des Motivs (bestes Format) als `ziel`.<endung>. Ergebnis: Name des Motivs."""
+    with zipfile.ZipFile(zip_pfad) as z:
+        eintraege = _eintraege(z)
+        if not eintraege:
+            raise ValueError(f"keine Stickdatei in {zip_pfad.name}")
+        if motiv is None:       # wie sticksim ohne Angabe: das größte Motiv im besten vorhandenen Format
+            for endung in BEVORZUGT:
+                treffer = [i for d in eintraege.values() for i in d if i.filename.lower().endswith(endung)]
+                if treffer:
+                    wahl = max(treffer, key=lambda i: i.file_size)
+                    break
+        else:
+            dateien = eintraege.get(motiv.lower())
+            if not dateien:
+                raise ValueError(f"Motiv {motiv!r} nicht in {zip_pfad.name}")
+            wahl = _bestes_format(dateien)
+        ziel = ziel.with_suffix(Path(wahl.filename).suffix.lower())
+        ziel.write_bytes(z.read(wahl))
+        return str(Path(wahl.filename).with_suffix(""))
+
+
+def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:
+    bild = ImageOps.exif_transpose(Image.open(quelle)).convert("RGB")
+    bild.thumbnail((ZUSATZ_KANTE, ZUSATZ_KANTE), Image.LANCZOS)
+    bild.save(ziel, quality=88)
+
+
+def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
+                zusatz: dict | None = None) -> dict:
+    """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
+    zip_rel = liste.get("stickdatei_wahl", {}).get(slug)
+    if not zip_rel:
+        raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
+    wahl = (motivwahl or {}).get(slug, {})
+    if wahl.get("fehler"):
+        raise ValueError(f"Motivwahl fehlgeschlagen: {wahl['fehler']}")
+    ordner = ziel / slug
+    shutil.rmtree(ordner, ignore_errors=True)
+    ordner.mkdir(parents=True)
+    try:
+        motiv = stickdatei_kopieren(originale / zip_rel, wahl.get("motiv"), ordner / "stick")
+        drehen = int(wahl.get("drehen") or 0)
+        (ordner / "stick.yml").write_text(
+            yaml.safe_dump({"drehen": drehen, "motiv": motiv, "zip": zip_rel}, allow_unicode=True), encoding="utf-8")
+        fotos = []
+        for i, rel in enumerate((zusatz or {}).get(slug, {}).get("zusatz", []), 1):
+            (ordner / "zusatz").mkdir(exist_ok=True)
+            zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg")
+            fotos.append(rel)
+    except Exception:
+        shutil.rmtree(ordner, ignore_errors=True)       # nie ein halber Ordner: der Dienst hielte ihn für fertig
+        raise
+    return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("liste", type=Path, help="JSON von renderer.zuordnung")
+    p.add_argument("originale", type=Path)
+    p.add_argument("--ziel", type=Path, required=True)
+    p.add_argument("--nur", required=True, help="Artikel (Slugs, mit Komma getrennt)")
+    p.add_argument("--motivwahl", type=Path, help="motivwahl.json von renderer.motivwahl")
+    p.add_argument("--zusatz", type=Path, help="zusatzbilder.json von renderer.zusatzbilder")
+    a = p.parse_args(argv)
+    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    motivwahl = json.loads(a.motivwahl.read_text(encoding="utf-8")) if a.motivwahl else None
+    zusatz = json.loads(a.zusatz.read_text(encoding="utf-8")) if a.zusatz else None
+    fehler = 0
+    for slug in (s.strip() for s in a.nur.split(",") if s.strip()):
+        try:
+            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz)
+            print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos")
+        except Exception as e:  # noqa: BLE001 – ein Artikel darf die übrigen nicht aufhalten
+            fehler += 1
+            print(f"FEHLER {slug}: {e}", file=sys.stderr)
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
