@@ -245,26 +245,39 @@ class KennzahlenTest(unittest.TestCase):
         pyembroidery.write(m, str(pfad))
         return pfad
 
-    def test_farben_stiche_und_fadenschnitte_aus_der_datei(self):
+    def test_farben_und_stiche_aus_der_datei(self):
         with tempfile.TemporaryDirectory() as tmp:
             for endung in ("vp3", "pes", "dst"):
                 k = sticksim.kennzahlen(self._datei(Path(tmp), endung))
                 self.assertEqual(k["farben"], 2, endung)
                 self.assertGreaterEqual(k["stiche"], 70, endung)    # Formate fügen Verbindungsstiche hinzu
                 self.assertLessEqual(k["stiche"], 80, endung)
-                self.assertGreaterEqual(k["schnitte"], 1, endung)
+                self.assertNotIn("schnitte", k)
+
+    def test_gleiche_farbe_zweimal_und_leere_bloecke_zaehlen_nicht(self):
+        m = pyembroidery.EmbPattern()
+        for farbe in ("#d02020", "#2050d0", "#d02020", "#20a040"):
+            m.add_thread(pyembroidery.EmbThread(farbe))
+        for blk in range(3):                       # rot, blau, rot; der vierte Block (grün) bleibt leer
+            for i in range(20):
+                m.add_stitch_absolute(pyembroidery.STITCH, i * 10, blk * 100)
+            m.add_command(pyembroidery.TRIM)
+            m.add_command(pyembroidery.COLOR_CHANGE)
+        m.add_command(pyembroidery.END)
+        with tempfile.TemporaryDirectory() as tmp:
+            for endung in ("vp3", "pes"):
+                pfad = Path(tmp) / f"m.{endung}"
+                pyembroidery.write(m, str(pfad))
+                self.assertEqual(sticksim.kennzahlen(pfad)["farben"], 2, endung)
 
     def test_zeile_fuer_die_collage(self):
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 9, "stiche": 11830, "schnitte": 24}),
-                         "11,830 stitches · 9 colours · 24 trims")
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900, "schnitte": 1}),
-                         "900 stitches · 1 colour · 1 trim")
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "schnitte": 0}),
-                         "900 stitches · 3 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11,800 stitches · 10 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49,300 stitches · 13 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
 
     def test_zeile_kommt_immer_in_die_collage(self):
         from renderer.render import mit_stickzeile
-        z = "11,830 stitches · 9 colours · 24 trims"
+        z = "11,830 stitches · 9 colours"
         voll = {"hook": ["X"], "info": ["Machine embroidery design", "Size: 9.7 × 9.4 cm", "Formats: dst · pes"]}
         self.assertEqual(mit_stickzeile(voll, z, 4)["info"][-1], z)
         voll["info"].append("4 sizes")

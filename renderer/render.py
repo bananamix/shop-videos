@@ -125,7 +125,7 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
 
 
 def mit_stickzeile(t: dict[str, list[str]], zeile: str, max_info: int) -> dict[str, list[str]]:
-    """Die Zeile mit Stichen, Farben und Fadenschnitten kommt immer in die Collage (je Zeile eine Karte mit Foto):
+    """Die Zeile mit Stichen und Farben kommt immer in die Collage (je Zeile eine Karte mit Foto):
     fehlt sie, weil die Vorlage schon genug Infozeilen hat, ersetzt sie die letzte."""
     info = list(t.get("info", []))
     if zeile not in info:
@@ -149,7 +149,7 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
                           set(auftrag.get("mit_bilder", [])), meldungen)
     stick = medien_lesen(medien)
     stick_zeile = None
-    if stick is not None:           # Stiche, Farben, Fadenschnitte aus der Stickdatei statt aus dem Shop-Text
+    if stick is not None:           # Stiche und Farben aus der Stickdatei statt aus dem Shop-Text
         from .sticksim import kennzahlen, kennzahlen_text
         stick_zeile = kennzahlen_text(kennzahlen(stick["stick"]))
     ziel = ausgabe / produkt.slug
