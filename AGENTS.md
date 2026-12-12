@@ -23,6 +23,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
 - `renderer/sticksim.py`, `renderer/motivwahl.py` – Sticksimulation aus den Stickdatei-ZIPs; Vorschlag für Motiv und Drehung je Artikel (Phase 5, `docs/qualitaet-phase5.md`). Die ZIPs sind das bezahlte Produkt: nie ins Repo, auch keine Kontaktbögen
+- `renderer/pruefseite.py` – HTML-Seite zum Prüfen der Motivwahl (Bögen, Entscheidungen je Artikel); der Ordner zeigt bezahlte Motive und bleibt außerhalb des Repos
 - `renderer/medien.py` – bereitet je Artikel Stickdatei und Zusatzfotos für den Dienst vor (`medien/<slug>/`, bei `adm-cab`); der Dienst rendert nur Artikel mit Medienordner im neuen Stil (`--nur-medien`), Protokoll in `docs/server.md`
 - `renderer/zusatzbilder.py` – Originalfotos, die nicht schon als Ausschnitt im Shop sind (Shopbilder sind meist 1:1-Ausschnitte), ein Teil davon kommt in die Collage (`prototyp --zusatz`)
 - `renderer/dienst.py`, `Dockerfile`, `docker-compose.yml` – Dienst auf dem Server (Phase 4): ohne Netz, Austausch mit n8n nur über `jobs/`; Protokoll in `docs/server.md`. Einstellungen je Artikel in `auftraege/<shop>/<slug>.yml`
