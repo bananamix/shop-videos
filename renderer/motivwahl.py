@@ -260,6 +260,29 @@ def bogen(zip_pfad: Path, foto: Path | None, vorschlag: Vorschlag, ziel: Path, k
     bogen_bild.save(ziel, quality=85)
 
 
+KEINE_FOTOS = ("facebook", "etsy", "pinterest", "weiss")   # Werbegrafiken und Freisteller, keine Produktfotos
+
+
+def fotos_waehlen(bilder: list[str], n: int = MAX_FOTOS) -> list[str]:
+    """Bis zu n Fotos des Artikels für den Vergleich: aus dem obersten Ordner, gleichmäßig über die Liste verteilt.
+
+    Die Liste ist nach Pfad sortiert; die ersten n wären oft Detailfotos aus Unterordnern (bei Sets Fotos eines
+    einzelnen Motivs) und fänden nie die Gesamtaufnahmen. Unterordner und Werbegrafiken kommen nur zum Zug,
+    wenn der oberste Ordner zu wenig hergibt."""
+    def gut(b: str) -> bool:
+        return not any(k in Path(b).stem.lower() for k in KEINE_FOTOS)
+    flach = [b for b in bilder if gut(b)]
+    if not flach:
+        return bilder[:n]
+    oben = min(len(Path(b).parts) for b in flach)
+    erste = [b for b in flach if len(Path(b).parts) == oben]
+    rest = [b for b in flach if len(Path(b).parts) != oben]
+    wahl = erste if len(erste) >= n else erste + rest
+    if len(wahl) <= n:
+        return wahl
+    return [wahl[int(i * len(wahl) / n)] for i in range(n)]
+
+
 def _fest(auftraege: Path | None, slug: str) -> dict:
     if auftraege is None:
         return {}
@@ -303,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
         if nur and slug not in nur:
             continue
         zip_pfad = a.originale / zip_rel
-        fotos = [a.originale / b for b in liste.get("artikel", {}).get(slug, {}).get("bilder", [])][:MAX_FOTOS]
+        fotos = [a.originale / b for b in fotos_waehlen(liste.get("artikel", {}).get(slug, {}).get("bilder", []))]
         try:
             v = vorschlagen(zip_pfad, fotos, _fest(a.auftraege, slug))
         except Exception as fehler:
