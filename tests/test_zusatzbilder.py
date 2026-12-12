@@ -98,6 +98,17 @@ class AuswertenTest(unittest.TestCase):
         self.assertEqual(len(e["kandidaten"]), 2)               # a/…jpg und b/…jpg; die png in a/ fällt weg
         self.assertIn("anderem Format", " ".join(e["verworfen"].values()))
 
+    def test_ordnername_in_ohne_zusatz_schliesst_den_ordner_aus(self):
+        e = z.auswerten(self.shop, [("2024/5732-Hase/C.jpg", foto(6)), ("2024/5728-Kueken/D.jpg", foto(8))],
+                        frozenset({"5732-Hase"}))
+        self.assertEqual(e["kandidaten"], ["2024/5728-Kueken/D.jpg"])
+
+    def test_zusatz_ist_das_neueste_nicht_das_aehnlichste(self):
+        a = self.a
+        nahe = ausschnitt(a, 200, 200, 900)                      # zeigt dieselbe Szene wie ein Shopbild
+        e = z.auswerten(self.shop, [("nahe.jpg", nahe.resize((1200, 1200))), ("neu.jpg", foto(9))])
+        self.assertEqual(e["zusatz"], ["neu.jpg"])
+
     def test_nur_shopbilder_ergibt_keine_zusatzbilder(self):
         e = z.auswerten(self.shop, [("A.jpg", self.a)])
         self.assertEqual((e["zusatz"], e["kandidaten"]), ([], []))

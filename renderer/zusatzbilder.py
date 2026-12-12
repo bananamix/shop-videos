@@ -142,7 +142,7 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
     verworfen: dict[str, str] = {}
     kandidaten: list[tuple[str, Image.Image]] = []
     for name, bild in originale:
-        if Path(name).name in ausschliessen:
+        if ausschliessen & set(Path(name).parts):                # Dateiname oder Ordnername
             verworfen[name] = "ausgeschlossen (ohne_zusatz)"
             continue
         if any(k in Path(name).stem.lower() for k in WERBUNG):
@@ -179,7 +179,28 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
         behalten.append((name, bild))
     n = anzahl_zusatz(len(behalten))
     return {"bekannt": bekannt, "verworfen": verworfen, "kandidaten": [k[0] for k in behalten],
-            "zusatz": [k[0] for k in behalten[:n]]}
+            "zusatz": _neuestes(behalten, shop, n)}
+
+
+def _neuestes(behalten: list[tuple[str, Image.Image]], shop: list[tuple[str, Image.Image]], n: int) -> list[str]:
+    """Wählt n Bilder, die den Shopbildern (und einander) am wenigsten ähneln: neue Motive, Umgebung, Anwendung
+    statt noch eines Nahbilds der Stickerei. Unscharfe Bilder (weniger als 40 % der mittleren Schärfe) scheiden aus.
+    Die Ähnlichkeit ist `gleiche_aufnahme`; gleicher Wert wie bei der Gleichheitsprüfung, nur hier als Rangfolge."""
+    if n <= 0 or not behalten:
+        return []
+    scharf = sorted(schaerfe(b) for _, b in behalten)
+    grenze = 0.4 * scharf[len(scharf) // 2]
+    pool = [(nm, b) for nm, b in behalten if schaerfe(b) >= grenze] or list(behalten)
+    aehnlich = {nm: max([gleiche_aufnahme(b, sb) for _, sb in shop] or [0.0]) for nm, b in pool}
+    gewaehlt: list[tuple[str, Image.Image]] = []
+    while pool and len(gewaehlt) < n:
+        def wert(k):
+            nm, b = k
+            return max([aehnlich[nm]] + [gleiche_aufnahme(b, gb) for _, gb in gewaehlt])
+        beste = min(pool, key=lambda k: (wert(k), k[0]))
+        gewaehlt.append(beste)
+        pool.remove(beste)
+    return [nm for nm, _ in gewaehlt]
 
 
 # ---------------------------------------------------------------- Aufruf
