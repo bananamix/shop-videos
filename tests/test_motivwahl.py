@@ -169,6 +169,21 @@ class MotivwahlTest(unittest.TestCase):
 
 @unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
 class MaskenTest(unittest.TestCase):
+    def test_fotos_aus_dem_obersten_ordner_gleichmaessig(self):
+        from renderer.motivwahl import fotos_waehlen
+        bilder = ["A/5/sub/x.jpg", "A/5/5-facebook.png"] + [f"A/5/5-{i:02d}.jpg" for i in range(20)]
+        wahl = fotos_waehlen(bilder)
+        self.assertEqual(len(wahl), 6)
+        self.assertTrue(all(w.count("/") == 2 and "facebook" not in w for w in wahl))
+        self.assertGreater(len({w[-6:] for w in wahl}), 5)
+        self.assertGreater(int(wahl[-1][-6:-4]), 10)            # nicht nur der Anfang der Liste
+
+    def test_fotos_wenige_oben_dann_unterordner_dazu(self):
+        from renderer.motivwahl import fotos_waehlen
+        bilder = ["A/5/a.jpg", "A/5/sub/b.jpg", "A/5/sub/c.jpg"]
+        self.assertEqual(fotos_waehlen(bilder), bilder)
+        self.assertEqual(fotos_waehlen(["A/5/etsy.jpg"]), ["A/5/etsy.jpg"])
+
     def test_normiert_haelt_seitenverhaeltnis(self):
         import numpy as np
         m = np.zeros((100, 300), bool)
