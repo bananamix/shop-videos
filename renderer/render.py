@@ -86,18 +86,29 @@ def medien_lesen(medien: Path | None) -> dict | None:
                          "vorname": str(b.get("vorname") or "")}
     video = medien / "video.mp4"
     ton = medien / "ton.m4a"
-    return {"stick": stick[0], "drehen": int((angaben or {}).get("drehen") or 0), "zusatz": zusatz,
+    angaben = angaben or {}
+    return {"stick": stick[0], "drehen": int(angaben.get("drehen") or 0), "zusatz": zusatz,
+            "grundform": angaben.get("grundform"), "welt": angaben.get("welt"),
             "bewertung": bewertung, "video": video if video.is_file() else None, "ton": ton if ton.is_file() else None}
 
 
 def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt: Produkt, stil: dict,
                      stil_ordner: Path, medien: dict, mp4: Path, poster: Path, metadaten: dict[str, str]) -> list[str]:
     """Galerie-Video im neuen Stil: Variante je Artikel, Sticksimulation, Zusatzfotos in der Collage."""
-    from .prototyp import Prototyp
-    from .varianten import fuer_artikel, laden, waehlen
+    import dataclasses
+
+    from .grundform_rahmen import klasse_fuer
+    from .varianten import ERLAUBT, fuer_artikel, laden, waehlen
     varianten = laden(stil_ordner)
     variante = fuer_artikel(stil_ordner, varianten, produkt.slug) or waehlen(varianten, produkt.id)
-    clip_ = Prototyp(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
+    # Grundform und Farbwelt aus dem Auftrag (stick.yml) gelten vor der Variante, z. B. für Probevideos
+    for feld, name in (("form", "grundform"), ("welt", "welt")):
+        wert = medien.get(name)
+        if wert:
+            if wert not in ERLAUBT[feld]:
+                raise VorlagenFehler(f"{name}: {wert!r} unbekannt, erlaubt: {', '.join(sorted(ERLAUBT[feld]))}")
+            variante = dataclasses.replace(variante, **{feld: wert})
+    clip_ = klasse_fuer(variante, "galerie")(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
                      stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"],
                      bewertung=medien.get("bewertung"), video=medien.get("video"))
     if medien.get("ton"):                   # ton.m4a gibt es nur, wenn das Video fehlt oder stumm ist
@@ -107,7 +118,8 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
         bild = "Videoausschnitt mit Nähmaschinenton" if medien.get("ton") else "Videoausschnitt"
     else:
         bild = "Kamerafahrt mit Nähmaschinenton" if medien.get("ton") else "Kamerafahrt ohne Ton"
-    return [f"neuer Stil, Variante {variante.name}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
+    form = "" if variante.form == "karten" else f", Grundform {variante.form} ({variante.welt})"
+    return [f"neuer Stil, Variante {variante.name}{form}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
             f"{len(medien['zusatz'])} Zusatzfotos", "mit Bewertung" if medien.get("bewertung") else "ohne Bewertung",
             bild]
 

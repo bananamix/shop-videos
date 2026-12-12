@@ -9,7 +9,7 @@ Aufruf (bei adm-cab, liest die Originale nur, schreibt nur in --ziel):
 Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ordner schreibgeschützt als /medien:
 
   <ziel>/<slug>/stick.<endung>   die Stickdatei des gewählten Motivs (eine Datei, nicht die ganze ZIP)
-  <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft), nur zur Nachvollziehbarkeit
+  <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft); grundform und welt, falls im Auftrag gesetzt
   <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
   <ziel>/<slug>/video.mp4        Videoausschnitt (video_waehlen: ohne Musik-/Werbefassungen, mit Ton vor stumm, größtes; Mitte, höchstens VIDEO_SEK Sekunden,
                                  1080 Pixel, mit Ton); ohne Video zeigt der Renderer eine Kamerafahrt über ein Foto
@@ -146,7 +146,9 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         motiv = stickdatei_kopieren(originale / zip_rel, wahl.get("motiv"), ordner / "stick")
         drehen = int(wahl.get("drehen") or 0)
         (ordner / "stick.yml").write_text(
-            yaml.safe_dump({"drehen": drehen, "motiv": motiv, "zip": zip_rel}, allow_unicode=True), encoding="utf-8")
+            yaml.safe_dump({"drehen": drehen, "motiv": motiv, "zip": zip_rel,
+                            **{k: auftrag[k] for k in ("grundform", "welt") if auftrag.get(k)}},
+                           allow_unicode=True), encoding="utf-8")
         fotos = []
         for i, rel in enumerate((zusatz or {}).get(slug, {}).get("zusatz", []), 1):
             (ordner / "zusatz").mkdir(exist_ok=True)
