@@ -162,7 +162,11 @@ Die 7 Artikel ohne Originale und ihre Ursachen:
 - **`cover-for-jam-jars-with-pictures-of-fruits`**: nur Varianten-SKUs (`5435-20`, `5582-19` …), die Ordner heißen nach der Basisnummer (`5582-Marm-Set2-2021`, `5582-Obstkringel-Set2`). Die Zuordnung nimmt jetzt die Basisnummer vor dem Bindestrich, wenn sie eindeutig zu einem Artikel gehört und keine eigene SKU ist.
 - **`wollys-sewing-machine`** (5721, 5722): Die ZIPs liegen im Ordner `5719-Lilly-naeht-13x18` und tragen die Wolly-Nummer im Dateinamen. Für ZIPs gilt jetzt die Nummer im Dateinamen vor dem Ordner. Die Bilder des Artikels liegen dort unter Lilly; ob Wolly eigene Originalbilder hat, ist offen.
 
+### Zweiter Lauf (12.12.2026)
+
+Nach Pull Request 20 (Skript vom Merge-Commit `b1a38f8`) und mit dem zusätzlich kopierten Ordner `Freebies-Elfenidee`: **106 von 107 Artikeln mit Originalen**, 20 mit Video, **106 mit Stickdatei-ZIP**, 40 Gruppen Doppelte, 2 lose Dateien, 701 Ordner ohne Artikel (mehr wegen der Freebies, die es nur in elfenidee gibt). Die fünf Freebies und das Marmeladen-Set werden jetzt gefunden; bei `wollys-sewing-machine` wird die ZIP `5721-Wolly-naeht-13x18.zip` gewählt, eigene Bilder gibt es nicht (der Artikel behält das Video aus den Shop-Bildern). Einzelheiten in `bananamix/vps-ops`, `docs/shops/onedrive-originale.md`.
+
 ## Offen
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026), Motivwahl, Drehen und Einbau in den Dienst offen (siehe Abschnitt oben).
-- Zugang zu den Originalen: Ordnerliste oder einzelne Artikelordner (siehe README, Phase 5).
+- Zugang zu den Originalen: erledigt (Originale, ZIPs und `Freebies-Elfenidee` auf dem Server, 12.12.2026). Offen: wie der Dienst ohne Netz sie liest.
