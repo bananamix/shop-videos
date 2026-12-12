@@ -205,6 +205,20 @@ Stiche, Farben und Fadenschnitte stehen als eigene Infozeile in der Collage, zus
 - Die Zeile kommt immer in die Collage (`render.mit_stickzeile`). Hat die Vorlage schon die höchste Zahl an Infozeilen, ersetzt sie die letzte.
 - Gegenprobe auf dem Server: Werte mit den Angaben in der Shop-Beschreibung vergleichen (zum Beispiel `doodle-bird-love-letter`: 9 colours, 11,830 stitches).
 
+### Grundformen (seit 12.12.2026)
+Die 25 Templates unterscheiden sich nur in Kleinigkeiten (Schrift, Tönung, Wischer) und wirken fast gleich (Rückmeldung Clemens, 12.12.2026). Deshalb gibt es Grundformen mit eigenem Aufbau; die Templates bleiben als Feinabstufung innerhalb einer Grundform.
+
+| Grundform | `form` | Aufbau | Stand |
+|---|---|---|---|
+| A Leinen und Karten | `karten` | Hook-Karte, Nahaufnahme, Collage aus Karten, Videokarte | bisher, alle 25 Templates |
+| B Stickrahmen-Bühne | `rahmen` | alles in einem runden Holzrahmen: Foto, Sticksimulation, je Infozeile ein Foto (Wechsel wie ein Uhrzeiger), Text unter dem Rahmen, Zitat als Stoffbild, Video im Rahmen; zum Abschluss öffnet sich der Kreis | Probe (`renderer/grundform_rahmen.py`) |
+| C Garnrollen-Farbkapitel | – | geplant | |
+| D Vorher/Nachher | – | geplant | |
+
+Farbwelt `welt` (nur für Grundformen außer A): `hell` (Leinen in der Tönung des Templates), `anthrazit`, `nacht`, `walnuss`. Abschluss (Logo, Knopf, Domain) ist in allen Grundformen gleich. Nur für die Galerie; Reels bleiben bei A.
+
+Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `grundform: rahmen` und `welt: walnuss` ergänzen, oder dauerhaft in `auftraege/<shop>/<slug>.yml` (übernimmt `renderer.medien` in `stick.yml`). Erst nach Abnahme der Probevideos werden die Grundformen fest auf die Artikel verteilt.
+
 ## Offen
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026); Vorschlag für Motiv und Drehung umgesetzt (`renderer.motivwahl`, 12.12.2026), Lauf auf dem Server und Durchsicht offen; Einbau in den Dienst offen (siehe Abschnitt oben).

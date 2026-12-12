@@ -29,6 +29,8 @@ ERLAUBT = {
     "reel_uebergang": {"blende", "wischer", "schieben", "zoom"},
     "reel_text": {"unten", "oben"},
     "reel_folge": {"maschine", "sim"},
+    "form": {"karten", "rahmen"},           # Grundform des Galerie-Videos (docs/qualitaet-phase5.md, Grundformen)
+    "welt": {"hell", "anthrazit", "nacht", "walnuss"},   # Farbwelt der Grundformen außer "karten"
 }
 
 # Hintergrundfarben des Leinens (RGB)
@@ -76,6 +78,8 @@ class Variante:
     reel_uebergang: str = "blende"   # Wechsel zwischen den Fotos im Reel
     reel_text: str = "unten"         # Lage der Textbänder im Reel
     reel_folge: str = "maschine"     # was im Reel zuerst kommt: Maschinenvideo oder Simulation
+    form: str = "karten"             # Grundform: karten = Leinen und Karten (bisher), rahmen = Stickrahmen-Bühne
+    welt: str = "hell"               # Farbwelt für form != karten
 
     def __post_init__(self):
         for feld, erlaubt in ERLAUBT.items():
