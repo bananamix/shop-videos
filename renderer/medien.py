@@ -11,7 +11,7 @@ Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ord
   <ziel>/<slug>/stick.<endung>   die Stickdatei des gewählten Motivs (eine Datei, nicht die ganze ZIP)
   <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft); grundform und welt, falls im Auftrag gesetzt
   <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
-  <ziel>/<slug>/video.mp4        Videoausschnitt (video_waehlen: ohne Musik-/Werbefassungen, mit Ton vor stumm, größtes; Mitte, höchstens VIDEO_SEK Sekunden,
+  <ziel>/<slug>/video.mp4        Videoausschnitt (video_waehlen: ohne Musik-/Werbefassungen, mit Ton vor stumm, größtes; der bewegte Abschnitt mit der Maschine (videoabschnitt), sonst die Mitte, höchstens VIDEO_SEK Sekunden,
                                  1080 Pixel, mit Ton); ohne Video zeigt der Renderer eine Kamerafahrt über ein Foto
   <ziel>/<slug>/ton.m4a          nur mit --ton, wenn das Video fehlt oder stumm ist: Nähmaschinenton einer anderen Aufnahme
                                  (Mitte, höchstens VIDEO_SEK Sekunden), damit auch die Kamerafahrt Ton hat
@@ -38,6 +38,7 @@ import yaml
 from PIL import Image, ImageOps
 
 from .sticksim import BEVORZUGT, _bestes_format, _eintraege, _motivname
+from .videoabschnitt import aktionsabschnitt
 
 ZUSATZ_KANTE = 1600
 VIDEO_SEK = 30          # reicht für den Ausschnitt im Zeitraffer (T_VIDEO × Tempo 4 ≈ 16 s), Rest als Spielraum
@@ -73,12 +74,15 @@ def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:
 
 
 def video_kopieren(quelle: Path, ziel: Path) -> None:
-    """Schneidet die Mitte des Videos (höchstens VIDEO_SEK s) heraus, verkleinert auf VIDEO_KANTE, H.264 mit Ton."""
+    """Schneidet den Abschnitt mit der Maschine heraus (`videoabschnitt`: der längste bewegte Abschnitt, ohne Intro
+    und Abspann mit deutscher Schrift, höchstens VIDEO_SEK s); ohne erkennbaren Abschnitt die Mitte. Verkleinert auf
+    VIDEO_KANTE, H.264 mit Ton. Der Renderer passt das Tempo an die Länge an (nie unter Echtzeit)."""
     dauer = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                   str(quelle)], capture_output=True, text=True, check=True).stdout.strip() or 0)
-    start = max(0.0, (dauer - VIDEO_SEK) / 2)
+    gefunden = aktionsabschnitt(quelle, VIDEO_SEK)
+    start, laenge = gefunden if gefunden else (max(0.0, (dauer - VIDEO_SEK) / 2), VIDEO_SEK)
     skal = f"scale='if(gt(iw,ih),min({VIDEO_KANTE},iw),-2)':'if(gt(iw,ih),-2,min({VIDEO_KANTE},ih))'"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", str(quelle), "-t", str(VIDEO_SEK),
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", str(quelle), "-t", f"{laenge:.2f}",
                     "-vf", skal, "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(ziel)], check=True)
 
