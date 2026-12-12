@@ -323,9 +323,10 @@ def main(argv: list[str] | None = None) -> int:
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
     from .zuordnung import gewaehlte_zip
-    for slug in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {}))):
-        if nur and slug not in nur:
-            continue
+    auswahl = [s for s in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {})))
+               if not nur or s in nur]
+    for nr, slug in enumerate(auswahl, 1):
+        print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)
         zip_rel = gewaehlte_zip(liste, slug, a.originale)
         zip_pfad = a.originale / zip_rel
         fotos = [a.originale / b for b in fotos_waehlen(liste.get("artikel", {}).get(slug, {}).get("bilder", []))]
@@ -341,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
             bestes_foto = next((f for f in fotos if v.kandidaten and f.name == v.kandidaten[0].foto),
                                fotos[0] if fotos else None)
             bogen(zip_pfad, bestes_foto, v, a.ausgabe / "bogen" / f"{slug}.jpg")
-        print(f"{'OK   ' if v.sicher else 'PRÜFEN'} {slug}: {Path(v.motiv).name} {v.drehen}° ({v.gesamt:.2f})")
+        print(f"{'OK   ' if v.sicher else 'PRÜFEN'} {slug}: {Path(v.motiv).name} {v.drehen}° ({v.gesamt:.2f})", flush=True)
     a.ausgabe.mkdir(parents=True, exist_ok=True)
     (a.ausgabe / "motivwahl.json").write_text(json.dumps(ergebnis, indent=1, ensure_ascii=False), encoding="utf-8")
     (a.ausgabe / "motivwahl.md").write_text(bericht(ergebnis), encoding="utf-8")
