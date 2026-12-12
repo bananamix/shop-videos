@@ -221,3 +221,44 @@ class MaskenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class KennzahlenTest(unittest.TestCase):
+    def _datei(self, tmp: Path, endung: str) -> Path:
+        m = pyembroidery.EmbPattern()
+        m.add_thread(pyembroidery.EmbThread("#d02020"))
+        m.add_thread(pyembroidery.EmbThread("#2050d0"))
+        for i in range(30):
+            m.add_stitch_absolute(pyembroidery.STITCH, i * 10, 0)
+        m.add_command(pyembroidery.TRIM)
+        m.add_stitch_absolute(pyembroidery.JUMP, 0, 200)
+        for i in range(20):
+            m.add_stitch_absolute(pyembroidery.STITCH, i * 10, 200)
+        m.add_command(pyembroidery.COLOR_CHANGE)
+        m.add_command(pyembroidery.TRIM)
+        m.add_stitch_absolute(pyembroidery.JUMP, 0, 400)
+        for i in range(25):
+            m.add_stitch_absolute(pyembroidery.STITCH, i * 10, 400)
+        m.add_command(pyembroidery.END)
+        pfad = tmp / f"muster.{endung}"
+        pyembroidery.write(m, str(pfad))
+        return pfad
+
+    def test_farben_stiche_und_fadenschnitte_aus_der_datei(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for endung in ("vp3", "pes", "dst"):
+                k = sticksim.kennzahlen(self._datei(Path(tmp), endung))
+                self.assertEqual(k["farben"], 2, endung)
+                self.assertGreaterEqual(k["stiche"], 70, endung)    # Formate fügen Verbindungsstiche hinzu
+                self.assertLessEqual(k["stiche"], 80, endung)
+                self.assertGreaterEqual(k["schnitte"], 1, endung)
+
+    def test_zaehler_text_laeuft_hoch_und_endet_bei_den_werten_der_datei(self):
+        from renderer.prototyp import Prototyp
+        k = {"farben": 9, "stiche": 11830, "schnitte": 24}
+        self.assertEqual(Prototyp.zaehler_text(k, 1.0), "11,830 stitches · 9 colours · 24 trims")
+        self.assertEqual(Prototyp.zaehler_text(k, 0.0, 1), "0 stitches · 1 colour · 0 trims")
+        self.assertEqual(Prototyp.zaehler_text(k, 0.5, 4), "5,915 stitches · 4 colours · 12 trims")
+        self.assertEqual(Prototyp.zaehler_text({"farben": 1, "stiche": 900, "schnitte": 0}, 1.0),
+                         "900 stitches · 1 colour")

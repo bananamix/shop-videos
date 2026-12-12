@@ -196,6 +196,10 @@ Nach Pull Request 20 (Skript vom Merge-Commit `b1a38f8`) und mit dem zusätzlich
 - **Nähmaschinenton für alle** (Wunsch Clemens, 12.12.2026): Artikel ohne eigenes Video bekommen den Ton einer ausgewählten Aufnahme (`renderer.medien --ton`, siehe `docs/server.md`). Vorher lief die Kamerafahrt stumm.
 - **Templates:** Alle 107 Artikel haben ein festes Template in `stil/elvesideas/artikel_varianten.yml` (Entscheidung Clemens, 12.12.2026). 25 Templates, jedes 4- oder 5-mal; Artikel einer Serie (Hippie-Tiere, Doodles, Lilly, Gnome, Spitze, Blumen …) haben verschiedene Templates, möglichst mit verschiedener Schrift und Farbe. Die 25 Zuordnungen vom 10.12.2026 blieben unverändert. Neue Artikel ohne Eintrag: Wahl aus der Produkt-ID.
 
+### Kennzahlen in der Sticksimulation (Wunsch Clemens, 12.12.2026)
+
+Während der Sticksimulation läuft unten ein Band mit, das Stiche, Farben und Fadenschnitte hochzählt (zum Beispiel „11,830 stitches · 9 colours · 24 trims“). Die Werte kommen aus der Stickdatei (`sticksim.kennzahlen`): Stiche = Stichbefehle, Farben = Farbblöcke (Farbwechsel + 1), Fadenschnitte = TRIM-Befehle (bei DST erkennt `pyembroidery` sie aus Sprungfolgen). Der Zähler steht nach 60 % der Simulation auf dem Endstand, damit die Zahlen gut eine Sekunde lesbar sind. Ohne Fadenschnitte in der Datei fällt „trims“ weg. Gegenprobe auf dem Server: Werte mit den Angaben in der Shop-Beschreibung vergleichen (zum Beispiel `doodle-bird-love-letter`: 9 colours, 11,830 stitches).
+
 ## Offen
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026); Vorschlag für Motiv und Drehung umgesetzt (`renderer.motivwahl`, 12.12.2026), Lauf auf dem Server und Durchsicht offen; Einbau in den Dienst offen (siehe Abschnitt oben).
