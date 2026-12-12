@@ -3,12 +3,16 @@
 Aufruf (bei adm-cab, liest die Originale nur, schreibt nur in --ziel):
   python -m renderer.medien <liste.json> <originale> --ziel <medien-ordner> --nur <slug>,<slug>
       [--motivwahl <motivwahl.json>] [--zusatz <zusatzbilder.json>]
+      [--bewertungen <reviews.json> --artikel <ordner mit slug/produkt.json>]
 
 Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ordner schreibgeschützt als /medien:
 
   <ziel>/<slug>/stick.<endung>   die Stickdatei des gewählten Motivs (eine Datei, nicht die ganze ZIP)
   <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft), nur zur Nachvollziehbarkeit
   <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
+  <ziel>/<slug>/video.mp4        Videoausschnitt aus dem größten Originalvideo (Mitte, höchstens VIDEO_SEK Sekunden,
+                                 1080 Pixel, mit Ton); ohne Video zeigt der Renderer eine Kamerafahrt über ein Foto
+  <ziel>/<slug>/bewertung.yml    Zitat-Karte: eine 5-Sterne-Bewertung (Store API products/reviews), nur wenn passend
 
 Nur Artikel mit einem Ordner hier werden vom Dienst im neuen Stil mit Sticksimulation gerendert (siehe
 docs/server.md). Motiv und Drehung kommen aus motivwahl.json (Vorschlag oder fester Eintrag in auftraege/),
@@ -21,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -31,6 +36,8 @@ from PIL import Image, ImageOps
 from .sticksim import BEVORZUGT, _bestes_format, _eintraege
 
 ZUSATZ_KANTE = 1600
+VIDEO_SEK = 30          # reicht für den Ausschnitt im Zeitraffer (T_VIDEO × Tempo 4 ≈ 16 s), Rest als Spielraum
+VIDEO_KANTE = 1080
 
 
 def stickdatei_kopieren(zip_pfad: Path, motiv: str | None, ziel: Path) -> str:
@@ -61,8 +68,20 @@ def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:
     bild.save(ziel, quality=88)
 
 
+def video_kopieren(quelle: Path, ziel: Path) -> None:
+    """Schneidet die Mitte des Videos (höchstens VIDEO_SEK s) heraus, verkleinert auf VIDEO_KANTE, H.264 mit Ton."""
+    dauer = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                  str(quelle)], capture_output=True, text=True, check=True).stdout.strip() or 0)
+    start = max(0.0, (dauer - VIDEO_SEK) / 2)
+    skal = f"scale='if(gt(iw,ih),min({VIDEO_KANTE},iw),-2)':'if(gt(iw,ih),-2,min({VIDEO_KANTE},ih))'"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", str(quelle), "-t", str(VIDEO_SEK),
+                    "-vf", skal, "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(ziel)], check=True)
+
+
 def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
-                zusatz: dict | None = None) -> dict:
+                zusatz: dict | None = None, bewertungen: list | None = None, produkt_id: int | None = None,
+                mit_video: bool = True) -> dict:
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
     from .zuordnung import gewaehlte_zip
     zip_rel = gewaehlte_zip(liste, slug, originale)
@@ -84,10 +103,21 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
             (ordner / "zusatz").mkdir(exist_ok=True)
             zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg")
             fotos.append(rel)
+        videos = [originale / v for v in liste.get("artikel", {}).get(slug, {}).get("videos", [])]
+        video = max(videos, key=lambda v: (v.stat().st_size, v.name)) if mit_video and videos else None
+        if video is not None:
+            video_kopieren(video, ordner / "video.mp4")
+        bewertung = None
+        if bewertungen and produkt_id is not None:
+            from .varianten import bewertung_waehlen
+            bewertung = bewertung_waehlen(bewertungen, produkt_id)
+            if bewertung:
+                (ordner / "bewertung.yml").write_text(yaml.safe_dump(bewertung, allow_unicode=True), encoding="utf-8")
     except Exception:
         shutil.rmtree(ordner, ignore_errors=True)       # nie ein halber Ordner: der Dienst hielte ihn für fertig
         raise
-    return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos)}
+    return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos), "bewertung": bool(bewertung),
+            "video": video.relative_to(originale).as_posix() if video is not None else None}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -98,15 +128,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nur", required=True, help="Artikel (Slugs, mit Komma getrennt)")
     p.add_argument("--motivwahl", type=Path, help="motivwahl.json von renderer.motivwahl")
     p.add_argument("--zusatz", type=Path, help="zusatzbilder.json von renderer.zusatzbilder")
+    p.add_argument("--bewertungen", type=Path, help="JSON der Store API /wp-json/wc/store/v1/products/reviews")
+    p.add_argument("--artikel", type=Path, help="Ordner mit <slug>/produkt.json (für die Produkt-ID)")
+    p.add_argument("--ohne-video", action="store_true", help="keinen Videoausschnitt (dann Kamerafahrt)")
     a = p.parse_args(argv)
+    bewertungen = json.loads(a.bewertungen.read_text(encoding="utf-8")) if a.bewertungen else None
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
     motivwahl = json.loads(a.motivwahl.read_text(encoding="utf-8")) if a.motivwahl else None
     zusatz = json.loads(a.zusatz.read_text(encoding="utf-8")) if a.zusatz else None
     fehler = 0
     for slug in (s.strip() for s in a.nur.split(",") if s.strip()):
         try:
-            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz)
-            print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos")
+            pid = None
+            if a.artikel and (a.artikel / slug / "produkt.json").is_file():
+                pid = int(json.loads((a.artikel / slug / "produkt.json").read_text(encoding="utf-8"))["id"])
+            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video)
+            print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos, "
+                  f"{'mit' if r['bewertung'] else 'ohne'} Bewertung, "
+                  f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}")
         except Exception as e:  # noqa: BLE001 – ein Artikel darf die übrigen nicht aufhalten
             fehler += 1
             print(f"FEHLER {slug}: {e}", file=sys.stderr)

@@ -63,6 +63,35 @@ class MedienTest(Basis):
         self.assertEqual((r["drehen"], r["zusatzfotos"]), (0, 0))
         self.assertFalse((self.ziel / "chick" / "zusatz").exists())
 
+    def test_bewertung_kommt_als_datei_in_den_medienordner(self):
+        bew = [{"product_id": 42, "rating": 5, "review": "<p>Wonderful design, stitched out perfectly!</p>",
+                "reviewer": "Anna Muster", "verified": True},
+               {"product_id": 7, "rating": 5, "review": "Other product, long enough", "reviewer": "X"}]
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, bew, 42)
+        self.assertTrue(r["bewertung"])
+        m = render.medien_lesen(self.ziel / "chick")
+        self.assertEqual(m["bewertung"], {"text": "Wonderful design, stitched out perfectly!", "rating": 5,
+                                          "verified": True, "vorname": "Anna"})
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, bew, 99)
+        self.assertFalse(r["bewertung"])
+        self.assertIsNone(render.medien_lesen(self.ziel / "chick")["bewertung"])
+
+    def test_videoausschnitt_aus_dem_groessten_video(self):
+        import subprocess
+        quelle = self.orig / "2024/760-Chick"
+        for name, sek in (("kurz.mp4", 2), ("lang.mp4", 6)):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size=1920x1080:rate=25:duration={sek}",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", str(quelle / name)], check=True)
+        liste = dict(self.liste, artikel={"chick": {"videos": ["2024/760-Chick/kurz.mp4", "2024/760-Chick/lang.mp4"]}})
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb)
+        self.assertEqual(r["video"], "2024/760-Chick/lang.mp4")
+        m = render.medien_lesen(self.ziel / "chick")
+        from renderer.prototyp import video_info
+        dauer, _ = video_info(m["video"])
+        self.assertAlmostEqual(dauer, 6, delta=0.3)
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, mit_video=False)
+        self.assertIsNone(render.medien_lesen(self.ziel / "chick")["video"])
+
     def test_fehler_hinterlaesst_keinen_halben_ordner(self):
         with self.assertRaises(ValueError):
             medien.vorbereiten("chick", self.liste, self.orig, self.ziel, {"chick": {"motiv": "gibt-es-nicht"}})
