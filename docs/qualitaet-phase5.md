@@ -217,7 +217,9 @@ Die 25 Templates unterscheiden sich nur in Kleinigkeiten (Schrift, Tönung, Wisc
 | C Garnrollen-Farbkapitel | – | geplant | |
 | D Vorher/Nachher | – | geplant | |
 
-Farbwelt `welt` (nur für Grundformen außer A): `hell` (Leinen in der Tönung des Templates), `anthrazit`, `nacht`, `walnuss`. Abschluss (Logo, Knopf, Domain) ist in allen Grundformen gleich. Nur für die Galerie; Reels bleiben bei A.
+Farbwelt `welt` (nur für Grundformen außer A): `walnuss` (Standard seit 12.12.2026, Entscheidung Clemens), `hell` (Leinen in der Tönung des Templates), `anthrazit`, `nacht`. Die anderen Welten bleiben, je Artikel in `auftraege/<shop>/<slug>.yml` setzbar.
+
+**Fotos im Kreis (automatisch, ohne Handarbeit):** Der Kreis schneidet die Ecken eines quadratischen Fotos ab. Shopfotos sind schon als Quadrat gewählt und kommen mittig zugeschnitten in den Rahmen. Unbearbeitete Originale (Zusatzfotos) tragen oft Schrift oder Wasserzeichen am Rand (Probe `doodle-motorhome`: „nur bei der Elfenidee“, deutsch, halb abgeschnitten): Sie kommen **ganz** verkleinert (68 % der Rahmenbreite) in den Kreis, ringsum ihre unscharfe, abgedunkelte Kopie (`grundform_rahmen.kreis_foto`). Gilt auch für die Kamerafahrt, wenn sie über ein Original läuft; sie zoomt dann nur 1,0 → 1,04, bei Shopfotos 1,0 → 1,2. Verworfen: Kantenmessung in den Ecken (Textur der Stickerei überdeckt die Schrift, Anteil 0,08 gegen 0,21 bei gleichmäßiger Textur) und Eintrag je Artikel in `auftraege/`. Ob auch die deutsche Schrift im Original selbst stört, ist eine andere Frage (englischer Shop): `ohne_zusatz` in `auftraege/` schließt ein Original aus. Abschluss (Logo, Knopf, Domain) ist in allen Grundformen gleich. Nur für die Galerie; Reels bleiben bei A.
 
 Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `grundform: rahmen` und `welt: walnuss` ergänzen, oder dauerhaft in `auftraege/<shop>/<slug>.yml` (übernimmt `renderer.medien` in `stick.yml`). Erst nach Abnahme der Probevideos werden die Grundformen fest auf die Artikel verteilt.
 
