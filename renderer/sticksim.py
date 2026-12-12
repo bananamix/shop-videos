@@ -111,26 +111,29 @@ def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
     return {"farben": farben, "stiche": stiche_, "spruenge": ohne, "schnitte": mit}
 
 
-def spruenge(muster, grenze: int = 120) -> tuple[int, int]:
+def spruenge(muster, grenze: int = 120, mindest: int = 30) -> tuple[int, int]:
     """Wege ohne sichtbaren Faden (JUMP, TRIM oder ein Stich über 12 mm) zwischen zwei genähten Stellen in derselben
     Farbe, getrennt nach (ohne Fadenschnitt, mit Fadenschnitt). Der Weg zum Anfang einer Farbe zählt nicht.
+    Wege unter 3 mm (`mindest`, 30 Einheiten, Luftlinie zwischen letztem und nächstem genähten Punkt) zählen nicht:
+    die Maschine schneidet sie in der Regel nicht und sie sind unauffällig (Clemens, 12.12.2026).
     Nur die Wege ohne Schnitt sind Sprungstiche, die man von Hand abschneiden muss; die mit Schnitt erledigt die
     Maschine („trims“). Die rohen JUMP- und TRIM-Befehle taugen nicht, jedes Format schreibt Wege anders.
     Gegenprobe 12.12.2026: doodle-bird-love-letter in allen Formaten 0 Wege; doodle-motorhome in allen Formaten
     7 Wege (15 bis 156 mm), alle mit Schnitt; nur EXP 17 ohne Schnitt, weil EXP keine Fadenschnitte kennt."""
-    ohne, mit, genaeht, im_sprung, schnitt, vorher = 0, 0, False, False, False, None
+    ohne, mit, genaeht, im_sprung, schnitt, vorher, von = 0, 0, False, False, False, None, None
     for x, y, befehl in muster.stitches:
         art = befehl & pyembroidery.COMMAND_MASK
         if art == pyembroidery.STITCH:
             if vorher is not None and (x - vorher[0]) ** 2 + (y - vorher[1]) ** 2 > grenze ** 2:
                 im_sprung = True
             else:
-                if im_sprung and genaeht:
+                if im_sprung and genaeht and von is not None and (x - von[0]) ** 2 + (y - von[1]) ** 2 >= mindest ** 2:
                     if schnitt:
                         mit += 1
                     else:
                         ohne += 1
                 im_sprung, genaeht, schnitt = False, True, False
+                von = (x, y)
             vorher = (x, y)
         elif art in (pyembroidery.JUMP, pyembroidery.TRIM):
             im_sprung = True
@@ -139,18 +142,23 @@ def spruenge(muster, grenze: int = 120) -> tuple[int, int]:
             else:
                 vorher = (x, y)
         elif art == pyembroidery.COLOR_CHANGE:
-            genaeht, im_sprung, schnitt, vorher = False, False, False, None
+            genaeht, im_sprung, schnitt, vorher, von = False, False, False, None, None
     return ohne, mit
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours",
-    "49,300 stitches · 13 colours · 7 trims" (nur Wege mit Fadenschnitt; Sprünge ohne Schnitt werden nicht genannt). Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
+    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches",
+    "49,300 stitches · 13 colours · 7 trims · no jump stitches". Gezählt werden Wege ab 3 mm (`spruenge`): "trims" mit
+    Fadenschnitt, "jump stitches" ohne. Ohne Sprungstiche steht „no jump stitches“ da (Verkaufsargument).
+    Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
     voneinander ab (doodle-bird-love-letter: 11,776 bis 11,798), eine genaue Zahl wäre nur scheinbar genau."""
     stiche = k["stiche"] if k["stiche"] < 1000 else int(round(k["stiche"] / 100) * 100)
     teile = [f"{stiche:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
     if k.get("schnitte"):               # Wege mit Fadenschnitt: schneidet die Maschine
         teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
+    if "spruenge" in k:
+        n = k["spruenge"]
+        teile.append("no jump stitches" if n == 0 else f"{n} jump stitch" + ("es" if n != 1 else ""))
     return " · ".join(teile)
 
 
