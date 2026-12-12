@@ -307,9 +307,9 @@ def main(argv: list[str] | None = None) -> int:
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
-    for slug, info in sorted(liste.get("artikel", {}).items()):
-        if nur and slug not in nur:
-            continue
+    auswahl = [(s, i) for s, i in sorted(liste.get("artikel", {}).items()) if not nur or s in nur]
+    for nr, (slug, info) in enumerate(auswahl, 1):
+        print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)
         try:
             shop = shopbilder(a.artikel / slug, a.cache)
             if not shop:
@@ -331,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
         if not a.ohne_bogen:
             bogen(shop, originale, erg, a.ausgabe / "bogen" / f"{slug}.jpg")
         print(f"{slug}: {len(originale)} Originale, {len(erg['bekannt'])} im Shop, "
-              f"{len(erg['kandidaten'])} Kandidaten, {len(erg['zusatz'])} im Video")
+              f"{len(erg['kandidaten'])} Kandidaten, {len(erg['zusatz'])} im Video", flush=True)
     a.ausgabe.mkdir(parents=True, exist_ok=True)
     (a.ausgabe / "zusatzbilder.json").write_text(json.dumps(ergebnis, indent=1, ensure_ascii=False), encoding="utf-8")
     (a.ausgabe / "zusatzbilder.md").write_text(bericht(ergebnis), encoding="utf-8")
