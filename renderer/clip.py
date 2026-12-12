@@ -93,20 +93,27 @@ class Zeichner:
 
     # --- Text ----------------------------------------------------------------
     def umbrechen(self, text: str, font: ImageFont.FreeTypeFont, max_breite: int) -> list[str]:
-        """Höchstens 2 möglichst gleich lange Zeilen; "·" am Zeilenrand fällt weg."""
+        """Höchstens 2 möglichst gleich lange Zeilen; "·" am Zeilenrand fällt weg.
+        Passt ein Umbruch an einem "·", gilt er vor allen anderen ("49,300 stitches · 13 colours" bleibt
+        zusammen, statt "13" und "colours" zu trennen)."""
         if font.getlength(text) <= max_breite:
             return [text]
         woerter = text.split()
-        beste = None
+        beste, beste_punkt = None, None
         for i in range(1, len(woerter)):
             a = " ".join(woerter[:i]).rstrip(" ·").strip()
             b = " ".join(woerter[i:]).lstrip("· ").strip()
             if not a or not b:
                 continue
             breite = max(font.getlength(a), font.getlength(b))
-            if breite <= max_breite and (beste is None or breite < beste[0]):
+            if breite > max_breite:
+                continue
+            if beste is None or breite < beste[0]:
                 beste = (breite, [a, b])
-        return beste[1] if beste else [text]
+            if "·" in (woerter[i - 1], woerter[i]) and (beste_punkt is None or breite < beste_punkt[0]):
+                beste_punkt = (breite, [a, b])
+        wahl = beste_punkt or beste
+        return wahl[1] if wahl else [text]
 
     def textblock(self, text: str, max_breite: int, groesse: int, min_groesse: int = 34):
         while True:
