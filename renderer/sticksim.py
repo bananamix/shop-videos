@@ -16,17 +16,80 @@ BEVORZUGT = (".vp3", ".pes", ".jef", ".xxx", ".exp", ".dst")   # vorne: mit Garn
 SUPER = 2                                                       # doppelt zeichnen, dann verkleinern
 
 
-def _lesen(pfad: Path):
+def _eintraege(z: zipfile.ZipFile) -> dict[str, list[zipfile.ZipInfo]]:
+    """Stickdateien der ZIP je Motiv: Schlüssel ist der Pfad ohne Endung (klein), Wert die Dateien je Format."""
+    motive: dict[str, list[zipfile.ZipInfo]] = {}
+    for i in z.infolist():
+        name = i.filename
+        if i.is_dir() or "__MACOSX" in name or Path(name).name.startswith("."):
+            continue
+        endung = Path(name).suffix.lower()
+        if endung in BEVORZUGT:
+            motive.setdefault(str(Path(name).with_suffix("")).lower(), []).append(i)
+    return motive
+
+
+def _bestes_format(dateien: list[zipfile.ZipInfo]) -> zipfile.ZipInfo:
+    return min(dateien, key=lambda i: BEVORZUGT.index(Path(i.filename).suffix.lower()))
+
+
+def motive(pfad: Path) -> list[str]:
+    """Namen der Motive in einer Artikel-ZIP (Pfad in der ZIP ohne Endung), sortiert. Bei einer Stickdatei: ihr Name."""
+    if pfad.suffix.lower() != ".zip":
+        return [pfad.stem]
+    with zipfile.ZipFile(pfad) as z:
+        return sorted(str(Path(_bestes_format(d).filename).with_suffix("")) for d in _eintraege(z).values())
+
+
+def _lesen(pfad: Path, motiv: str | None = None):
+    """Liest ein Motiv. Ohne `motiv`: das größte Motiv im besten vorhandenen Format (bisheriges Verhalten)."""
     if pfad.suffix.lower() != ".zip":
         return pyembroidery.read(str(pfad))
     with zipfile.ZipFile(pfad) as z, tempfile.TemporaryDirectory() as tmp:
-        for endung in BEVORZUGT:
-            treffer = [i for i in z.infolist() if i.filename.lower().endswith(endung)]
-            if treffer:                 # mehrere Motive (Set, Schriftzug): das größte zeigen
-                ziel = Path(tmp) / f"muster{endung}"
-                ziel.write_bytes(z.read(max(treffer, key=lambda i: i.file_size)))
-                return pyembroidery.read(str(ziel))
-    raise ValueError(f"keine Stickdatei in {pfad.name}")
+        eintraege = _eintraege(z)
+        if motiv is not None:
+            dateien = eintraege.get(motiv.lower())
+            if not dateien:
+                raise ValueError(f"Motiv {motiv!r} nicht in {pfad.name}")
+            wahl = _bestes_format(dateien)
+        else:
+            wahl = None
+            for endung in BEVORZUGT:
+                treffer = [i for d in eintraege.values() for i in d if i.filename.lower().endswith(endung)]
+                if treffer:             # mehrere Motive (Set, Schriftzug): das größte zeigen
+                    wahl = max(treffer, key=lambda i: i.file_size)
+                    break
+            if wahl is None:
+                raise ValueError(f"keine Stickdatei in {pfad.name}")
+        ziel = Path(tmp) / f"muster{Path(wahl.filename).suffix.lower()}"
+        ziel.write_bytes(z.read(wahl))
+        return pyembroidery.read(str(ziel))
+
+
+def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:
+    """Sichtbare Stiche als (von, nach, Farbe) in Einheiten der Datei (0,1 mm), gedreht um `drehen` Grad
+    (Vielfache von 90, gegen den Uhrzeigersinn)."""
+    muster = _lesen(pfad, motiv)
+    if muster is None or not muster.stitches:
+        raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
+    farben = [(t.get_red(), t.get_green(), t.get_blue()) for t in muster.threadlist] or [(40, 40, 40)]
+    ergebnis, nr, vorher = [], 0, None
+    for x, y, befehl in muster.stitches:
+        art = befehl & pyembroidery.COMMAND_MASK
+        if art == pyembroidery.STITCH:
+            # über 12 mm ist kein Stich, sondern ein Weg ohne sichtbaren Faden
+            if vorher is not None and (x - vorher[0]) ** 2 + (y - vorher[1]) ** 2 <= 120 ** 2:
+                ergebnis.append((vorher, (x, y), farben[nr % len(farben)]))
+            vorher = (x, y)
+        elif art == pyembroidery.COLOR_CHANGE:
+            nr, vorher = nr + 1, None
+        else:                       # Sprung, Fadenschnitt: Nadel bewegt sich ohne Faden
+            vorher = (x, y) if art == pyembroidery.JUMP else None
+    if not ergebnis:
+        raise ValueError(f"keine Stiche in {pfad.name}")
+    for _ in range(drehen // 90 % 4):          # je 90° gegen den Uhrzeigersinn
+        ergebnis = [((a[1], -a[0]), (b[1], -b[0]), f) for a, b, f in ergebnis]
+    return ergebnis
 
 
 def _ton(farbe: tuple[int, int, int], faktor: float) -> tuple[int, ...]:
@@ -35,29 +98,10 @@ def _ton(farbe: tuple[int, int, int], faktor: float) -> tuple[int, ...]:
 
 class Sticksimulation:
     def __init__(self, pfad: Path, hintergrund: Image.Image, kante: int = 1040, rand: float = 0.07,
-                 drehen: int = 0):
-        muster = _lesen(pfad)
-        if muster is None or not muster.stitches:
-            raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
-        farben = [(t.get_red(), t.get_green(), t.get_blue()) for t in muster.threadlist] or [(40, 40, 40)]
-        stiche, nr, vorher = [], 0, None
-        for x, y, befehl in muster.stitches:
-            art = befehl & pyembroidery.COMMAND_MASK
-            if art == pyembroidery.STITCH:
-                # über 12 mm ist kein Stich, sondern ein Weg ohne sichtbaren Faden
-                if vorher is not None and (x - vorher[0]) ** 2 + (y - vorher[1]) ** 2 <= 120 ** 2:
-                    stiche.append((vorher, (x, y), farben[nr % len(farben)]))
-                vorher = (x, y)
-            elif art == pyembroidery.COLOR_CHANGE:
-                nr, vorher = nr + 1, None
-            else:                       # Sprung, Fadenschnitt: Nadel bewegt sich ohne Faden
-                vorher = (x, y) if art == pyembroidery.JUMP else None
-        if not stiche:
-            raise ValueError(f"keine Stiche in {pfad.name}")
-        for _ in range(drehen // 90 % 4):          # je 90° gegen den Uhrzeigersinn
-            stiche = [((a[1], -a[0]), (b[1], -b[0]), f) for a, b, f in stiche]
-        xs = [p[0] for s in stiche for p in s[:2]]
-        ys = [p[1] for s in stiche for p in s[:2]]
+                 drehen: int = 0, motiv: str | None = None):
+        stiche_ = stiche(pfad, motiv, drehen)
+        xs = [p[0] for s in stiche_ for p in s[:2]]
+        ys = [p[1] for s in stiche_ for p in s[:2]]
         gross = kante * SUPER
         faktor = gross * (1 - 2 * rand) / max(max(xs) - min(xs), max(ys) - min(ys), 1)
         mx, my = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
@@ -65,7 +109,7 @@ class Sticksimulation:
         def punkt(p):
             return (gross / 2 + (p[0] - mx) * faktor, gross / 2 + (p[1] - my) * faktor)
 
-        self.stiche = [(punkt(a), punkt(b), f) for a, b, f in stiche]
+        self.stiche = [(punkt(a), punkt(b), f) for a, b, f in stiche_]
         self.dicke = max(int(3.6 * faktor), 3)           # Garn ist etwa 0,36 mm dick (Einheit 0,1 mm)
         self.kante = kante
         self.leer = hintergrund.convert("RGB").resize((gross, gross))

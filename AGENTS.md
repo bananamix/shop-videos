@@ -22,6 +22,8 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `stil/<shop>/stil.yml` – Farben, Schrift, Domain, Formate; `logo.png` daneben
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
+- `renderer/sticksim.py`, `renderer/motivwahl.py` – Sticksimulation aus den Stickdatei-ZIPs; Vorschlag für Motiv und Drehung je Artikel (Phase 5, `docs/qualitaet-phase5.md`). Die ZIPs sind das bezahlte Produkt: nie ins Repo, auch keine Kontaktbögen
+- `renderer/zusatzbilder.py` – Originalfotos, die nicht schon als Ausschnitt im Shop sind (Shopbilder sind meist 1:1-Ausschnitte), ein Teil davon kommt in die Collage (`prototyp --zusatz`)
 - `renderer/dienst.py`, `Dockerfile`, `docker-compose.yml` – Dienst auf dem Server (Phase 4): ohne Netz, Austausch mit n8n nur über `jobs/`; Protokoll in `docs/server.md`. Einstellungen je Artikel in `auftraege/<shop>/<slug>.yml`
 - `wordpress/mu-plugins/` – Endpunkt `produktvideo` für das Galerie-Video (Phase 3, auf dem Server), Erläuterung in `wordpress/README.md`; Test in `tests/php/`. Auf dem Server nur über Befehlsblöcke (Datei vom Merge-Commit mit Prüfsumme)
 - `n8n/` – Workflows „Shop elvesideas – Video Abgleich/Galerie“: Code in `n8n/src/`, `python3 n8n/bauen.py` erzeugt `n8n/workflows/*.json`; keine Zugangsdaten in den Dateien. Einrichtung in `n8n/README.md`

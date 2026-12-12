@@ -150,7 +150,29 @@ Lesebefund über alle 1.469 ZIPs (nur Inhaltsverzeichnisse gelesen, alle lesbar)
 
 `renderer.zuordnung` kennt seit 11.12.2026 auch die ZIPs: Ergebnis `stickdateien` je Artikel (Liste der ZIP-Pfade), im Bericht „Artikel mit Stickdatei-ZIP“ und „Artikel mit mehreren ZIPs“. Jahresordner heißen auf dem Server `Elfenidee-Shop-<Jahr>`, das erkennt die Zuordnung jetzt ebenfalls.
 
-Noch offen für die Animation: Wahl des Motivs bei mehreren Motiven in einer ZIP (`sticksim.py` nimmt das größte; Gegenprobe mit dem Produktfoto fehlt), Drehung quer digitalisierter Motive (`--drehen`, je Artikel), Einbau in den Dienst (`dienst.py`, Image, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
+### Zusätzliche Originalfotos (seit 12.12.2026)
+
+Die Shopbilder sind meist 1:1-Ausschnitte der Originale (Clemens, 12.12.2026). Gibt es Originale, aus denen kein Shopbild stammt, soll ein Teil davon im Video erscheinen. `python -m renderer.zusatzbilder <liste.json> <originale> <artikelverzeichnis> --ausgabe <ordner> [--cache <ordner>] [--auftraege auftraege/elvesideas]` findet sie. Es liest nur und schreibt nur nach `--ausgabe` und `--cache` (geladene Shopbilder).
+
+- **Schon im Shop?** Ein Original gilt als bekannt, wenn eines der Shopbilder ein quadratischer Ausschnitt davon ist: das Shopbild wird auf 64×64 verkleinert und über das Original geschoben, das dafür in 16 Ausschnittgrößen (100 % bis 25 % der kurzen Seite) verkleinert wird; normierte Kreuzkorrelation, unabhängig von Größe, Lage, Helligkeit, Kontrast und Rauschen. Ab 0,85 gilt es als bekannt. Mit synthetischen Fotos: echte Ausschnitte 0,96 bis 1,0, fremde Bilder um 0,55.
+- **Zusätzlich** sind die übrigen Originale ohne Datenblätter (wie `render.ist_datenblatt`), ohne Bilder unter 700 Pixel kurzer Seite und ohne Bilder, die dieselbe Aufnahme zeigen wie ein Shopbild oder ein schon gewähltes Zusatzbild (gleicher Maßstab, anderer Ausschnitt oder Seitenverhältnis; fünf Teilstücke im Vergleich).
+- **Ein Teil davon kommt ins Video:** die Hälfte der Kandidaten (aufgerundet), höchstens 3, die schärfsten zuerst. `renderer.prototyp --zusatz <Datei> …` mischt sie unter die Detailbilder: auf die zweite und die letzte sichtbare Karte der Collage, bei Reels (nur 3 Detailbilder) auf die zweite und dritte. Hauptbild und Reihenfolge der Shopbilder bleiben. Der Dienst (`dienst.py`) kennt sie noch nicht.
+- **Ausgabe:** `zusatzbilder.md`, `zusatzbilder.json` und je Artikel `bogen/<slug>.jpg` (oben Shopbilder, darunter alle Originale: grün = Zusatz, grau = schon im Shop, gelb = Kandidat nicht gewählt, rot = verworfen mit Grund).
+- **Ausschließen:** `ohne_zusatz: [<Dateiname>]` in `auftraege/<shop>/<slug>.yml`.
+- **Grenzen:** Videos der Originale sind etwas anderes (`--video`). Hochformatfotos werden wie alle Karten mittig quadratisch zugeschnitten. Ob die Schwellen bei echten Fotos tragen (Shopbilder mit Beschriftung, Farbkorrektur oder Spiegelung), zeigt der Lauf auf dem Server; deshalb die Bögen. Getestet nur mit synthetischen Fotos.
+
+### Motiv und Drehung (seit 12.12.2026)
+
+`python -m renderer.motivwahl <liste.json> <originale> --ausgabe <ordner> [--auftraege auftraege/elvesideas]` schlägt je Artikel Motiv und Drehung vor. Es liest nur und schreibt nur in `--ausgabe`.
+
+- **Motive:** `sticksim.motive()` listet die Motive einer ZIP (Pfad in der ZIP ohne Endung; dieselbe Datei in mehreren Formaten ist ein Motiv). `sticksim.stiche(zip, motiv, drehen)` liest genau dieses Motiv im besten Format. Ohne Motiv bleibt es beim bisherigen Verhalten (größtes Motiv).
+- **Vergleich:** Jedes Motiv in 0/90/180/270 Grad gegen bis zu 6 Originalfotos des Artikels. Form (65 %): Umriss des Motivs gegen den Vordergrund des Fotos (Pixel, die sich von der Randfarbe abheben, Schwelle nach Otsu), beide mit gleichem Seitenverhältnis auf 64×64 normiert, Überdeckung (IoU). Farbe (35 %): Garnfarben nach Stichlänge gegen die Farben des Vordergrunds, grobe Histogramme. Das beste Foto zählt.
+- **Unsicher** (im Bericht „ansehen“): ein anderer Kandidat liegt weniger als 0,05 Punkte dahinter und sieht anders aus (anderes Motiv oder eine Drehung mit deutlich anderem Umriss). Gleich aussehende Drehungen symmetrischer Motive (Kreis) zählen nicht als knapp. Ohne brauchbares Foto (keine Bilder, nur HEIC, Vordergrund nicht erkennbar) ebenfalls „ansehen“.
+- **Ausgabe:** `motivwahl.md` (unsichere zuerst), `motivwahl.json`, je Artikel `bogen/<slug>.jpg` (Foto und bis zu vier verschiedene Kandidaten, fertig gestickt, mit Punkten). Die Bögen zeigen die Motive: nur auf dem Server, nicht ins Repo.
+- **Korrektur:** `stick_motiv` und `stick_drehen` in `auftraege/<shop>/<slug>.yml` gelten vor dem Vorschlag (siehe `auftraege/elvesideas/README.md`). `renderer.prototyp` hat dafür `--motiv` und `--drehen`.
+- **Getestet** nur mit synthetischen Stickdateien und Fotos (`tests/test_motivwahl.py`: Motiv und alle vier Drehungen erkannt). Wie gut das bei echten Produktfotos (Stoff mit Muster, schräg fotografiert, Mockups) trifft, zeigt erst der Lauf auf dem Server; deshalb die Bögen zum Durchsehen.
+
+Noch offen für die Animation und die Zusatzbilder: Lauf auf dem Server und Durchsicht der Bögen durch Clemens, Korrekturen in `auftraege/`, Einbau in den Dienst (`dienst.py`, Image mit `pyembroidery` und `numpy`, Zugriff des Containers auf die ZIPs bei „ohne Netz“).
 
 ### Erster Lauf der Zuordnung auf dem Server (11.12.2026)
 
@@ -168,5 +190,5 @@ Nach Pull Request 20 (Skript vom Merge-Commit `b1a38f8`) und mit dem zusätzlich
 
 ## Offen
 
-- Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026), Motivwahl, Drehen und Einbau in den Dienst offen (siehe Abschnitt oben).
+- Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026); Vorschlag für Motiv und Drehung umgesetzt (`renderer.motivwahl`, 12.12.2026), Lauf auf dem Server und Durchsicht offen; Einbau in den Dienst offen (siehe Abschnitt oben).
 - Zugang zu den Originalen: erledigt (Originale, ZIPs und `Freebies-Elfenidee` auf dem Server, 12.12.2026). Offen: wie der Dienst ohne Netz sie liest.
