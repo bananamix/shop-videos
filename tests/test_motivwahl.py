@@ -93,6 +93,24 @@ class MotivwahlTest(unittest.TestCase):
     def test_motive_listet_jedes_motiv_einmal(self):
         self.assertEqual(sticksim.motive(self.zip), ["5432-Test/Kreis-gross", "5432-Test/Wolly-L"])
 
+    def test_ordner_je_format_ergibt_ein_motiv_in_farbe(self):
+        pfad = Path(self.tmp.name) / "je-format.zip"
+        with zipfile.ZipFile(pfad, "w") as z:
+            for endung, ordner in (("dst", "DST"), ("pes", "PES-Format"), ("vp3", "vp3")):
+                datei = Path(self.tmp.name) / f"t.{endung}"
+                pyembroidery.write(_l_form("#c03030"), str(datei))
+                z.write(datei, f"Birds/{ordner}/birds-in-love.{endung}")
+        self.assertEqual(sticksim.motive(pfad), ["Birds/birds-in-love"])
+        farben = {f for _, _, f in sticksim.stiche(pfad, "Birds/birds-in-love")}
+        self.assertNotIn((40, 40, 40), farben)
+        self.assertEqual(len(sticksim.stiche(pfad, "Birds/DST/birds-in-love")), len(sticksim.stiche(pfad, "Birds/birds-in-love")))
+
+    def test_dst_ohne_garnfarben_bekommt_palette(self):
+        datei = Path(self.tmp.name) / "nur.dst"
+        pyembroidery.write(_l_form("#c03030"), str(datei))
+        farben = {f for _, _, f in sticksim.stiche(datei)}
+        self.assertTrue(farben <= set(sticksim.PALETTE))
+
     def test_motiv_nach_namen_lesen(self):
         l_stiche = sticksim.stiche(self.zip, "5432-Test/Wolly-L")
         kreis = sticksim.stiche(self.zip, "5432-test/kreis-gross")       # Groß-/Kleinschreibung egal
