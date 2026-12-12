@@ -144,16 +144,13 @@ def spruenge(muster, grenze: int = 120) -> tuple[int, int]:
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches",
-    "49,300 stitches · 13 colours · 7 trims · no jump stitches". Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
+    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours",
+    "49,300 stitches · 13 colours · 7 trims" (nur Wege mit Fadenschnitt; Sprünge ohne Schnitt werden nicht genannt). Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
     voneinander ab (doodle-bird-love-letter: 11,776 bis 11,798), eine genaue Zahl wäre nur scheinbar genau."""
     stiche = k["stiche"] if k["stiche"] < 1000 else int(round(k["stiche"] / 100) * 100)
     teile = [f"{stiche:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
     if k.get("schnitte"):               # Wege mit Fadenschnitt: schneidet die Maschine
         teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
-    if "spruenge" in k:                 # „no jump stitches“ ist ein Verkaufsargument, also auch die 0 zeigen
-        n = k["spruenge"]
-        teile.append("no jump stitches" if n == 0 else f"{n} jump stitch" + ("es" if n != 1 else ""))
     return " · ".join(teile)
 
 

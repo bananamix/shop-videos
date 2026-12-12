@@ -307,13 +307,13 @@ class KennzahlenTest(unittest.TestCase):
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11,800 stitches · 10 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49,300 stitches · 13 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}),
-                         "11,800 stitches · 10 colours · no jump stitches")
+                         "11,800 stitches · 10 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303, "spruenge": 0, "schnitte": 7}),
-                         "49,300 stitches · 13 colours · 7 trims · no jump stitches")
+                         "49,300 stitches · 13 colours · 7 trims")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "spruenge": 2, "schnitte": 1}),
-                         "900 stitches · 3 colours · 1 trim · 2 jump stitches")
+                         "900 stitches · 3 colours · 1 trim")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 2, "stiche": 500, "spruenge": 1}),
-                         "500 stitches · 2 colours · 1 jump stitch")
+                         "500 stitches · 2 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
 
     def test_zeile_kommt_immer_in_die_collage(self):
