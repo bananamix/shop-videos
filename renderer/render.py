@@ -78,7 +78,14 @@ def medien_lesen(medien: Path | None) -> dict | None:
         return None
     angaben = yaml.safe_load((medien / "stick.yml").read_text(encoding="utf-8")) if (medien / "stick.yml").is_file() else {}
     zusatz = [Image.open(f).convert("RGB") for f in sorted((medien / "zusatz").glob("*.jpg"))]
-    return {"stick": stick[0], "drehen": int((angaben or {}).get("drehen") or 0), "zusatz": zusatz}
+    bewertung = None
+    if (medien / "bewertung.yml").is_file():
+        b = yaml.safe_load((medien / "bewertung.yml").read_text(encoding="utf-8")) or {}
+        if b.get("text"):
+            bewertung = {"text": str(b["text"]), "rating": int(b.get("rating", 5)), "verified": bool(b.get("verified")),
+                         "vorname": str(b.get("vorname") or "")}
+    return {"stick": stick[0], "drehen": int((angaben or {}).get("drehen") or 0), "zusatz": zusatz,
+            "bewertung": bewertung}
 
 
 def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt: Produkt, stil: dict,
@@ -89,10 +96,11 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
     varianten = laden(stil_ordner)
     variante = fuer_artikel(stil_ordner, varianten, produkt.slug) or waehlen(varianten, produkt.id)
     clip_ = Prototyp(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
-                     stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"])
+                     stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"],
+                     bewertung=medien.get("bewertung"))
     clip_.rendern(mp4, poster, metadaten=metadaten)
     return [f"neuer Stil, Variante {variante.name}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
-            f"{len(medien['zusatz'])} Zusatzfotos"]
+            f"{len(medien['zusatz'])} Zusatzfotos", "mit Bewertung" if medien.get("bewertung") else "ohne Bewertung"]
 
 
 def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,

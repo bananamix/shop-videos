@@ -63,6 +63,19 @@ class MedienTest(Basis):
         self.assertEqual((r["drehen"], r["zusatzfotos"]), (0, 0))
         self.assertFalse((self.ziel / "chick" / "zusatz").exists())
 
+    def test_bewertung_kommt_als_datei_in_den_medienordner(self):
+        bew = [{"product_id": 42, "rating": 5, "review": "<p>Wonderful design, stitched out perfectly!</p>",
+                "reviewer": "Anna Muster", "verified": True},
+               {"product_id": 7, "rating": 5, "review": "Other product, long enough", "reviewer": "X"}]
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, bew, 42)
+        self.assertTrue(r["bewertung"])
+        m = render.medien_lesen(self.ziel / "chick")
+        self.assertEqual(m["bewertung"], {"text": "Wonderful design, stitched out perfectly!", "rating": 5,
+                                          "verified": True, "vorname": "Anna"})
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, bew, 99)
+        self.assertFalse(r["bewertung"])
+        self.assertIsNone(render.medien_lesen(self.ziel / "chick")["bewertung"])
+
     def test_fehler_hinterlaesst_keinen_halben_ordner(self):
         with self.assertRaises(ValueError):
             medien.vorbereiten("chick", self.liste, self.orig, self.ziel, {"chick": {"motiv": "gibt-es-nicht"}})

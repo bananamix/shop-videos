@@ -78,6 +78,7 @@ schreibgeschützt `./medien` als `/medien` (Compose) und startet mit `--medien /
 - **Medienordner je Artikel** (`medien/<slug>/stick.<endung>`, `stick.yml`, `zusatz/NN.jpg`) bereitet `python -m renderer.medien` bei `adm-cab`
   aus den Originalen vor: nur die Stickdatei des gewählten Motivs (nicht die ganze ZIP) und höchstens 1600 Pixel große Zusatzfotos.
   Motiv, Drehung und Zusatzfotos kommen aus `renderer.motivwahl` und `renderer.zusatzbilder` (nach Durchsicht der Bögen durch Clemens, Korrekturen in `auftraege/`).
+- **Kundenbewertung als Zitat-Karte** (`medien/<slug>/bewertung.yml`): `renderer.medien --bewertungen reviews.json --artikel <ordner>` wählt eine 5-Sterne-Bewertung mit 12–66 Zeichen (Vorname, „Verified buyer“). Die Liste lädt `adm-cab` vorher öffentlich aus der Store API (`/wp-json/wc/store/v1/products/reviews`), der Dienst selbst hat kein Netz. Ohne passende Bewertung keine Karte (dann vier Bildkarten).
 - **Nur diese Artikel** werden beauftragt und im neuen Stil gerendert (`--nur-medien`). Alle übrigen Artikel bleiben unverändert, auch wenn sich
   `vorlagen/` oder `stil/` seit ihrem Video geändert haben (das ist seit Phase 5 der Fall: ein neues Image würde sonst alle 107 neu beauftragen).
   Ohne `--nur-medien` (nach Freigabe der neuen Optik) rendern alle Artikel neu; Artikel ohne Medienordner im bisherigen Schnitt.
