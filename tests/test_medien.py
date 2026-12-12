@@ -1,0 +1,163 @@
+"""Tests für renderer.medien und die Medien-Anbindung des Dienstes (Sticksimulation im Dienst)."""
+import datetime as dt
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+try:
+    from PIL import Image
+
+    from renderer import dienst, medien, render
+    import test_motivwahl as tm
+    import test_zusatzbilder as tz
+    from test_dienst import produkt
+    FEHLT = None
+except ImportError as fehler:
+    FEHLT = str(fehler)
+
+WURZEL = Path(__file__).resolve().parent.parent
+BEISPIEL = WURZEL / "beispiele" / "freshly-hatched-chick"
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class Basis(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.orig = self.tmp / "orig"
+        ordner = self.orig / "2024" / "760-Chick"
+        ordner.mkdir(parents=True)
+        self.zip = tm._zip(ordner, {"Chick": tm._kreis("#e0a020"), "Nest": tm._l_form("#7a5a3a")})
+        tz.foto(6).save(ordner / "extra.jpg")
+        tz.foto(7, 3200, 2400).save(ordner / "gross.jpg")
+        self.liste = {"stickdatei_wahl": {"chick": "2024/760-Chick/5432-Test.zip"}}
+        self.mw = {"chick": {"motiv": "5432-Test/Nest", "drehen": 90}}
+        self.zb = {"chick": {"zusatz": ["2024/760-Chick/extra.jpg", "2024/760-Chick/gross.jpg"]}}
+        self.ziel = self.tmp / "medien"
+
+
+class MedienTest(Basis):
+    def test_schreibt_stickdatei_des_gewaehlten_motivs_drehung_und_zusatzfotos(self):
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        self.assertEqual((r["motiv"], r["drehen"], r["zusatzfotos"]), ("5432-Test/Nest", 90, 2))
+        ordner = self.ziel / "chick"
+        self.assertEqual(sorted(p.name for p in ordner.iterdir()), ["stick.pes", "stick.yml", "zusatz"])
+        self.assertEqual(sorted(p.name for p in (ordner / "zusatz").iterdir()), ["01.jpg", "02.jpg"])
+        with Image.open(ordner / "zusatz" / "02.jpg") as b:
+            self.assertEqual(max(b.size), medien.ZUSATZ_KANTE)               # 3200 px verkleinert
+        # es ist wirklich das Motiv „Nest“, nicht das größte (Kreis hat mehr Stiche)
+        from renderer import sticksim
+        self.assertEqual(len(sticksim.stiche(ordner / "stick.pes")), len(sticksim.stiche(self.zip, "5432-Test/Nest")))
+
+    def test_ohne_motivwahl_und_zusatz_das_groesste_motiv_ohne_fotos(self):
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel)
+        self.assertEqual((r["drehen"], r["zusatzfotos"]), (0, 0))
+        self.assertFalse((self.ziel / "chick" / "zusatz").exists())
+
+    def test_fehler_hinterlaesst_keinen_halben_ordner(self):
+        with self.assertRaises(ValueError):
+            medien.vorbereiten("chick", self.liste, self.orig, self.ziel, {"chick": {"motiv": "gibt-es-nicht"}})
+        self.assertFalse((self.ziel / "chick").exists())
+        with self.assertRaises(ValueError):
+            medien.vorbereiten("anderer", self.liste, self.orig, self.ziel)
+
+    def test_aufruf_meldet_fehler_je_artikel(self):
+        (self.tmp / "liste.json").write_text(json.dumps(self.liste))
+        self.assertEqual(medien.main([str(self.tmp / "liste.json"), str(self.orig), "--ziel", str(self.ziel),
+                                      "--nur", "chick,fehlt"]), 1)
+        self.assertTrue((self.ziel / "chick" / "stick.pes").exists())
+
+
+class DienstTest(Basis):
+    def katalog(self, jobs, produkte):
+        dienst.schreibe_json(jobs / "katalog" / "katalog.json", produkte)
+        alt = time.time() - 100
+        os.utime(jobs / "katalog" / "katalog.json", (alt, alt))
+
+    def test_fingerabdruck_nur_mit_medien_anders(self):
+        p = produkt(1, "chick")
+        ohne = dienst.fingerabdruck(p, "elvesideas")
+        self.assertEqual(ohne, dienst.fingerabdruck(p, "elvesideas", None, None))       # alle anderen Artikel unverändert
+        self.assertNotEqual(ohne, dienst.fingerabdruck(p, "elvesideas", None, "abc"))
+        self.assertNotEqual(dienst.fingerabdruck(p, "elvesideas", None, "abc"), dienst.fingerabdruck(p, "elvesideas", None, "abd"))
+
+    def test_medien_hash_folgt_dem_inhalt(self):
+        self.assertIsNone(dienst.medien_hash(self.ziel, "chick"))
+        self.assertIsNone(dienst.medien_hash(None, "chick"))
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        h = dienst.medien_hash(self.ziel, "chick")
+        self.assertEqual(h, dienst.medien_hash(self.ziel, "chick"))
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, {"chick": {"motiv": "5432-Test/Nest", "drehen": 180}}, self.zb)
+        self.assertNotEqual(h, dienst.medien_hash(self.ziel, "chick"))
+
+    def test_nur_medien_beauftragt_nur_artikel_mit_medienordner(self):
+        jobs = self.tmp / "jobs"
+        self.katalog(jobs, [produkt(1, "chick"), produkt(2, "anderer")])
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        a = dienst.abgleich(jobs, "elvesideas", 30, self.ziel, True)
+        self.assertEqual([x["slug"] for x in a["auftraege"]], ["chick"])
+        self.assertEqual([x["slug"] for x in a["uebersprungen"]], ["anderer"])
+        # ohne die Sperre kommen beide dran, ohne Medienordner wie bisher
+        (jobs / "auftraege.json").unlink()
+        shutil.rmtree(jobs / "eingang")
+        b = dienst.abgleich(jobs, "elvesideas", 30, self.ziel, False)
+        self.assertEqual(sorted(x["slug"] for x in b["auftraege"]), ["anderer", "chick"])
+
+    def test_bereits_gerenderter_stand_mit_gleichen_medien_wird_nicht_wiederholt(self):
+        jobs = self.tmp / "jobs"
+        p = produkt(1, "chick")
+        self.katalog(jobs, [p])
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        fp = dienst.fingerabdruck(p, "elvesideas", None, dienst.medien_hash(self.ziel, "chick"))
+        dienst.schreibe_json(jobs / "stand.json", {"1": {"fingerabdruck": fp}})
+        self.assertEqual(dienst.abgleich(jobs, "elvesideas", 30, self.ziel, True)["auftraege"], [])
+
+
+class VerarbeitenTest(Basis):
+    def setUp(self):
+        super().setUp()
+        self.art = self.tmp / "art"
+        shutil.copytree(BEISPIEL, self.art)
+
+    def lauf(self, medien_ordner):
+        ausgabe = self.tmp / "aus"
+        def schreibe(name):                       # wie die echten Funktionen: die MP4-Datei entsteht
+            def f(*args, **kw):
+                (ausgabe / "freshly-hatched-chick").mkdir(parents=True, exist_ok=True)
+                (ausgabe / "freshly-hatched-chick" / "freshly-hatched-chick-machine-embroidery-design.mp4").write_bytes(b"x")
+                return [name]
+            return f
+        with mock.patch.object(render, "prototyp_galerie", side_effect=schreibe("neu")) as neu, \
+                mock.patch.object(render.clip, "rendern", side_effect=schreibe("alt")) as alt:
+            render.verarbeiten(self.art, "elvesideas", dt.date(2026, 12, 12), ausgabe, ("galerie",), medien_ordner)
+        return neu, alt
+
+    def test_mit_stickdatei_neuer_stil_sonst_bisheriger_schnitt(self):
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        neu, alt = self.lauf(self.ziel / "chick")
+        self.assertEqual((neu.call_count, alt.call_count), (1, 0))
+        m = neu.call_args.args[5]
+        self.assertEqual((m["stick"].name, m["drehen"], len(m["zusatz"])), ("stick.pes", 90, 2))
+        neu, alt = self.lauf(None)
+        self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+        neu, alt = self.lauf(self.tmp / "gibt-es-nicht")
+        self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+
+    def test_medienordner_ohne_stickdatei_zaehlt_nicht(self):
+        (self.ziel / "chick" / "zusatz").mkdir(parents=True)
+        Image.new("RGB", (800, 800)).save(self.ziel / "chick" / "zusatz" / "01.jpg")
+        neu, alt = self.lauf(self.ziel / "chick")
+        self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
