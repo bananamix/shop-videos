@@ -79,7 +79,7 @@ class Variante:
     reel_text: str = "unten"         # Lage der Textbänder im Reel
     reel_folge: str = "maschine"     # was im Reel zuerst kommt: Maschinenvideo oder Simulation
     form: str = "karten"             # Grundform: karten = Leinen und Karten (bisher), rahmen = Stickrahmen-Bühne
-    welt: str = "hell"               # Farbwelt für form != karten
+    welt: str = "walnuss"            # Farbwelt für form != karten (Standard seit 12.12.2026, Entscheidung Clemens)
 
     def __post_init__(self):
         for feld, erlaubt in ERLAUBT.items():

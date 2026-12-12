@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .clip import quadrat, weich
 from .prototyp import (GESAMT, WISCHER, Prototyp, aus_kubisch, aus_zurueck, klemmen, leinen, mix, naht,
@@ -76,6 +76,23 @@ def stickrahmen(r_innen: int, breite: int = 30) -> tuple[Image.Image, Image.Imag
     return bild, schatten.filter(ImageFilter.GaussianBlur(22))
 
 
+def kreis_foto(bild: Image.Image, d: int, ganz: bool) -> Image.Image:
+    """Foto für den Rahmen (d × d). Shopfotos sind schon als Quadrat gewählt: mittig zugeschnitten, der Kreis nimmt
+    nur die Ecken. Unbearbeitete Originale (Zusatzfotos) tragen oft Schrift oder Wasserzeichen am Rand, die ein
+    Kreis abschneiden würde: Sie kommen ganz verkleinert in den Kreis, ringsum ihre unscharfe, vergrößerte Kopie.
+    Probe doodle-motorhome (Clemens, 12.12.2026): „nur bei der Elfenidee“ war halb abgeschnitten."""
+    bild = bild.convert("RGB")
+    if not ganz:
+        return quadrat(bild, d)
+    grund = quadrat(bild, d).filter(ImageFilter.GaussianBlur(d / 28))
+    grund = ImageEnhance.Brightness(grund).enhance(0.82)
+    b, h = bild.size
+    f = d * 0.68 / max(b, h)        # die Ecken liegen dann bei 0,68 · 0,707 · d = 0,48 · d, innerhalb des Kreises
+    klein = bild.resize((max(1, int(b * f)), max(1, int(h * f))), Image.LANCZOS)
+    grund.paste(klein, ((d - klein.width) // 2, (d - klein.height) // 2))
+    return grund
+
+
 class Stickrahmen(Prototyp):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -102,7 +119,13 @@ class Stickrahmen(Prototyp):
             rgb += np.random.default_rng(7).normal(0, 2.2, rgb.shape)
             self.hg = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
         self.stoff = leinen((self.d, self.d), tinte=TINTEN["creme"])
-        self.fotos = [quadrat(b.convert("RGB"), self.d) for b in self.bilder]
+        # Zusatzfotos (Originale) ganz zeigen, Shopfotos zugeschnitten; mit_zusatz reicht dieselben Objekte durch
+        originale = {id(z) for z in (kwargs.get("zusatz") or [])}
+        self.ganz = [id(b) in originale for b in self.bilder]
+        self.fotos = [kreis_foto(b, self.d, g) for b, g in zip(self.bilder, self.ganz)]
+        self.kam_ganz = len(self.bilder) > 1 and self.ganz[1] and self.video is None
+        if self.kam_ganz:                                   # Kamerafahrt über ein Original: auch ganz
+            self.kam_basis = kreis_foto(self.bilder[1], 1500, True)
         # Titel unter dem Rahmen: eine Zeile so groß wie möglich, sonst zwei
         text = " ".join(self.texte.get("hook", [])).strip()
         self.titel_zeilen, self.titel_font = [text], schreibfont(self.schreib_pfad, 56)
@@ -173,8 +196,9 @@ class Stickrahmen(Prototyp):
 
     def _foto(self, i: int, t: float, dauer: float) -> Image.Image:
         """Foto i im Rahmen, langsam näher (das Bild lebt, ohne zu wackeln)."""
-        return zoomfenster(self.fotos[i % len(self.fotos)], (self.d, self.d), mix(1.0, 1.08, klemmen(t / dauer)),
-                           0.5, 0.5)
+        n = i % len(self.fotos)
+        zoom = 1.03 if self.ganz[n] else 1.08                      # ganz gezeigtes Foto bleibt im Kreis
+        return zoomfenster(self.fotos[n], (self.d, self.d), mix(1.0, zoom, klemmen(t / dauer)), 0.5, 0.5)
 
     def _slot_bild(self, zeit: float, w: int, h: int) -> Image.Image:
         """Kamerafahrt im Rahmen: beginnt mit dem ganzen Foto und geht nur leicht näher (1,0 → 1,2).
@@ -184,7 +208,8 @@ class Stickrahmen(Prototyp):
             return super()._slot_bild(zeit, w, h)
         e = weich(zeit / self.slot_sichtbar)
         (ax, ay), (bx, by) = self.kam_pfad
-        return zoomfenster(self.kam_basis, (w, h), mix(1.0, 1.2, e), mix(0.5, bx, e), mix(0.5, by, e))
+        zoom = mix(1.0, 1.04 if self.kam_ganz else 1.2, e)         # ein ganz gezeigtes Foto bleibt ganz im Kreis
+        return zoomfenster(self.kam_basis, (w, h), zoom, mix(0.5, bx, e), mix(0.5, by, e))
 
     # --- Szenen ---
     def _inhalt(self, t: float) -> tuple[Image.Image, str | None, float]:

@@ -107,3 +107,27 @@ class TextbereichTest(unittest.TestCase):
         for t in (2.9, p.t_info0 + 0.8, p.t_info0 + p.je + 0.8):
             unten = np.asarray(p.frame(t).crop((0, 960, 1080, 1080)).convert("L"))
             self.assertLess(unten.max(), 120, t)      # kein heller Text auf dem dunklen Grund
+
+
+class OriginaleGanzTest(unittest.TestCase):
+    def test_originale_ganz_shopfotos_zugeschnitten(self):
+        """Schrift am Rand eines Originals darf der Kreis nicht abschneiden (Probe doodle-motorhome, 12.12.2026)."""
+        from PIL import Image, ImageDraw
+        orig = Image.new("RGB", (1600, 1200), (240, 240, 240))
+        ImageDraw.Draw(orig).rectangle([0, 1100, 1599, 1199], fill=(200, 20, 20))     # Schrift am unteren Rand
+        v = Variante(name="probe", form="rahmen", welt="walnuss")
+        p = Stickrahmen(bilder(), TEXTE, "galerie", STIL, STIL_ORDNER, seed=1, variante=v, zusatz=[orig])
+        self.assertEqual(sum(p.ganz), 1)
+        self.assertEqual(p.ganz[0], False)                       # Hauptfoto aus dem Shop
+        i = p.ganz.index(True)
+        foto = np.asarray(p.fotos[i])
+        # der rote Streifen liegt ganz im Bild: im Kreis (Radius d/2) sichtbar, auch an der Unterkante
+        rot = (foto[..., 0] == 200) & (foto[..., 1] == 20)        # nur die scharfen Pixel des Originals, nicht die unscharfe Kopie
+        ys, xs = np.nonzero(rot)
+        d = p.d
+        mitte = (d - 1) / 2
+        self.assertGreater(len(ys), 0)
+        self.assertLess(np.hypot(xs - mitte, ys - mitte).max(), d / 2)
+
+    def test_standardwelt_walnuss(self):
+        self.assertEqual(Variante(name="x").welt, "walnuss")
