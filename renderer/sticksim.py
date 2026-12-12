@@ -111,8 +111,11 @@ def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,830 stitches · 9 colours"."""
-    return f"{k['stiche']:,} stitches · {k['farben']} colour" + ("s" if k["farben"] != 1 else "")
+    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours".
+    Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
+    voneinander ab (doodle-bird-love-letter: 11,776 bis 11,798), eine genaue Zahl wäre nur scheinbar genau."""
+    stiche = k["stiche"] if k["stiche"] < 1000 else int(round(k["stiche"] / 100) * 100)
+    return f"{stiche:,} stitches · {k['farben']} colour" + ("s" if k["farben"] != 1 else "")
 
 
 def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:

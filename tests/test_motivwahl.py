@@ -271,7 +271,8 @@ class KennzahlenTest(unittest.TestCase):
                 self.assertEqual(sticksim.kennzahlen(pfad)["farben"], 2, endung)
 
     def test_zeile_fuer_die_collage(self):
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 9, "stiche": 11830}), "11,830 stitches · 9 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11,800 stitches · 10 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49,300 stitches · 13 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
 
     def test_zeile_kommt_immer_in_die_collage(self):
