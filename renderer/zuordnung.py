@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import zipfile
 import json
 import re
 import sys
@@ -101,21 +102,42 @@ def _zips(originale: Path, nummern: dict[str, str]) -> dict[str, list[str]]:
 KOPIE = re.compile(r"(\(\d+\)|[ _-]+(kopie|copy)( \d+)?)\s*$", re.IGNORECASE)
 
 
+def ist_sammel_zip(pfad: Path) -> bool:
+    """Enthält die ZIP nur weitere ZIPs (Sammelpaket aus Einzelmotiven)? Daraus liest die Sticksimulation nichts."""
+    try:
+        with zipfile.ZipFile(pfad) as z:
+            namen = [i.filename for i in z.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, OSError):
+        return False
+    return bool(namen) and all(n.lower().endswith(".zip") for n in namen)
+
+
 def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
     """Wählt die ZIP, aus der die Sticksimulation das Motiv nimmt (Regel von Clemens, 11.12.2026).
 
+    0. Sammelpakete, die nur ZIPs enthalten, zählen nicht (außer es gibt nichts anderes).
     1. Nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
     2. Ohne Kopien („… (2).zip“, „… Kopie.zip“, „… copy.zip“); bleibt nichts übrig, mit Kopien.
     3. Davon die größte Datei (die vollständigste Fassung, meist die größte Größe oder das Set);
        bei gleicher Größe der Pfad, der alphabetisch zuerst kommt (reproduzierbar)."""
     if not zips:
         raise ValueError("keine ZIP zur Auswahl")
-    kandidaten = list(zips)
+    kandidaten = [z for z in zips if not ist_sammel_zip(originale / z)] or list(zips)
     mit_nummer = [z for z in kandidaten if _treffer(Path(z).stem, {n: n for n in nummern})]
     kandidaten = mit_nummer or kandidaten
     ohne_kopie = [z for z in kandidaten if not KOPIE.search(Path(z).stem)]
     kandidaten = ohne_kopie or kandidaten
     return min(kandidaten, key=lambda z: (-(originale / z).stat().st_size, z))
+
+
+def gewaehlte_zip(liste: dict, slug: str, originale: Path) -> str | None:
+    """Die ZIP für die Sticksimulation, nach der aktuellen Regel aus der Liste aller ZIPs berechnet (nicht aus
+    `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf)."""
+    zips = liste.get("stickdateien", {}).get(slug)
+    if not zips:
+        return liste.get("stickdatei_wahl", {}).get(slug)
+    nummern = liste.get("artikel", {}).get(slug, {}).get("nummern", [])
+    return waehle_zip(zips, nummern, originale)
 
 
 def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:

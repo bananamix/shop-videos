@@ -322,9 +322,11 @@ def main(argv: list[str] | None = None) -> int:
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
-    for slug, zip_rel in sorted(liste.get("stickdatei_wahl", {}).items()):
+    from .zuordnung import gewaehlte_zip
+    for slug in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {}))):
         if nur and slug not in nur:
             continue
+        zip_rel = gewaehlte_zip(liste, slug, a.originale)
         zip_pfad = a.originale / zip_rel
         fotos = [a.originale / b for b in fotos_waehlen(liste.get("artikel", {}).get(slug, {}).get("bilder", []))]
         try:
