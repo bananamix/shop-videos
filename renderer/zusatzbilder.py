@@ -35,6 +35,7 @@ BEKANNT = 0.85               # ab dieser Korrelation ist das Shopbild ein Aussch
 GLEICH = 0.90                # ab dieser Korrelation (ganzes Bild, klein) zeigen zwei Bilder dieselbe Aufnahme
 MIN_KANTE = 700
 MAX_ZUSATZ = 3
+WERBUNG = ("facebook", "etsy", "pinterest", "insta")   # Werbegrafiken (Text, Rahmen), keine Produktfotos
 UEBERLAPP = 0.5              # Original und anderes Bild: gleiche Szene, wenn ein Ausschnitt dieser Größe passt
 
 
@@ -144,6 +145,9 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
         if Path(name).name in ausschliessen:
             verworfen[name] = "ausgeschlossen (ohne_zusatz)"
             continue
+        if any(k in Path(name).stem.lower() for k in WERBUNG):
+            verworfen[name] = "Werbegrafik"
+            continue
         beste = ("", 0.0)
         for sname, sbild in shop:
             w = ausschnitt_wert(sbild, bild)
@@ -161,6 +165,9 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
     reihe = sorted(kandidaten, key=lambda k: -schaerfe(k[1]))
     behalten: list[tuple[str, Image.Image]] = []
     for name, bild in reihe:
+        if any(Path(bn).parent == Path(name).parent and Path(bn).stem == Path(name).stem for bn, _ in behalten):
+            verworfen[name] = "gleiche Aufnahme wie dieselbe Datei in anderem Format"
+            continue
         gleich = next((sn for sn, sb in shop if gleiche_aufnahme(bild, sb) >= GLEICH), None)
         if gleich:
             verworfen[name] = f"gleiche Aufnahme wie Shopbild {gleich}"
