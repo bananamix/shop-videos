@@ -33,7 +33,7 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageOps
 
-from .sticksim import BEVORZUGT, _bestes_format, _eintraege
+from .sticksim import BEVORZUGT, _bestes_format, _eintraege, _motivname
 
 ZUSATZ_KANTE = 1600
 VIDEO_SEK = 30          # reicht für den Ausschnitt im Zeitraffer (T_VIDEO × Tempo 4 ≈ 16 s), Rest als Spielraum
@@ -53,13 +53,13 @@ def stickdatei_kopieren(zip_pfad: Path, motiv: str | None, ziel: Path) -> str:
                     wahl = max(treffer, key=lambda i: i.file_size)
                     break
         else:
-            dateien = eintraege.get(motiv.lower())
+            dateien = eintraege.get(motiv.lower()) or eintraege.get(_motivname(motiv + ".x").lower())
             if not dateien:
                 raise ValueError(f"Motiv {motiv!r} nicht in {zip_pfad.name}")
             wahl = _bestes_format(dateien)
         ziel = ziel.with_suffix(Path(wahl.filename).suffix.lower())
         ziel.write_bytes(z.read(wahl))
-        return str(Path(wahl.filename).with_suffix(""))
+        return _motivname(wahl.filename)
 
 
 def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:

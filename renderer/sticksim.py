@@ -13,7 +13,25 @@ import pyembroidery
 from PIL import Image, ImageDraw
 
 BEVORZUGT = (".vp3", ".pes", ".jef", ".xxx", ".exp", ".dst")   # vorne: mit Garnfarben
+FORMATORDNER = {"vp3", "pes", "jef", "xxx", "exp", "dst", "hus", "vip", "sew", "vp4", "pec", "edr", "inf", "art", "emb",
+                "pdf", "bmp", "jpg"}
+# Formate ohne Garnfarben (DST, EXP): Farbe je Farbwechsel aus dieser Palette statt Schwarz
+PALETTE = [(196, 62, 72), (62, 128, 176), (234, 170, 48), (84, 156, 92), (150, 90, 170), (230, 120, 60),
+           (60, 160, 160), (120, 80, 60), (220, 110, 150), (90, 90, 90)]
 SUPER = 2                                                       # doppelt zeichnen, dann verkleinern
+
+
+def _motivname(dateiname: str) -> str:
+    """Pfad in der ZIP ohne Endung und ohne Ordner, die nur ein Format bezeichnen („PES/“, „DST-Format/“):
+    so gehören alle Formate eines Motivs zusammen, auch wenn die ZIP je Format einen Ordner hat."""
+    teile = list(Path(dateiname).with_suffix("").parts)
+    def nur_format(t: str) -> bool:
+        w = "".join(c for c in t.lower() if c.isalnum())
+        for zusatz in ("format", "formats", "dateien", "files"):
+            w = w.replace(zusatz, "")
+        return w in FORMATORDNER
+    behalten = [t for t in teile[:-1] if not nur_format(t)] + teile[-1:]
+    return str(Path(*behalten))
 
 
 def _eintraege(z: zipfile.ZipFile) -> dict[str, list[zipfile.ZipInfo]]:
@@ -25,7 +43,7 @@ def _eintraege(z: zipfile.ZipFile) -> dict[str, list[zipfile.ZipInfo]]:
             continue
         endung = Path(name).suffix.lower()
         if endung in BEVORZUGT:
-            motive.setdefault(str(Path(name).with_suffix("")).lower(), []).append(i)
+            motive.setdefault(_motivname(name).lower(), []).append(i)
     return motive
 
 
@@ -38,7 +56,7 @@ def motive(pfad: Path) -> list[str]:
     if pfad.suffix.lower() != ".zip":
         return [pfad.stem]
     with zipfile.ZipFile(pfad) as z:
-        return sorted(str(Path(_bestes_format(d).filename).with_suffix("")) for d in _eintraege(z).values())
+        return sorted(_motivname(_bestes_format(d).filename) for d in _eintraege(z).values())
 
 
 def _lesen(pfad: Path, motiv: str | None = None):
@@ -48,7 +66,7 @@ def _lesen(pfad: Path, motiv: str | None = None):
     with zipfile.ZipFile(pfad) as z, tempfile.TemporaryDirectory() as tmp:
         eintraege = _eintraege(z)
         if motiv is not None:
-            dateien = eintraege.get(motiv.lower())
+            dateien = eintraege.get(motiv.lower()) or eintraege.get(_motivname(motiv + ".x").lower())
             if not dateien:
                 raise ValueError(f"Motiv {motiv!r} nicht in {pfad.name}")
             wahl = _bestes_format(dateien)
@@ -72,7 +90,7 @@ def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[
     muster = _lesen(pfad, motiv)
     if muster is None or not muster.stitches:
         raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
-    farben = [(t.get_red(), t.get_green(), t.get_blue()) for t in muster.threadlist] or [(40, 40, 40)]
+    farben = [(t.get_red(), t.get_green(), t.get_blue()) for t in muster.threadlist] or PALETTE
     ergebnis, nr, vorher = [], 0, None
     for x, y, befehl in muster.stitches:
         art = befehl & pyembroidery.COMMAND_MASK
