@@ -97,6 +97,41 @@ class MedienTest(Basis):
         r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, mit_video=False)
         self.assertIsNone(render.medien_lesen(self.ziel / "chick")["video"])
 
+    def test_videoausschnitt_ohne_intro_und_abspann(self):
+        """Intro und Abspann (fast Standbilder mit Einblendungen) fallen weg, die bewegte Maschine bleibt."""
+        import subprocess
+        from renderer.videoabschnitt import aktionsabschnitt
+        quelle = self.orig / "2024/760-Chick/maschine-intro-abspann.mp4"
+        still = "color=c=0x884466:s=160x120:r=25:d={}"
+        bewegt = "color=c=0x448866:s=160x120:r=25:d=6,noise=alls=90:allf=t"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", still.format(3), "-f", "lavfi", "-i", bewegt,
+                        "-f", "lavfi", "-i", still.format(4), "-filter_complex", "[0][1][2]concat=n=3:v=1[v]", "-map", "[v]",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(quelle)], check=True)
+        start, dauer = aktionsabschnitt(quelle, 30)
+        self.assertAlmostEqual(start, 3.2, delta=0.6)             # bewegt von 3 bis 9 s
+        self.assertAlmostEqual(start + dauer, 9.0, delta=0.9)
+        liste = dict(self.liste, artikel={"chick": {"videos": ["2024/760-Chick/maschine-intro-abspann.mp4"]}})
+        medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb)
+        from renderer.prototyp import video_info
+        gesamt, _ = video_info(render.medien_lesen(self.ziel / "chick")["video"])
+        self.assertAlmostEqual(gesamt, dauer, delta=0.5)
+
+    def test_ganz_bewegtes_video_bleibt_ganz(self):
+        import subprocess
+        from renderer.videoabschnitt import aktionsabschnitt
+        quelle = self.orig / "2024/760-Chick/bewegt.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x448866:s=160x120:r=25:d=8,noise=alls=90:allf=t",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(quelle)], check=True)
+        self.assertEqual(aktionsabschnitt(quelle, 30)[0], 0.0)
+
+    def test_standbild_hat_keinen_abschnitt_dann_die_mitte(self):
+        import subprocess
+        from renderer.videoabschnitt import aktionsabschnitt
+        quelle = self.orig / "2024/760-Chick/still.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x448866:s=160x120:r=25:d=8",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(quelle)], check=True)
+        self.assertIsNone(aktionsabschnitt(quelle, 30))
+
     def test_ohne_eigenes_video_kommt_der_naehmaschinenton_dazu(self):
         import subprocess
         aufnahme = self.tmp / "naehmaschine.mp4"
