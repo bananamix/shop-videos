@@ -9,6 +9,7 @@ mit_bilder: [870]     # Bild trotz Datenblatt-Erkennung verwenden
 vorlage_galerie: standard
 stick_motiv: 5719-Lilly-naeht-13x18/Wolly   # Motiv in der Stickdatei-ZIP (Name wie in renderer.motivwahl)
 stick_drehen: 90      # Sticksimulation um 90/180/270 Grad gegen den Uhrzeigersinn drehen
+ohne_zusatz: [5432-07.jpg]   # Originalfoto nicht als Zusatzbild verwenden (Dateiname, siehe renderer.zusatzbilder)
 ```
 
 `stick_motiv` und `stick_drehen` überschreiben den Vorschlag von `renderer.motivwahl` (Sticksimulation, Phase 5); die Werte oben sind nur ein Beispiel.
