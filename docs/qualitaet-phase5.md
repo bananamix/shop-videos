@@ -198,10 +198,10 @@ Nach Pull Request 20 (Skript vom Merge-Commit `b1a38f8`) und mit dem zusätzlich
 
 ### Kennzahlen in der Collage (Wunsch Clemens, 12.12.2026)
 
-Stiche, Farben und Fadenschnitte stehen als eigene Infozeile in der Collage, zusammen mit einem Foto, zum Beispiel „11,830 stitches · 9 colours · 24 trims“. Ein Band über der Sticksimulation (Pull Request 35) hat Clemens verworfen: Die Zahlen sollen zu einem Bild gehören, nicht über der Simulation stehen.
+Stiche und Farben stehen als eigene Infozeile in der Collage, zusammen mit einem Foto, zum Beispiel „11,830 stitches · 9 colours“. Ein Band über der Sticksimulation (Pull Request 35) hat Clemens verworfen: Die Zahlen sollen zu einem Bild gehören, nicht über der Simulation stehen.
 
-- Die Werte kommen aus der Stickdatei (`sticksim.kennzahlen`): Stiche = Stichbefehle, Farben = Farbblöcke (Farbwechsel + 1), Fadenschnitte = TRIM-Befehle (bei DST erkennt `pyembroidery` sie aus Sprungfolgen). Sie ersetzen den Platzhalter `{stiche}` aus der Shop-Beschreibung.
-- „trims“ ist der englische Fachbegriff für Fadenschnitte. Sprungstiche („jump stitches“) werden nicht gezählt. Ohne Fadenschnitte in der Datei fällt „trims“ weg.
+- Die Werte kommen aus der Stickdatei (`sticksim.kennzahlen`): Stiche = Stichbefehle; Farben = verschiedene Garnfarben in Farbblöcken mit Stichen (eine Farbe, die zweimal vorkommt, zählt einmal; leere Blöcke zählen nicht; ohne Garnfarben wie bei DST: Blöcke mit Stichen). Sie ersetzen den Platzhalter `{stiche}` aus der Shop-Beschreibung.
+- **Keine Fadenschnitte mehr** (Probe 12.12.2026: `doodle-bird-love-letter` zeigte „10 colours · 1 trim“, laut Shop 9 Farben; `doodle-motorhome` „14 colours · 7 trims“). Jedes Format speichert Fadenschnitte anders: dasselbe Testmotiv mit 3 Schnitten ergibt in VP3 4, in PES 2, in JEF 0 und in DST 3. Die Zahl wäre geraten. Bisher zählten außerdem alle Farbblöcke, auch wiederholte Farben und leere Blöcke, daher 10 statt 9.
 - Die Zeile kommt immer in die Collage (`render.mit_stickzeile`). Hat die Vorlage schon die höchste Zahl an Infozeilen, ersetzt sie die letzte.
 - Gegenprobe auf dem Server: Werte mit den Angaben in der Shop-Beschreibung vergleichen (zum Beispiel `doodle-bird-love-letter`: 9 colours, 11,830 stitches).
 
@@ -211,7 +211,7 @@ Die 25 Templates unterscheiden sich nur in Kleinigkeiten (Schrift, Tönung, Wisc
 | Grundform | `form` | Aufbau | Stand |
 |---|---|---|---|
 | A Leinen und Karten | `karten` | Hook-Karte, Nahaufnahme, Collage aus Karten, Videokarte | bisher, alle 25 Templates |
-| B Stickrahmen-Bühne | `rahmen` | alles in einem runden Holzrahmen: Foto, Sticksimulation, je Infozeile ein Foto (Wechsel wie ein Uhrzeiger), Text unter dem Rahmen, Zitat als Stoffbild, Video im Rahmen; zum Abschluss öffnet sich der Kreis | Probe (`renderer/grundform_rahmen.py`) |
+| B Stickrahmen-Bühne | `rahmen` | alles in einem runden Holzrahmen: Foto, Sticksimulation, je Infozeile ein Foto (Wechsel wie ein Uhrzeiger), Text unter dem Rahmen, Zitat als Stoffbild, Video im Rahmen; zum Abschluss öffnet sich der Kreis | Probe (`renderer/grundform_rahmen.py`); 4 Probevideos am 12.12.2026 gerendert (Image `8c34bb8`). Danach Rahmen kleiner und höher, Text direkt darunter: unten bleiben 120 px frei, dort lag in der Medienwiedergabe die Player-Leiste über der zweiten Zeile |
 | C Garnrollen-Farbkapitel | – | geplant | |
 | D Vorher/Nachher | – | geplant | |
 

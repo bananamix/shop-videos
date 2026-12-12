@@ -86,23 +86,33 @@ def _lesen(pfad: Path, motiv: str | None = None):
 
 
 def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
-    """Farben (Farbblöcke), Stiche und Fadenschnitte des Motivs, wie sie die Maschine abarbeitet.
-    Fadenschnitte: TRIM-Befehle der Datei (DST: aus Sprungfolgen erkannt, wie pyembroidery es beim Lesen tut)."""
+    """Farben und Stiche des Motivs.
+    Farben: verschiedene Garnfarben in Farbblöcken mit Stichen (eine Farbe, die zweimal vorkommt, zählt einmal;
+    leere Blöcke am Anfang oder Ende zählen nicht). Ohne Garnfarben in der Datei (DST): Blöcke mit Stichen.
+    Fadenschnitte werden nicht gezählt: Jedes Format speichert sie anders (VP3, PES, JEF und DST ergeben für
+    dasselbe Motiv verschiedene Zahlen), die Zahl wäre geraten."""
     muster = _lesen(pfad, motiv)
     if muster is None or not muster.stitches:
         raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
-    anzahl = Counter(befehl & pyembroidery.COMMAND_MASK for _, _, befehl in muster.stitches)
-    stiche_ = anzahl[pyembroidery.STITCH]
-    return {"farben": anzahl[pyembroidery.COLOR_CHANGE] + 1 if stiche_ else 0, "stiche": stiche_,
-            "schnitte": anzahl[pyembroidery.TRIM]}
+    stiche_, block, je_block = 0, 0, Counter()
+    for _, _, befehl in muster.stitches:
+        art = befehl & pyembroidery.COMMAND_MASK
+        if art == pyembroidery.STITCH:
+            stiche_ += 1
+            je_block[block] += 1
+        elif art == pyembroidery.COLOR_CHANGE:
+            block += 1
+    garne = [(t.get_red(), t.get_green(), t.get_blue()) for t in muster.threadlist]
+    if garne and len(garne) > max(je_block, default=0):
+        farben = len({garne[b] for b in je_block})
+    else:
+        farben = len(je_block)
+    return {"farben": farben, "stiche": stiche_}
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,830 stitches · 9 colours · 24 trims" (trims = Fadenschnitte)."""
-    teile = [f"{k['stiche']:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
-    if k.get("schnitte"):
-        teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
-    return " · ".join(teile)
+    """Zeile für die Collage, z. B. "11,830 stitches · 9 colours"."""
+    return f"{k['stiche']:,} stitches · {k['farben']} colour" + ("s" if k["farben"] != 1 else "")
 
 
 def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:

@@ -81,8 +81,11 @@ class Stickrahmen(Prototyp):
         super().__init__(*args, **kwargs)
         if self.reel:
             raise ValueError("Grundform rahmen gibt es nur für die Galerie (1:1)")
-        self.kreis_mitte = (540, 440)
-        self.r = 330
+        # Rahmen etwas höher und kleiner: Der Text darunter endet spätestens bei y ≈ 940, damit die Leiste
+        # eines Videoplayers (Galerie im Shop, Medienwiedergabe) ihn nicht verdeckt (Clemens, 12.12.2026)
+        self.kreis_mitte = (540, 400)
+        self.r = 300
+        self.text_oben = self.kreis_mitte[1] + self.r + 30 + 26     # unter dem Holzring (30 px breit)
         self.d = 2 * self.r
         self.maske = _kreismaske(self.d)
         self.winkel = _winkelkarte(self.d)
@@ -166,8 +169,7 @@ class Stickrahmen(Prototyp):
                fill=self.herz_rot + (255,), width=4)
         if alpha < 1:
             ebene.putalpha(ebene.getchannel("A").point(lambda v: int(v * alpha)))
-        oben = self.kreis_mitte[1] + self.r + 58
-        bild.paste(ebene, (0, int(oben + (self.h - 30 - oben - ebene.height) / 2 + hub)), ebene)
+        bild.paste(ebene, (0, int(self.text_oben + hub)), ebene)
 
     def _foto(self, i: int, t: float, dauer: float) -> Image.Image:
         """Foto i im Rahmen, langsam näher (das Bild lebt, ohne zu wackeln)."""
@@ -214,9 +216,8 @@ class Stickrahmen(Prototyp):
         self._rahmen(bild, inhalt, skala)
         if t < self.t_nah0 + 0.4:          # Titel schreibt sich unter dem Rahmen
             ebene = Image.new("RGBA", (self.b, self.h), (0, 0, 0, 0))
-            y = self.kreis_mitte[1] + self.r + 70
+            y = self.text_oben
             zh = int(self.titel_font.size * 1.22)
-            y += (self.h - 30 - y - zh * len(self.titel_zeilen)) / 2
             tippen(ebene, self.titel_zeilen, self.titel_font, self.b / 2, y, (t - 0.5) / 1.5, self.textfarbe + (255,))
             breite = max(self.titel_font.getlength(z) for z in self.titel_zeilen)
             unter = y + zh * len(self.titel_zeilen) + 8

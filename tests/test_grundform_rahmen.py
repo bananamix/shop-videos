@@ -97,3 +97,13 @@ class MedienordnerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TextbereichTest(unittest.TestCase):
+    def test_text_endet_ueber_der_playerleiste(self):
+        """Unten 120 px frei: dort liegt die Leiste eines Videoplayers (Rückmeldung Clemens, 12.12.2026)."""
+        lang = "Perfect for pillows, tote bags and cozy blankets everywhere you go"
+        p = rahmen("nacht", info=[lang, lang])
+        for t in (2.9, p.t_info0 + 0.8, p.t_info0 + p.je + 0.8):
+            unten = np.asarray(p.frame(t).crop((0, 960, 1080, 1080)).convert("L"))
+            self.assertLess(unten.max(), 120, t)      # kein heller Text auf dem dunklen Grund
