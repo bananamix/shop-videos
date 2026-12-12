@@ -254,11 +254,21 @@ class KennzahlenTest(unittest.TestCase):
                 self.assertLessEqual(k["stiche"], 80, endung)
                 self.assertGreaterEqual(k["schnitte"], 1, endung)
 
-    def test_zaehler_text_laeuft_hoch_und_endet_bei_den_werten_der_datei(self):
-        from renderer.prototyp import Prototyp
-        k = {"farben": 9, "stiche": 11830, "schnitte": 24}
-        self.assertEqual(Prototyp.zaehler_text(k, 1.0), "11,830 stitches · 9 colours · 24 trims")
-        self.assertEqual(Prototyp.zaehler_text(k, 0.0, 1), "0 stitches · 1 colour · 0 trims")
-        self.assertEqual(Prototyp.zaehler_text(k, 0.5, 4), "5,915 stitches · 4 colours · 12 trims")
-        self.assertEqual(Prototyp.zaehler_text({"farben": 1, "stiche": 900, "schnitte": 0}, 1.0),
-                         "900 stitches · 1 colour")
+    def test_zeile_fuer_die_collage(self):
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 9, "stiche": 11830, "schnitte": 24}),
+                         "11,830 stitches · 9 colours · 24 trims")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900, "schnitte": 1}),
+                         "900 stitches · 1 colour · 1 trim")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "schnitte": 0}),
+                         "900 stitches · 3 colours")
+
+    def test_zeile_kommt_immer_in_die_collage(self):
+        from renderer.render import mit_stickzeile
+        z = "11,830 stitches · 9 colours · 24 trims"
+        voll = {"hook": ["X"], "info": ["Machine embroidery design", "Size: 9.7 × 9.4 cm", "Formats: dst · pes"]}
+        self.assertEqual(mit_stickzeile(voll, z, 4)["info"][-1], z)
+        voll["info"].append("4 sizes")
+        self.assertEqual(mit_stickzeile(voll, z, 4)["info"], ["Machine embroidery design", "Size: 9.7 × 9.4 cm",
+                                                             "Formats: dst · pes", z])
+        schon = {"info": ["A", z, "B"]}
+        self.assertEqual(mit_stickzeile(schon, z, 4)["info"], ["A", z, "B"])

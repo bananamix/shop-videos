@@ -97,6 +97,14 @@ def kennzahlen(pfad: Path, motiv: str | None = None) -> dict[str, int]:
             "schnitte": anzahl[pyembroidery.TRIM]}
 
 
+def kennzahlen_text(k: dict[str, int]) -> str:
+    """Zeile für die Collage, z. B. "11,830 stitches · 9 colours · 24 trims" (trims = Fadenschnitte)."""
+    teile = [f"{k['stiche']:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
+    if k.get("schnitte"):
+        teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
+    return " · ".join(teile)
+
+
 def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:
     """Sichtbare Stiche als (von, nach, Farbe) in Einheiten der Datei (0,1 mm), gedreht um `drehen` Grad
     (Vielfache von 90, gegen den Uhrzeigersinn)."""

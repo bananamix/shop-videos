@@ -112,6 +112,15 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
             bild]
 
 
+def mit_stickzeile(t: dict[str, list[str]], zeile: str, max_info: int) -> dict[str, list[str]]:
+    """Die Zeile mit Stichen, Farben und Fadenschnitten kommt immer in die Collage (je Zeile eine Karte mit Foto):
+    fehlt sie, weil die Vorlage schon genug Infozeilen hat, ersetzt sie die letzte."""
+    info = list(t.get("info", []))
+    if zeile not in info:
+        info = (info[:max_info - 1] if len(info) >= max_info else info) + [zeile]
+    return dict(t, info=info)
+
+
 def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
                 formate: tuple[str, ...] = ("galerie", "reel"), medien: Path | None = None) -> list[str]:
     stil_ordner = WURZEL / "stil" / shop
@@ -127,6 +136,10 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])),
                           set(auftrag.get("mit_bilder", [])), meldungen)
     stick = medien_lesen(medien)
+    stick_zeile = None
+    if stick is not None:           # Stiche, Farben, Fadenschnitte aus der Stickdatei statt aus dem Shop-Text
+        from .sticksim import kennzahlen, kennzahlen_text
+        stick_zeile = kennzahlen_text(kennzahlen(stick["stick"]))
     ziel = ausgabe / produkt.slug
     ziel.mkdir(parents=True, exist_ok=True)
     seo_info = seo.angaben(produkt, stil)
@@ -135,11 +148,14 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
         if fmt not in formate:
             continue
         vorlage = waehle(vorlagen, produkt, verwendung, datum, auftrag.get(f"vorlage_{verwendung}"))
-        t = texte(vorlage, werte)
+        neuer_stil = stick is not None and fmt == "galerie"
+        t = texte(vorlage, dict(werte, stiche=stick_zeile) if neuer_stil and stick_zeile else werte)
+        if neuer_stil and stick_zeile:
+            t = mit_stickzeile(t, stick_zeile, int(vorlage.regeln.get("max_info_zeilen", 4)))
         post = caption(vorlage, werte) if verwendung == "reel" else ""  # vor dem Rendern prüfen
         basis = f"{seo_info['dateiname']}{endung}"
         start = time.time()
-        if stick is not None and fmt == "galerie":
+        if neuer_stil:
             plan = prototyp_galerie(bilder, t, produkt, stil, stil_ordner, stick, ziel / f"{basis}.mp4",
                                     ziel / f"{basis}-poster.jpg", seo.mp4_metadaten(seo_info))
         else:
