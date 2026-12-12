@@ -112,10 +112,23 @@ def ist_sammel_zip(pfad: Path) -> bool:
     return bool(namen) and all(n.lower().endswith(".zip") for n in namen)
 
 
+FARBFORMATE = (".vp3", ".pes", ".jef", ".xxx")   # Stickformate mit Garnfarben (DST und EXP haben keine)
+
+
+def hat_farben(pfad: Path) -> bool:
+    """Enthält die ZIP eine Stickdatei mit Garnfarben? Sonderfassungen nur als DST zeigen die Sticksimulation grau."""
+    try:
+        with zipfile.ZipFile(pfad) as z:
+            return any(i.filename.lower().endswith(FARBFORMATE) for i in z.infolist())
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
 def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
     """Wählt die ZIP, aus der die Sticksimulation das Motiv nimmt (Regel von Clemens, 11.12.2026).
 
-    0. Sammelpakete, die nur ZIPs enthalten, zählen nicht (außer es gibt nichts anderes).
+    0. Sammelpakete, die nur ZIPs enthalten, zählen nicht; ZIPs ohne Farbformat (nur DST/EXP) nur, wenn es
+       keine andere gibt.
     1. Nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
     2. Ohne Kopien („… (2).zip“, „… Kopie.zip“, „… copy.zip“); bleibt nichts übrig, mit Kopien.
     3. Davon die größte Datei (die vollständigste Fassung, meist die größte Größe oder das Set);
@@ -123,6 +136,7 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
     if not zips:
         raise ValueError("keine ZIP zur Auswahl")
     kandidaten = [z for z in zips if not ist_sammel_zip(originale / z)] or list(zips)
+    kandidaten = [z for z in kandidaten if hat_farben(originale / z)] or kandidaten
     mit_nummer = [z for z in kandidaten if _treffer(Path(z).stem, {n: n for n in nummern})]
     kandidaten = mit_nummer or kandidaten
     ohne_kopie = [z for z in kandidaten if not KOPIE.search(Path(z).stem)]
