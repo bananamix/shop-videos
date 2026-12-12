@@ -4,15 +4,16 @@ Aufruf (bei adm-cab, liest die Originale nur, schreibt nur in --ziel):
   python -m renderer.medien <liste.json> <originale> --ziel <medien-ordner> --nur <slug>,<slug>
       [--motivwahl <motivwahl.json>] [--zusatz <zusatzbilder.json>]
       [--bewertungen <reviews.json> --artikel <ordner mit slug/produkt.json>] [--ton <aufnahme mit Nähmaschine>]
+      [--auftraege auftraege/elvesideas]
 
 Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ordner schreibgeschützt als /medien:
 
   <ziel>/<slug>/stick.<endung>   die Stickdatei des gewählten Motivs (eine Datei, nicht die ganze ZIP)
   <ziel>/<slug>/stick.yml        drehen, motiv, zip (Herkunft), nur zur Nachvollziehbarkeit
   <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
-  <ziel>/<slug>/video.mp4        Videoausschnitt aus dem größten Originalvideo (Mitte, höchstens VIDEO_SEK Sekunden,
+  <ziel>/<slug>/video.mp4        Videoausschnitt (video_waehlen: ohne Musik-/Werbefassungen, mit Ton vor stumm, größtes; Mitte, höchstens VIDEO_SEK Sekunden,
                                  1080 Pixel, mit Ton); ohne Video zeigt der Renderer eine Kamerafahrt über ein Foto
-  <ziel>/<slug>/ton.m4a          nur ohne eigenes Video und mit --ton: Nähmaschinenton aus einer anderen Aufnahme
+  <ziel>/<slug>/ton.m4a          nur mit --ton, wenn das Video fehlt oder stumm ist: Nähmaschinenton einer anderen Aufnahme
                                  (Mitte, höchstens VIDEO_SEK Sekunden), damit auch die Kamerafahrt Ton hat
   <ziel>/<slug>/bewertung.yml    Zitat-Karte: eine 5-Sterne-Bewertung (Store API products/reviews), nur wenn passend
 
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -94,11 +96,43 @@ def ton_kopieren(quelle: Path, ziel: Path) -> None:
                     "-vn", "-c:a", "aac", "-b:a", "128k", str(ziel)], check=True)
 
 
+# Fassungen mit Musik oder eingeblendeter Werbung (Dateinamen aus OneDrive, z. B. "WoMo-Reggae-NEU-Werbung.MOV",
+# "…-Latinmusic.MOV", "Teaser-GifLilly-mWZ.MOV"): nie als Videoausschnitt, der Ton soll nur die Maschine sein.
+OHNE_VIDEO_MUSTER = re.compile(r"reggae|latin|musi[ck]|werbung|teaser|gif", re.IGNORECASE)
+
+
+def hat_ton(pfad: Path) -> bool:
+    return bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type",
+                                "-of", "csv=p=0", str(pfad)], capture_output=True, text=True).stdout.strip())
+
+
+def video_waehlen(videos: list[Path], fest: str | None = None) -> Path | None:
+    """Originalvideo für den Ausschnitt: fester Dateiname aus auftraege/ (`video_datei`), sonst ohne Musik- und
+    Werbefassungen, mit Tonspur vor stumm, dann das größte. None, wenn nichts übrig bleibt."""
+    if fest:
+        treffer = [v for v in videos if v.name == fest]
+        if not treffer:
+            raise ValueError(f"video_datei {fest!r} nicht unter den Videos des Artikels")
+        return treffer[0]
+    gute = [v for v in videos if not OHNE_VIDEO_MUSTER.search(v.name)]
+    if not gute:
+        return None
+    return max(gute, key=lambda v: (hat_ton(v), v.stat().st_size, v.name))
+
+
+def auftrag_lesen(auftraege: Path | None, slug: str) -> dict:
+    datei = auftraege / f"{slug}.yml" if auftraege is not None else None
+    if datei is None or not datei.is_file():
+        return {}
+    return yaml.safe_load(datei.read_text(encoding="utf-8")) or {}
+
+
 def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
                 zusatz: dict | None = None, bewertungen: list | None = None, produkt_id: int | None = None,
-                mit_video: bool = True, ton: Path | None = None) -> dict:
+                mit_video: bool = True, ton: Path | None = None, auftrag: dict | None = None) -> dict:
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
     from .zuordnung import gewaehlte_zip
+    auftrag = auftrag or {}
     zip_rel = gewaehlte_zip(liste, slug, originale)
     if not zip_rel:
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
@@ -119,10 +153,12 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
             zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg")
             fotos.append(rel)
         videos = [originale / v for v in liste.get("artikel", {}).get(slug, {}).get("videos", [])]
-        video = max(videos, key=lambda v: (v.stat().st_size, v.name)) if mit_video and videos else None
+        mit_video = mit_video and auftrag.get("video_ausschnitt", True) is not False
+        video = video_waehlen(videos, auftrag.get("video_datei")) if mit_video and videos else None
         if video is not None:
             video_kopieren(video, ordner / "video.mp4")
-        elif ton is not None:   # ohne eigenes Video: Nähmaschinenton aus einer anderen Aufnahme
+        ton_genutzt = ton is not None and (video is None or not hat_ton(video))
+        if ton_genutzt:         # ohne eigenes Video oder mit stummem: Nähmaschinenton aus einer anderen Aufnahme
             ton_kopieren(ton, ordner / "ton.m4a")
         bewertung = None
         if bewertungen and produkt_id is not None:
@@ -135,7 +171,7 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         raise
     return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos), "bewertung": bool(bewertung),
             "video": video.relative_to(originale).as_posix() if video is not None else None,
-            "ton": ton.name if video is None and ton is not None else None}
+            "ton": ton.name if ton_genutzt else None}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -149,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--bewertungen", type=Path, help="JSON der Store API /wp-json/wc/store/v1/products/reviews")
     p.add_argument("--artikel", type=Path, help="Ordner mit <slug>/produkt.json (für die Produkt-ID)")
     p.add_argument("--ohne-video", action="store_true", help="keinen Videoausschnitt (dann Kamerafahrt)")
-    p.add_argument("--ton", type=Path, help="Aufnahme mit Nähmaschinenton für Artikel ohne eigenes Video")
+    p.add_argument("--ton", type=Path, help="Aufnahme mit Nähmaschinenton für Artikel ohne eigenes Video (oder stummes)")
+    p.add_argument("--auftraege", type=Path, help="Ordner mit <slug>.yml (video_datei, video_ausschnitt)")
     a = p.parse_args(argv)
     bewertungen = json.loads(a.bewertungen.read_text(encoding="utf-8")) if a.bewertungen else None
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
@@ -161,7 +198,8 @@ def main(argv: list[str] | None = None) -> int:
             pid = None
             if a.artikel and (a.artikel / slug / "produkt.json").is_file():
                 pid = int(json.loads((a.artikel / slug / "produkt.json").read_text(encoding="utf-8"))["id"])
-            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video, a.ton)
+            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video, a.ton,
+                            auftrag_lesen(a.auftraege, slug))
             print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos, "
                   f"{'mit' if r['bewertung'] else 'ohne'} Bewertung, "
                   f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}"

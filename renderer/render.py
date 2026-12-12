@@ -100,13 +100,16 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
     clip_ = Prototyp(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
                      stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"],
                      bewertung=medien.get("bewertung"), video=medien.get("video"))
-    if not medien.get("video") and medien.get("ton"):
-        clip_.tonquelle = medien["ton"]     # Kamerafahrt mit Nähmaschinenton statt Stille
+    if medien.get("ton"):                   # ton.m4a gibt es nur, wenn das Video fehlt oder stumm ist
+        clip_.tonquelle = medien["ton"]     # Nähmaschinenton statt Stille
     clip_.rendern(mp4, poster, metadaten=metadaten)
+    if medien.get("video"):
+        bild = "Videoausschnitt mit Nähmaschinenton" if medien.get("ton") else "Videoausschnitt"
+    else:
+        bild = "Kamerafahrt mit Nähmaschinenton" if medien.get("ton") else "Kamerafahrt ohne Ton"
     return [f"neuer Stil, Variante {variante.name}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
             f"{len(medien['zusatz'])} Zusatzfotos", "mit Bewertung" if medien.get("bewertung") else "ohne Bewertung",
-            "Videoausschnitt" if medien.get("video") else
-            ("Kamerafahrt mit Nähmaschinenton" if medien.get("ton") else "Kamerafahrt ohne Ton")]
+            bild]
 
 
 def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,

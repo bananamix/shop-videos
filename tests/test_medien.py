@@ -123,6 +123,42 @@ class MedienTest(Basis):
             medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, ton=stumm)
         self.assertFalse((self.ziel / "chick").exists())
 
+    def _video(self, name, ton=True, sek=3):
+        import subprocess
+        pfad = self.orig / "2024/760-Chick" / name
+        ein = ["-f", "lavfi", "-i", f"testsrc=size=320x240:rate=25:duration={sek}"]
+        if ton:
+            ein += ["-f", "lavfi", "-i", f"sine=frequency=300:duration={sek}", "-shortest", "-c:a", "aac"]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *ein, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(pfad)], check=True)
+        return pfad
+
+    def test_videowahl_ohne_musik_mit_ton_vor_stumm(self):
+        stumm_gross = self._video("WoMo-tonlos.MOV", ton=False, sek=6)
+        musik = self._video("WoMo-Reggae-NEU-Werbung.MOV", sek=6)
+        self._video("Teaser-GifLilly-mWZ.MOV", sek=6)
+        mit_ton = self._video("IMG_3773.MOV", sek=2)
+        alle = sorted((self.orig / "2024/760-Chick").glob("*.MOV"))
+        self.assertEqual(medien.video_waehlen(alle), mit_ton)
+        self.assertEqual(medien.video_waehlen([stumm_gross, musik]), stumm_gross)
+        self.assertIsNone(medien.video_waehlen([musik]))
+        self.assertEqual(medien.video_waehlen(alle, "WoMo-tonlos.MOV"), stumm_gross)
+        with self.assertRaises(ValueError):
+            medien.video_waehlen(alle, "gibt-es-nicht.MOV")
+
+    def test_stummes_video_bekommt_den_naehmaschinenton(self):
+        self._video("tonlos.MOV", ton=False)
+        aufnahme = self._video("aufnahme.MOV", sek=4)
+        liste = dict(self.liste, artikel={"chick": {"videos": ["2024/760-Chick/tonlos.MOV"]}})
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, ton=aufnahme)
+        self.assertEqual((r["video"], r["ton"]), ("2024/760-Chick/tonlos.MOV", "aufnahme.MOV"))
+        m = render.medien_lesen(self.ziel / "chick")
+        self.assertIsNotNone(m["video"])
+        self.assertIsNotNone(m["ton"])
+        # auftraege: video_ausschnitt: false → Kamerafahrt mit Ton
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, self.zb, ton=aufnahme,
+                               auftrag={"video_ausschnitt": False})
+        self.assertEqual((r["video"], r["ton"]), (None, "aufnahme.MOV"))
+
     def test_kamerafahrt_bekommt_den_ton_aus_dem_medienordner(self):
         captured = {}
         class Attrappe:

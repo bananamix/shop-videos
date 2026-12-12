@@ -9,6 +9,8 @@ mit_bilder: [870]     # Bild trotz Datenblatt-Erkennung verwenden
 vorlage_galerie: standard
 stick_motiv: 5719-Lilly-naeht-13x18/Wolly   # Motiv in der Stickdatei-ZIP (Name wie in renderer.motivwahl)
 stick_drehen: 90      # Sticksimulation um 90/180/270 Grad gegen den Uhrzeigersinn drehen
+video_datei: IMG_3773.MOV   # dieses Originalvideo für den Ausschnitt (renderer.medien --auftraege), statt der Auswahl
+video_ausschnitt: false     # keinen Videoausschnitt, Kamerafahrt (mit Nähmaschinenton, wenn --ton angegeben)
 ohne_zusatz: [5432-07.jpg]   # Originalfoto nicht als Zusatzbild verwenden (Dateiname oder Ordnername, siehe renderer.zusatzbilder)
 ```
 
