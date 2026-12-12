@@ -85,8 +85,9 @@ def medien_lesen(medien: Path | None) -> dict | None:
             bewertung = {"text": str(b["text"]), "rating": int(b.get("rating", 5)), "verified": bool(b.get("verified")),
                          "vorname": str(b.get("vorname") or "")}
     video = medien / "video.mp4"
+    ton = medien / "ton.m4a"
     return {"stick": stick[0], "drehen": int((angaben or {}).get("drehen") or 0), "zusatz": zusatz,
-            "bewertung": bewertung, "video": video if video.is_file() else None}
+            "bewertung": bewertung, "video": video if video.is_file() else None, "ton": ton if ton.is_file() else None}
 
 
 def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt: Produkt, stil: dict,
@@ -99,10 +100,13 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
     clip_ = Prototyp(bilder, t, "galerie", stil, stil_ordner, seed=produkt.id, variante=variante,
                      stickdatei=medien["stick"], drehen=medien["drehen"], zusatz=medien["zusatz"],
                      bewertung=medien.get("bewertung"), video=medien.get("video"))
+    if not medien.get("video") and medien.get("ton"):
+        clip_.tonquelle = medien["ton"]     # Kamerafahrt mit Nähmaschinenton statt Stille
     clip_.rendern(mp4, poster, metadaten=metadaten)
     return [f"neuer Stil, Variante {variante.name}", f"Sticksimulation {medien['stick'].suffix}, {medien['drehen']}°",
             f"{len(medien['zusatz'])} Zusatzfotos", "mit Bewertung" if medien.get("bewertung") else "ohne Bewertung",
-            "Videoausschnitt" if medien.get("video") else "Kamerafahrt"]
+            "Videoausschnitt" if medien.get("video") else
+            ("Kamerafahrt mit Nähmaschinenton" if medien.get("ton") else "Kamerafahrt ohne Ton")]
 
 
 def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,

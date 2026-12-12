@@ -3,7 +3,7 @@
 Aufruf (bei adm-cab, liest die Originale nur, schreibt nur in --ziel):
   python -m renderer.medien <liste.json> <originale> --ziel <medien-ordner> --nur <slug>,<slug>
       [--motivwahl <motivwahl.json>] [--zusatz <zusatzbilder.json>]
-      [--bewertungen <reviews.json> --artikel <ordner mit slug/produkt.json>]
+      [--bewertungen <reviews.json> --artikel <ordner mit slug/produkt.json>] [--ton <aufnahme mit Nähmaschine>]
 
 Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ordner schreibgeschützt als /medien:
 
@@ -12,6 +12,8 @@ Der Dienst läuft ohne Netz und sieht die Originale nicht. Er bekommt diesen Ord
   <ziel>/<slug>/zusatz/NN.jpg    Zusatzfotos (längste Seite höchstens 1600 Pixel)
   <ziel>/<slug>/video.mp4        Videoausschnitt aus dem größten Originalvideo (Mitte, höchstens VIDEO_SEK Sekunden,
                                  1080 Pixel, mit Ton); ohne Video zeigt der Renderer eine Kamerafahrt über ein Foto
+  <ziel>/<slug>/ton.m4a          nur ohne eigenes Video und mit --ton: Nähmaschinenton aus einer anderen Aufnahme
+                                 (Mitte, höchstens VIDEO_SEK Sekunden), damit auch die Kamerafahrt Ton hat
   <ziel>/<slug>/bewertung.yml    Zitat-Karte: eine 5-Sterne-Bewertung (Store API products/reviews), nur wenn passend
 
 Nur Artikel mit einem Ordner hier werden vom Dienst im neuen Stil mit Sticksimulation gerendert (siehe
@@ -79,9 +81,22 @@ def video_kopieren(quelle: Path, ziel: Path) -> None:
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(ziel)], check=True)
 
 
+def ton_kopieren(quelle: Path, ziel: Path) -> None:
+    """Nur die Tonspur: Mitte der Aufnahme (höchstens VIDEO_SEK s), AAC. Fehler, wenn die Aufnahme keinen Ton hat."""
+    ton = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type",
+                          "-of", "csv=p=0", str(quelle)], capture_output=True, text=True, check=True).stdout.strip()
+    if not ton:
+        raise ValueError(f"{quelle.name} hat keine Tonspur")
+    dauer = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                  str(quelle)], capture_output=True, text=True, check=True).stdout.strip() or 0)
+    start = max(0.0, (dauer - VIDEO_SEK) / 2)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", str(quelle), "-t", str(VIDEO_SEK),
+                    "-vn", "-c:a", "aac", "-b:a", "128k", str(ziel)], check=True)
+
+
 def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
                 zusatz: dict | None = None, bewertungen: list | None = None, produkt_id: int | None = None,
-                mit_video: bool = True) -> dict:
+                mit_video: bool = True, ton: Path | None = None) -> dict:
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
     from .zuordnung import gewaehlte_zip
     zip_rel = gewaehlte_zip(liste, slug, originale)
@@ -107,6 +122,8 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         video = max(videos, key=lambda v: (v.stat().st_size, v.name)) if mit_video and videos else None
         if video is not None:
             video_kopieren(video, ordner / "video.mp4")
+        elif ton is not None:   # ohne eigenes Video: Nähmaschinenton aus einer anderen Aufnahme
+            ton_kopieren(ton, ordner / "ton.m4a")
         bewertung = None
         if bewertungen and produkt_id is not None:
             from .varianten import bewertung_waehlen
@@ -117,7 +134,8 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         shutil.rmtree(ordner, ignore_errors=True)       # nie ein halber Ordner: der Dienst hielte ihn für fertig
         raise
     return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos), "bewertung": bool(bewertung),
-            "video": video.relative_to(originale).as_posix() if video is not None else None}
+            "video": video.relative_to(originale).as_posix() if video is not None else None,
+            "ton": ton.name if video is None and ton is not None else None}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -131,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--bewertungen", type=Path, help="JSON der Store API /wp-json/wc/store/v1/products/reviews")
     p.add_argument("--artikel", type=Path, help="Ordner mit <slug>/produkt.json (für die Produkt-ID)")
     p.add_argument("--ohne-video", action="store_true", help="keinen Videoausschnitt (dann Kamerafahrt)")
+    p.add_argument("--ton", type=Path, help="Aufnahme mit Nähmaschinenton für Artikel ohne eigenes Video")
     a = p.parse_args(argv)
     bewertungen = json.loads(a.bewertungen.read_text(encoding="utf-8")) if a.bewertungen else None
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
@@ -142,10 +161,11 @@ def main(argv: list[str] | None = None) -> int:
             pid = None
             if a.artikel and (a.artikel / slug / "produkt.json").is_file():
                 pid = int(json.loads((a.artikel / slug / "produkt.json").read_text(encoding="utf-8"))["id"])
-            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video)
+            r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video, a.ton)
             print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos, "
                   f"{'mit' if r['bewertung'] else 'ohne'} Bewertung, "
-                  f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}")
+                  f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}"
+                  f"{', Ton ' + r['ton'] if r['ton'] else ''}")
         except Exception as e:  # noqa: BLE001 – ein Artikel darf die übrigen nicht aufhalten
             fehler += 1
             print(f"FEHLER {slug}: {e}", file=sys.stderr)
