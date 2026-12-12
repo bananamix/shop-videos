@@ -85,6 +85,30 @@ class AuswertenTest(unittest.TestCase):
         self.assertEqual(len(e["kandidaten"]), 1)
         self.assertEqual(len(e["verworfen"]), 1)
 
+    def test_werbegrafiken_zaehlen_nicht(self):
+        originale = [("a/5645-Etsy.jpg", foto(7)), ("a/HappyDrachenInsta02-001.jpg", foto(8)),
+                     ("a/5645-facebook.png", foto(9)), ("a/C.jpg", foto(6))]
+        e = z.auswerten(self.shop, originale)
+        self.assertEqual(e["kandidaten"], ["a/C.jpg"])
+        self.assertEqual(e["verworfen"]["a/5645-Etsy.jpg"], "Werbegrafik")
+        self.assertEqual(e["verworfen"]["a/HappyDrachenInsta02-001.jpg"], "Werbegrafik")
+
+    def test_gleicher_name_anderes_format_einmal(self):
+        e = z.auswerten(self.shop, [("a/5432-02.jpg", foto(6)), ("a/5432-02.png", foto(7)), ("b/5432-02.jpg", foto(8))])
+        self.assertEqual(len(e["kandidaten"]), 2)               # a/…jpg und b/…jpg; die png in a/ fällt weg
+        self.assertIn("anderem Format", " ".join(e["verworfen"].values()))
+
+    def test_ordnername_in_ohne_zusatz_schliesst_den_ordner_aus(self):
+        e = z.auswerten(self.shop, [("2024/5732-Hase/C.jpg", foto(6)), ("2024/5728-Kueken/D.jpg", foto(8))],
+                        frozenset({"5732-Hase"}))
+        self.assertEqual(e["kandidaten"], ["2024/5728-Kueken/D.jpg"])
+
+    def test_zusatz_ist_das_neueste_nicht_das_aehnlichste(self):
+        a = self.a
+        nahe = ausschnitt(a, 200, 200, 900)                      # zeigt dieselbe Szene wie ein Shopbild
+        e = z.auswerten(self.shop, [("nahe.jpg", nahe.resize((1200, 1200))), ("neu.jpg", foto(9))])
+        self.assertEqual(e["zusatz"], ["neu.jpg"])
+
     def test_nur_shopbilder_ergibt_keine_zusatzbilder(self):
         e = z.auswerten(self.shop, [("A.jpg", self.a)])
         self.assertEqual((e["zusatz"], e["kandidaten"]), ([], []))
