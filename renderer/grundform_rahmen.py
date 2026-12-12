@@ -176,6 +176,16 @@ class Stickrahmen(Prototyp):
         return zoomfenster(self.fotos[i % len(self.fotos)], (self.d, self.d), mix(1.0, 1.08, klemmen(t / dauer)),
                            0.5, 0.5)
 
+    def _slot_bild(self, zeit: float, w: int, h: int) -> Image.Image:
+        """Kamerafahrt im Rahmen: beginnt mit dem ganzen Foto und geht nur leicht näher (1,0 → 1,2).
+        Der Kreis schneidet schon die Ecken ab; mit der Nahfahrt aus Grundform A (1,45 → 1,95) blieb im Rahmen
+        nur ein Ausschnitt, Schrift im Foto war halb abgeschnitten (Probe doodle-motorhome, Clemens 12.12.2026)."""
+        if self.video is not None:
+            return super()._slot_bild(zeit, w, h)
+        e = weich(zeit / self.slot_sichtbar)
+        (ax, ay), (bx, by) = self.kam_pfad
+        return zoomfenster(self.kam_basis, (w, h), mix(1.0, 1.2, e), mix(0.5, bx, e), mix(0.5, by, e))
+
     # --- Szenen ---
     def _inhalt(self, t: float) -> tuple[Image.Image, str | None, float]:
         """Inhalt des Rahmens, Text darunter und dessen Sichtbarkeit."""
