@@ -245,3 +245,6 @@ Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `g
 
 Wunsch von Clemens: Das Video soll beim Wiederholen ohne Sprung von vorn beginnen (Variante b, nicht nur das HTML-Attribut `loop`).
 `Prototyp.schleifenbild` blendet die letzten `SCHLEIFE` = 0,9 s (weiche Kurve) in das erste Bild (`frame(0)`) über; das letzte Bild ist damit fast das erste. Gilt für alle Grundformen (Galerie und Reel), da `rendern` für alle gleich ist. Der Ton läuft bereits mit 0,25 s Einblenden und 0,8 s Ausblenden weich in die Schleife. Der Abschluss (Logo, Herz) bleibt bis kurz vor Schluss sichtbar. Das Poster ist unverändert.
+
+### Drachenfliege: Hatch-Vorschaubilder (13.12.2026)
+Auch nach der automatischen Erkennung blieb ein Vorschaubild mit schwarzem Hintergrund im Video. Clemens hat die Shopbilder auf einem nummerierten Bogen geprüft: 2627 bis 2632 sind Hatch-Vorschaubilder. Eingetragen als `ohne_bilder` in `auftraege/elvesideas/dragonfly-set-rippled-stitch.yml`. Eine sichere automatische Erkennung für dunkle Bilder mit etwas Rauschen (2627, 2628) gibt es nicht, ohne echte Fotos auf dunklem Stoff zu verwerfen.
