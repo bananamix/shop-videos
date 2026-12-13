@@ -147,8 +147,11 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
     shutil.rmtree(ordner, ignore_errors=True)
     ordner.mkdir(parents=True)
     try:
-        motiv = stickdatei_kopieren(originale / zip_rel, wahl.get("motiv"), ordner / "stick")
+        motiv = stickdatei_kopieren(originale / zip_rel, auftrag.get("stick_motiv") or wahl.get("motiv"), ordner / "stick")
         drehen = int(wahl.get("drehen") or 0)
+        if auftrag.get("stick_drehen") is not None:        # fester Wert gilt vor dem Vorschlag
+            drehen = int(auftrag["stick_drehen"])
+        drehen = (drehen + int(auftrag.get("stick_drehen_plus") or 0)) % 360    # zusätzlich drehen (gegen den Uhrzeigersinn)
         (ordner / "stick.yml").write_text(
             yaml.safe_dump({"drehen": drehen, "motiv": motiv, "zip": zip_rel,
                             **{k: auftrag[k] for k in ("grundform", "welt") if auftrag.get(k)}},
