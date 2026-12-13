@@ -1,0 +1,2 @@
+# Clemens, 13.12.2026: Sticksimulation um 270° drehen (stick_drehen_plus zählt gegen den Uhrzeigersinn; 270 = 90° im Uhrzeigersinn)
+stick_drehen_plus: 270

@@ -2,21 +2,40 @@
 # Rollout-Probe (13.12.2026): alle Artikel im Rahmen-Stil rendern, nur in Prüfordnern bei adm-cab (~/sv-probe).
 # Nichts wird veröffentlicht: kein Upload, kein n8n. Am Ende liegen Prüfbögen mit je 6 Standbildern je Artikel in pruef-alle/.
 # Start (nach "sudo -v"):  nohup nice -n 10 bash scripts/rollout-probe.sh > ~/sv-probe/alle.log 2>&1 &
-# Voraussetzung: Image shop-video-renderer:<commit> aus origin/main gebaut (Checkout ~/zusatzbilder-lauf/repo).
+# Voraussetzung: Image shop-video-renderer:<commit> gebaut (Checkout ~/zusatzbilder-lauf/repo).
+# Nachlauf (14.12.2026): NUR_NEU=1 überspringt Zusatzbilder und Motivwahl (zusatz-alle und motivwahl-alle bleiben), baut Medienordner,
+# Eingang, Video und Prüfbögen neu und sichert die alten Ordner als videos-alle-vorher-<Uhrzeit> und pruef-alle-vorher-<Uhrzeit>.
+# TON=<Pfad der Aufnahme unter ~/eingang-medien/onedrive-originale> legt für Artikel ohne eigenen Ton ton.m4a an (renderer.medien --ton).
 cd ~/sv-probe || exit 1
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
 trap 'kill $KA 2>/dev/null' EXIT
 C=$(git -C ~/zusatzbilder-lauf/repo rev-parse --short=7 HEAD)
 S=$(python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/zuordnung-lauf3/liste3.json')));print(','.join(sorted(d['artikel'])))")
 echo "$(date +%T) Start, Image $C, $(echo $S | tr ',' '\n' | wc -l) Artikel"
-rm -rf auftraege-alle zusatz-alle motivwahl-alle medien-alle jobs-alle videos-alle pruef-alle
-mkdir -p auftraege-alle motivwahl-alle medien-alle jobs-alle/eingang videos-alle pruef-alle
+if [ -n "$NUR_NEU" ]; then
+  [ -d zusatz-alle ] && [ -d motivwahl-alle ] || { echo "NUR_NEU: zusatz-alle und motivwahl-alle fehlen"; exit 1; }
+  Z=$(date +%H%M)
+  [ -d videos-alle ] && mv videos-alle videos-alle-vorher-$Z
+  [ -d pruef-alle ] && mv pruef-alle pruef-alle-vorher-$Z
+  rm -rf auftraege-alle medien-alle jobs-alle
+  mkdir -p auftraege-alle medien-alle jobs-alle/eingang videos-alle pruef-alle
+else
+  rm -rf auftraege-alle zusatz-alle motivwahl-alle medien-alle jobs-alle videos-alle pruef-alle
+  mkdir -p auftraege-alle motivwahl-alle medien-alle jobs-alle/eingang videos-alle pruef-alle
+fi
+TONOPT=""
+if [ -n "$TON" ]; then
+  [ -f ~/eingang-medien/onedrive-originale/"$TON" ] || { echo "TON: Datei nicht gefunden: $TON"; exit 1; }
+  TONOPT="--ton /orig/$TON"
+  echo "Nähmaschinenton aus: $TON"
+fi
 for s in ${S//,/ }; do
   # Grundform je Artikel aus stil/elvesideas/artikel_grundformen.yml (Vorschlag 13.12.2026), Rückfall: rahmen; ein Eintrag im Auftrag gilt danach
   echo "grundform: $(sed -n "s/^$s: //p" ~/zusatzbilder-lauf/repo/stil/elvesideas/artikel_grundformen.yml | head -1 | grep . || echo rahmen)" > auftraege-alle/$s.yml
   if [ -f ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml ]; then cat ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml >> auftraege-alle/$s.yml; fi
 done
 chmod -R a+rwX auftraege-alle motivwahl-alle medien-alle jobs-alle
+if [ -z "$NUR_NEU" ]; then
 echo "$(date +%T) == Zusatzbilder (Fortschritt: zusatz-alle.log) =="
 (cd ~/zusatzbilder-lauf/repo && nice -n 10 ../venv/bin/python -m renderer.zusatzbilder ~/zuordnung-lauf3/liste3.json ~/eingang-medien/onedrive-originale ~/zuordnung-lauf3/artikel --ausgabe ~/sv-probe/zusatz-alle --cache ~/zusatzbilder-lauf/shopbilder --auftraege auftraege/elvesideas --nur "$S" 2>&1 | grep --line-buffered -v RuntimeWarning > ~/sv-probe/zusatz-alle.log)
 tail -3 zusatz-alle.log
@@ -26,13 +45,14 @@ sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v ~/eingang-medien/onedrive-originale:/orig:ro -v ~/zuordnung-lauf3:/zo:ro \
   -v ~/sv-probe/auftraege-alle:/auf:ro -v ~/sv-probe/motivwahl-alle:/aus shop-video-renderer:$C \
   python3 -m renderer.motivwahl /zo/liste3.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
+fi
 echo "$(date +%T) == Medienordner =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v ~/eingang-medien/onedrive-originale:/orig:ro -v ~/zuordnung-lauf3:/zo:ro \
   -v ~/sv-probe/motivwahl-alle:/mw:ro -v ~/sv-probe/zusatz-alle:/zu:ro \
   -v ~/sv-probe/auftraege-alle:/auf:ro -v ~/sv-probe/medien-alle:/medien shop-video-renderer:$C \
   python3 -m renderer.medien /zo/liste3.json /orig --ziel /medien --nur $S \
-  --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf 2>&1 | tee medien-alle.log | tail -3
+  --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf $TONOPT 2>&1 | tee medien-alle.log | tail -3
 echo "Medienordner: $(ls medien-alle | wc -l)"
 echo "$(date +%T) == Eingang =="
 for s in ${S//,/ }; do
