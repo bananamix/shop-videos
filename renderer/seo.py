@@ -22,6 +22,48 @@ def slugify(text: str, max_laenge: int = 70) -> str:
     return text
 
 
+PIN_TITEL_MAX = 100          # Pinterest zeigt etwa 40 Zeichen, erlaubt sind 100: Suchbegriff nach vorn
+PIN_BESCHREIBUNG_MAX = 500
+PIN_HASHTAGS_MAX = 4         # Pinterest empfiehlt wenige Hashtags; sie stehen am Ende der Beschreibung
+
+
+def _kuerzen(text: str, maximum: int) -> str:
+    return text if len(text) <= maximum else text[: maximum - 1].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
+
+
+def pinterest(produkt: Produkt, stil: dict) -> dict:
+    """Pin-Texte für Pinterest (Phase 6): Suchbegriff im Titel, Schlüsselwörter in der Beschreibung, Link zur Produktseite.
+
+    Unabhängig von der Grundform des Videos. Kein Preis (Angebote wechseln wöchentlich); „Free download“ nur bei Gratis-Artikeln.
+    Board und Veröffentlichung legt der Workflow nach Freigabe fest, nicht der Renderer.
+    """
+    name = satzanfang(kurzname(produkt.name))
+    art = produkt.art_text()
+    titel = _kuerzen(f"{name} – {art}", PIN_TITEL_MAX)
+    teile = [erster_satz(produkt.beschreibung, 200)]
+    teile.append(f"{art} for your embroidery machine.")
+    if produkt.ist_gratis():
+        teile.append("Free download.")
+    stiche = produkt.stiche_text()
+    if stiche:
+        teile.append(f"{stiche}.")
+    formate = stil.get("formate", "")
+    if formate:
+        teile.append(f"Formats: {formate.replace(' · ', ', ')}.")
+    domain = stil.get("domain", "")
+    if domain:
+        teile.append(f"By Elvesideas – {domain}")
+    basis = " ".join(t for t in teile if t)
+    tags = " ".join(produkt.hashtags().split()[:PIN_HASHTAGS_MAX])
+    beschreibung = _kuerzen(basis, PIN_BESCHREIBUNG_MAX - len(tags) - 2) + (f"\n\n{tags}" if tags else "")
+    return {
+        "titel": titel,
+        "beschreibung": beschreibung,
+        "alt_text": f"{name} {art.lower()} by Elvesideas",
+        "link": produkt.permalink,
+    }
+
+
 def angaben(produkt: Produkt, stil: dict) -> dict:
     name = satzanfang(kurzname(produkt.name))  # ohne "Machine embroidery …"-Vorsilbe, steht im Titel ohnehin
     formate = stil.get("formate", "")
@@ -34,6 +76,7 @@ def angaben(produkt: Produkt, stil: dict) -> dict:
         "beschreibung": beschreibung,
         "alt_poster": f"{name} machine embroidery design by Elvesideas",
         "produkt_url": produkt.permalink,
+        "pinterest": pinterest(produkt, stil),
     }
 
 
