@@ -33,6 +33,10 @@ REEL_OBEN_FREI = 220
 REEL_UNTEN_FREI = 400
 REEL_RECHTS_FREI = 160
 
+# Galerie: unten bleibt dieser Streifen ohne Text, damit die Player-Leiste der Medienwiedergabe nichts verdeckt
+# (Grundform E, 13.12.2026; wie bei Grundform B).
+GALERIE_UNTEN_FREI = 120
+
 BASIS = 1400           # Arbeitsgröße der Bilder (Reserve für Zoom/Schwenk)
 
 # Bewegungen: (Zoom Start, Zoom Ende, Mittelpunkt Start, Mittelpunkt Ende).
@@ -70,6 +74,7 @@ class Szene:
     bewegung: tuple = ()
     uebergang: str = "blende"      # Übergang *in* diese Szene
     cache: dict = field(default_factory=dict)
+    sim: object = None             # Sticksimulation (nur art == "stick")
 
 
 class Zeichner:
@@ -268,19 +273,28 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 
 
 
+STICK_DAUER = 3.9      # Sekunden der Sticksimulation (Grundform E); der Hook ist dann 3,0 s statt 3,75 s
+STICK_HOOK = 3.0
+
+
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
-                dauer: float = GESAMT_DAUER) -> list[Szene]:
-    """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen."""
+                dauer: float = GESAMT_DAUER, sim: object = None) -> list[Szene]:
+    """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
+
+    Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
+    zum Foto wechselt; die Infoszenen werden dafür kürzer (Gesamtdauer bleibt 22,5 s)."""
     rng = random.Random(seed)
-    hook_d, ende_d = 2.5 * 1.5, 3.5 * 1.5
+    hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
     n = 4  # = vorlagen.MAX_INFO_ZEILEN
-    je = (dauer - hook_d - ende_d) / n
+    je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)) / n
     # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
     weitere = bilder[1:] or bilder[:1]
     info_bilder = [weitere[i % len(weitere)] for i in range(n)]
 
     szenen = [Szene(bilder[0], hook_d, texte.get("hook", []), "hook", BEWEGUNGEN["zoom_out"], "blende")]
+    if sim is not None:
+        szenen.append(Szene(bilder[0], STICK_DAUER, [], "stick", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende", sim=sim))
     letzte_bew, letzter_ueb = "zoom_out", None
     benutzte_ueb: list[str] = []
     for i in range(n):
@@ -306,7 +320,7 @@ def beschreibung(szenen: list[Szene]) -> list[str]:
     for s in szenen:
         bew = next((k for k, v in BEWEGUNGEN.items() if v[0] == s.bewegung[0] and v[1] == s.bewegung[1]
                     and v[2] == s.bewegung[2]), "abschluss")
-        aus.append(f"{s.art}:{bew}/{s.uebergang}")
+        aus.append(f"{s.art}:{'simulation' if s.art == 'stick' else bew}/{s.uebergang}")
     return aus
 
 
@@ -338,6 +352,13 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
             c["schleier"] = Image.new("RGBA", (b, h), farbe(z.stil["farben"]["hintergrund_ende"], 222))
 
     kante = 1080
+    if sz.art == "stick":       # Motiv entsteht Stich für Stich, am Ende Wechsel zum Foto (wie im Prototyp)
+        from .prototyp import deckend, klemmen
+        gestickt = deckend(sz.sim.bild((sek - 0.3) / (STICK_DAUER - 1.3)), (b, h))
+        foto = klemmen((sek - (STICK_DAUER - 0.7)) / 0.5)
+        if foto:
+            gestickt = Image.blend(gestickt, kamera(c["basis"], 0.0, kante, (1.0, 1.0, (0.5, 0.5), (0.5, 0.5))), foto)
+        return gestickt.convert("RGB")
     vorder = kamera(c["basis"], t, kante, sz.bewegung)
     if fmt == "galerie":
         rahmen = vorder.convert("RGBA")
@@ -359,7 +380,7 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
     if "band" in c:
         band = c["band"]
         if fmt == "galerie":
-            y = bild_y + kante - band.height - 60
+            y = bild_y + kante - band.height - GALERIE_UNTEN_FREI
         else:
             y = min(bild_y + kante - band.height / 2, h - REEL_UNTEN_FREI - band.height)
         rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), int(y + hub)))
@@ -380,19 +401,35 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
 # --- Rendern ----------------------------------------------------------------
 def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
             stil_ordner: Path, ziel: Path, cover: Path | None = None, seed: int = 0,
-            metadaten: dict[str, str] | None = None) -> list[str]:
+            metadaten: dict[str, str] | None = None, tonquelle: Path | None = None,
+            stickdatei: Path | None = None, drehen: int = 0, motiv: str | None = None) -> list[str]:
+    """tonquelle: Aufnahme für den Nähmaschinenton (Schleife, Lautstärke angeglichen); ohne sie bleibt der Clip stumm.
+    stickdatei (Datei oder Artikel-ZIP, `drehen` Grad gegen den Uhrzeigersinn): Sticksimulation nach dem Hook (nur Galerie)."""
     b, h = FORMATE[fmt]
     z = Zeichner(stil, stil_ordner)
-    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0))
+    sim = None
+    if stickdatei is not None and fmt == "galerie":
+        from .prototyp import leinen
+        from .sticksim import Sticksimulation
+        sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
+    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
     meta = []
     for k, v in (metadaten or {}).items():
         meta += ["-metadata", f"{k}={v}"]
+    if tonquelle is not None:
+        ton = ["-stream_loop", "-1", "-t", str(GESAMT_DAUER), "-i", str(tonquelle),
+               "-filter_complex",
+               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
+               f"afade=t=out:st={GESAMT_DAUER - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
+               "-map", "0:v", "-map", "[a]"]
+    else:
+        ton = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
     befehl = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{b}x{h}", "-r", str(FPS), "-i", "-",
-        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+        *ton,
         "-shortest", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
         "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "64k",
         *meta, "-movflags", "+faststart", str(ziel),
