@@ -2,3 +2,6 @@
 # 5346-Heissluftballon-Art1010 mehrere Stickdateien; die Regel (größte ZIP) nahm W6-5346-Heissluftballon-Art1010_DST-geteilt.zip,
 # das Motiv dieses Artikels steht in 5346-lillys-balloon.zip.
 stick_zip: Elfenidee-Shop-2018/5346-Heissluftballon-Art1010/5346-lillys-balloon.zip
+# Die Originalfotos im Ordner zeigen den Heißluftballon (anderer Artikel, gleiche Nummer 5346), nicht Lillys Ballon:
+# Zusatzfotos aus dem Ordner ausschließen (Clemens, 13.12.2026, Bogen: die beiden Reihen mit den Originalen sind falsch)
+ohne_zusatz: [5346-Heissluftballon-Art1010]
