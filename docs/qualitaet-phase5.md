@@ -249,3 +249,20 @@ Wunsch von Clemens: Das Video soll beim Wiederholen ohne Sprung von vorn beginne
 ### Drachenfliege: Hatch-Vorschaubilder (13.12.2026)
 Auch nach der automatischen Erkennung blieb ein Vorschaubild mit schwarzem Hintergrund im Video. Clemens hat die Shopbilder auf einem nummerierten Bogen geprüft: 2627 bis 2632 sind Hatch-Vorschaubilder. Eingetragen als `ohne_bilder` in `auftraege/elvesideas/dragonfly-set-rippled-stitch.yml`. Eine sichere automatische Erkennung für dunkle Bilder mit etwas Rauschen (2627, 2628) gibt es nicht, ohne echte Fotos auf dunklem Stoff zu verwerfen.
 Nachtrag 13.12.2026: Das Hatch-Bild bei 14 bis 16 s kam aus dem Originalvideo (`video.mp4`, 9,7 s), nicht aus den Fotos. Für die Drachenfliege `video_ausschnitt: false` im Auftrag: Kamerafahrt statt Video.
+
+## Stand 13.12.2026 abends: Probe mit 12 Artikeln abgenommen, Rollout läuft als Prüflauf
+
+**Abgenommen (Clemens, 13.12.2026):** Grundform B (Stickrahmen, `walnuss`) mit Sticksimulation, Zusatzfotos und Videoausschnitt bzw. Kamerafahrt, im Probelauf mit 12 Artikeln (Image `9d75637`). Küken und Libelle zuletzt; Kites ohne ähnliche Fotos.
+
+**Heute umgesetzt (alle in `main`):** Kennzahlenzeile ohne „trims“ (Sprungstiche ab 3 mm), Drehung `halloween-hippy-bat` 180°, Erkennung von Hatch-Vorschaubildern (`SCHWARZ_MAX`), Schwelle für ähnliche Zusatzfotos (`AEHNLICH = 0,65`), `stick_zip` und `zusatz_drehen` im Auftrag, nahtlose Endlosschleife (die letzten 0,9 s blenden ins erste Bild; Player zeigen beim Wiederholen trotzdem kurz Dunkel, Bild 1 und letztes Bild sind gleich hell), Drachenfliege ohne Hatch (`ohne_bilder` 2627 bis 2632 und `video_ausschnitt: false`, weil das Originalvideo selbst ein Hatch-Bild zeigte). Pull Requests 48 bis 55.
+
+**Lehren für die Durchsicht:** Ein Hatch-Vorschaubild kann auch **im Originalvideo** stecken (nicht nur in Foto-Ordnern); die Prüfbögen zeigen deshalb Standbilder aus dem fertigen Video. Dunkle Hatch-Bilder mit etwas Rauschen (2627, 2628) erkennt die Software nicht sicher; sie stehen im Auftrag. Doppelte Artikelnummern in OneDrive können die falsche ZIP oder falsche Zusatzfotos liefern (Küken und Hase, Nummer 5732): bei Auffälligkeiten `stick_zip` und `ohne_zusatz` setzen.
+
+**Rollout, Schritt 1 (läuft, Prüflauf ohne Veröffentlichung):** `scripts/rollout-probe.sh` rendert alle 106 Artikel mit Originalen im Rahmen-Stil nach `~/sv-probe` bei `adm-cab` (Zusatzbilder, Motivwahl, Medienordner, Rendern, Prüfbögen `pruef-alle/bogen-NN.jpg` mit je 10 Artikeln und 6 Standbildern). Ohne Bewertungs-Zitate und ohne Nähmaschinenton (`--ton`), beides im zweiten Durchgang. Der Lauf dauert etwa 1,5 bis 2 Stunden (Zusatzbilder rechnen allein 30 bis 60 Minuten, einkernig, 1,1 GB Speicher). Gestartet 11:21 UTC.
+
+**Offen für den Rollout:**
+1. Prüfbögen durchsehen; Auffälligkeiten als `auftraege/elvesideas/<slug>.yml` eintragen (Drehung, `stick_zip`, `ohne_bilder`, `ohne_zusatz`, `video_ausschnitt: false`), betroffene Artikel neu rendern.
+2. Artikel, die ohne Originale bleiben: `wollys-sewing-machine` (keine eigenen Bilder, ZIP vorhanden) und Artikel ohne Shopbilder im Cache.
+3. Medienordner für den Dienst: nach Abnahme `medien-alle` nach `/opt/stack/shop-video/medien` (Compose), Image `9d75637` oder neuer eintragen, `--nur-medien` entfernen, wenn alle Artikel im neuen Stil laufen; danach wie beim Massenlauf vom 08.12.2026 von Hand in Stapeln (Abgleich, Rendern abwarten, Galerie).
+4. Nähmaschinenton für Artikel ohne Video (`--ton`): Aufnahme wählt Clemens; Bewertungs-Zitate (`--bewertungen`, Liste vorher von `adm-cab` laden).
+5. WP-Rocket-Cache nach dem Hochladen leeren; Mediathek wächst um rund 4 MB je Artikel (Backup-Größe beobachten).
