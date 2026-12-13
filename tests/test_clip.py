@@ -85,7 +85,7 @@ class TestGrundformE(unittest.TestCase):
         import yaml
         stil = yaml.safe_load((WURZEL / "stil" / "elvesideas" / "stil.yml").read_text(encoding="utf-8"))
         z = clip.Zeichner(stil, WURZEL / "stil" / "elvesideas")
-        zeilen = {"hook": ["Name der Stickerei"], "info": ["49,300 stitches · 13 colours · 7 jump stitches"] * 4,
+        zeilen = {"hook": ["Name der Stickerei"], "info": ["49300 stitches · 13 colours · 7 jump stitches"] * 4,
                   "ende": ["Download now", "elvesideas.com"]}
         for sz in clip.schnittplan(bilder(3), zeilen, seed=5):
             if sz.art == "ende":

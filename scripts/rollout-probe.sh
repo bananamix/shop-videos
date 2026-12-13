@@ -5,6 +5,8 @@
 # Voraussetzung: Image shop-video-renderer:<commit> gebaut (Checkout ~/zusatzbilder-lauf/repo).
 # Nachlauf (14.12.2026): NUR_NEU=1 überspringt Zusatzbilder und Motivwahl (zusatz-alle und motivwahl-alle bleiben), baut Medienordner,
 # Eingang, Video und Prüfbögen neu und sichert die alten Ordner als videos-alle-vorher-<Uhrzeit> und pruef-alle-vorher-<Uhrzeit>.
+# ZUSATZ_NEU=<slug,slug>: nur mit NUR_NEU; bewertet die Zusatzfotos dieser Artikel neu (nach Änderung von ohne_zusatz) und
+# trägt sie in zusatz-alle/zusatzbilder.json ein (Kontaktbogen: zusatz-neu/bogen/).
 # TON=<Pfad der Aufnahme unter ~/eingang-medien/onedrive-originale> legt für Artikel ohne eigenen Ton ton.m4a an (renderer.medien --ton).
 cd ~/sv-probe || exit 1
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
@@ -45,6 +47,22 @@ sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v ~/eingang-medien/onedrive-originale:/orig:ro -v ~/zuordnung-lauf3:/zo:ro \
   -v ~/sv-probe/auftraege-alle:/auf:ro -v ~/sv-probe/motivwahl-alle:/aus shop-video-renderer:$C \
   python3 -m renderer.motivwahl /zo/liste3.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
+fi
+if [ -n "$NUR_NEU" ] && [ -n "$ZUSATZ_NEU" ]; then
+echo "$(date +%T) == Zusatzbilder neu: $ZUSATZ_NEU =="
+rm -rf zusatz-neu
+(cd ~/zusatzbilder-lauf/repo && nice -n 10 ../venv/bin/python -m renderer.zusatzbilder ~/zuordnung-lauf3/liste3.json ~/eingang-medien/onedrive-originale ~/zuordnung-lauf3/artikel --ausgabe ~/sv-probe/zusatz-neu --cache ~/zusatzbilder-lauf/shopbilder --auftraege auftraege/elvesideas --nur "$ZUSATZ_NEU" 2>&1 | grep --line-buffered -v RuntimeWarning | tail -5)
+python3 - <<'PY'
+import json, os
+h = os.path.expanduser("~/sv-probe")
+alt = json.load(open(f"{h}/zusatz-alle/zusatzbilder.json", encoding="utf-8"))
+neu = json.load(open(f"{h}/zusatz-neu/zusatzbilder.json", encoding="utf-8"))
+alt.update(neu)
+json.dump(alt, open(f"{h}/zusatz-alle/zusatzbilder.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+for slug, v in neu.items():
+    print(f"Zusatz {slug}: {v.get('zusatz', v.get('fehler'))}")
+PY
+chmod -R a+rwX zusatz-alle zusatz-neu
 fi
 echo "$(date +%T) == Medienordner =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \

@@ -99,7 +99,7 @@ class Zeichner:
     # --- Text ----------------------------------------------------------------
     def umbrechen(self, text: str, font: ImageFont.FreeTypeFont, max_breite: int) -> list[str]:
         """Höchstens 2 möglichst gleich lange Zeilen; "·" am Zeilenrand fällt weg.
-        Passt ein Umbruch an einem "·", gilt er vor allen anderen ("49,300 stitches · 13 colours" bleibt
+        Passt ein Umbruch an einem "·", gilt er vor allen anderen ("49300 stitches · 13 colours" bleibt
         zusammen, statt "13" und "colours" zu trennen)."""
         if font.getlength(text) <= max_breite:
             return [text]
