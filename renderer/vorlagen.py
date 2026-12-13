@@ -95,7 +95,7 @@ def zeilen_umbruch(text: str, max_zeichen: int) -> list[str] | None:
         return [text]
     woerter = text.split()
     for i in range(len(woerter) - 1, 0, -1):  # erste Zeile so voll wie möglich
-        # "·" am Zeilenrand fällt weg (wie im Clip, `Clip.umbrechen`): "23,900 stitches · 10 colours · 10 trims"
+        # "·" am Zeilenrand fällt weg (wie im Clip, `Clip.umbrechen`): "23900 stitches · 10 colours · 10 trims"
         a, b = " ".join(woerter[:i]).rstrip(" ·"), " ".join(woerter[i:]).lstrip("· ")
         if a and b and len(a) <= max_zeichen:
             return [a, b] if len(b) <= max_zeichen else None

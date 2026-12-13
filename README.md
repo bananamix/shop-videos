@@ -47,7 +47,7 @@ Datei `vorlagen/elvesideas/<name>.yml` anlegen (Muster: `standard.yml`, `xmas.ym
 | `art` | Kategorie FSL, Tag „in the hoop“ oder „ITH“ im Namen | Free standing lace (FSL) |
 | `varianten` | Attribut size / type | 3 sizes: small · medium · large · 23 motifs to choose from |
 | `masse` | Kurzbeschreibung, nur eindeutige Maße ohne Größenauswahl; Zoll aus cm berechnet | Size: 9.7 × 16.6 cm (3.8 × 6.5 in) |
-| `stiche` | Kurzbeschreibung, nur eindeutige Zahlen | 11 colours · 22,500 stitches |
+| `stiche` | Kurzbeschreibung, nur eindeutige Zahlen | 11 colours · 22500 stitches |
 | `gratis`, `download` | Kategorie „free embroidery“ | Free download / sonst leer bzw. Instant download |
 | `formate`, `domain` | `stil.yml` | |
 | `beschreibung_kurz`, `link`, `tag_hashtags` | Beschreibung, Permalink, Tags + Art | |

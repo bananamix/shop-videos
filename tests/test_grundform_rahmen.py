@@ -41,7 +41,7 @@ class StickrahmenTest(unittest.TestCase):
                     self.assertEqual(bild.mode, "RGB")
 
     def test_stichzeile_steht_50_prozent_laenger(self):
-        info = ["Colours: red", "12,300 stitches · 10 colours · no jump stitches", "Sizes: 5 x 7"]
+        info = ["Colours: red", "12300 stitches · 10 colours · no jump stitches", "Sizes: 5 x 7"]
         p = rahmen(info=info)
         d = p.dauern
         self.assertAlmostEqual(d[1] / d[0], 1.5)

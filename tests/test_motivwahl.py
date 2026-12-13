@@ -318,12 +318,12 @@ class KennzahlenTest(unittest.TestCase):
         self.assertEqual(sticksim.spruenge(muster(150)), (1, 0))   # 15 mm: Sprungstich
 
     def test_zeile_fuer_die_collage(self):
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11,800 stitches · 10 colours")
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49,300 stitches · 13 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11800 stitches · 10 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49300 stitches · 13 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}),
-                         "11,800 stitches · 10 colours · no jump stitches")
+                         "11800 stitches · 10 colours · no jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303, "spruenge": 0, "schnitte": 7}),
-                         "49,300 stitches · 13 colours · 7 jump stitches")  # Wege mit Fadenschnitt zählen als Sprungstich, „trims“ steht nicht da
+                         "49300 stitches · 13 colours · 7 jump stitches")  # Wege mit Fadenschnitt zählen als Sprungstich, „trims“ steht nicht da
         self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "spruenge": 2, "schnitte": 1}),
                          "900 stitches · 3 colours · 3 jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 2, "stiche": 500, "spruenge": 1}),
@@ -332,7 +332,7 @@ class KennzahlenTest(unittest.TestCase):
 
     def test_zeile_kommt_immer_in_die_collage(self):
         from renderer.render import mit_stickzeile
-        z = "11,830 stitches · 9 colours"
+        z = "11830 stitches · 9 colours"
         voll = {"hook": ["X"], "info": ["Machine embroidery design", "Size: 9.7 × 9.4 cm", "Formats: dst · pes"]}
         self.assertEqual(mit_stickzeile(voll, z, 4)["info"][-1], z)
         voll["info"].append("4 sizes")
