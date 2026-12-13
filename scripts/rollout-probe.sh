@@ -8,6 +8,7 @@
 # ZUSATZ_NEU=<slug,slug>: nur mit NUR_NEU; bewertet die Zusatzfotos dieser Artikel neu (nach Änderung von ohne_zusatz) und
 # trägt sie in zusatz-alle/zusatzbilder.json ein (Kontaktbogen: zusatz-neu/bogen/).
 # NUR_BOEGEN=1 erzeugt nur die Prüfbögen aus videos-alle/ neu (braucht gültiges sudo, vorher sudo -v).
+# videos-alle/ trägt die Dateinamen wie im Shop (beginnen mit der SKU); videos-alle/slugs.tsv ordnet Datei und Artikel zu.
 # TON=<Pfad der Aufnahme unter ~/eingang-medien/onedrive-originale> legt für Artikel ohne eigenen Ton ton.m4a an (renderer.medien --ton).
 cd ~/sv-probe || exit 1
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
@@ -19,15 +20,23 @@ echo "$(date +%T) == Prüfbögen =="
 sudo -n true 2>/dev/null || { echo "sudo: Passwort nötig, erst sudo -v ausführen"; exit 1; }
 rm -rf pruef-alle; mkdir -p pruef-alle/fr && chmod -R a+rwX pruef-alle
 for v in videos-alle/*.mp4; do
-  s=$(basename $v .mp4); mkdir -p pruef-alle/fr/$s; chmod a+rwx pruef-alle/fr/$s
+  f=$(basename $v .mp4); s=$(awk -F'\t' -v f="$f.mp4" '$1==f{print $2}' videos-alle/slugs.tsv 2>/dev/null); s=${s:-$f}
+  mkdir -p pruef-alle/fr/$s; chmod a+rwx pruef-alle/fr/$s
   sudo docker run --rm --network none -u 1000:1000 --entrypoint ffmpeg -v ~/sv-probe/videos-alle:/v:ro -v ~/sv-probe/pruef-alle/fr/$s:/o shop-video-renderer:$C \
-    -y -loglevel error -i /v/$s.mp4 -vf "fps=1/3.75,scale=240:-1" /o/%d.jpg
+    -y -loglevel error -i /v/$f.mp4 -vf "fps=1/3.75,scale=240:-1" /o/%d.jpg
 done
 ~/zusatzbilder-lauf/venv/bin/python - <<'PY'
 import glob, os, yaml
 from PIL import Image, ImageDraw, ImageFont
 h = os.path.expanduser("~/sv-probe")
 slugs = sorted(os.listdir(f"{h}/pruef-alle/fr"))
+datei = {}
+try:
+    for z in open(f"{h}/videos-alle/slugs.tsv"):
+        a, b = z.rstrip("\n").split("\t")
+        datei[b] = a.removesuffix("-machine-embroidery-design.mp4")
+except OSError:
+    pass
 f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
 k, kopf, je = 240, 34, 10
 for teil in range(0, len(slugs), je):
@@ -42,7 +51,7 @@ for teil in range(0, len(slugs), je):
             y0 = {}
         video = "Video" if os.path.exists(f"{h}/medien-alle/{s}/video.mp4") else "Kamerafahrt"
         zus = len(glob.glob(f"{h}/medien-alle/{s}/zusatz/*"))
-        d.text((6, y + 4), f"{teil + r + 1}  {s}   Drehung {y0.get('drehen')}  {video}  Zusatz {zus}", fill="black", font=f)
+        d.text((6, y + 4), f"{teil + r + 1}  {datei.get(s, s)}   Drehung {y0.get('drehen')}  {video}  Zusatz {zus}", fill="black", font=f)
         for i, p in enumerate(sorted(glob.glob(f"{h}/pruef-alle/fr/{s}/*.jpg"))[:6]):
             b = Image.open(p).convert("RGB"); b.thumbnail((k - 2, k - 2))
             bogen.paste(b, (i * k + 1, y + kopf))
@@ -127,6 +136,7 @@ echo "$(date +%T) == Rendern =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v ~/sv-probe/jobs-alle:/jobs -v ~/sv-probe/medien-alle:/medien:ro shop-video-renderer:$C \
   python3 -m renderer.dienst /jobs --medien /medien --einmal 2>&1 | tail -150 > render-alle.log
 echo "fertig: $(ls jobs-alle/fertig 2>/dev/null | wc -l), fehler: $(ls jobs-alle/fehler 2>/dev/null | wc -l)"
-find jobs-alle/fertig -name '*.mp4' -exec sh -c 'cp "$1" videos-alle/$(basename $(dirname "$1")).mp4' _ {} \;
+# Dateiname wie im Shop (beginnt mit der SKU); slugs.tsv ordnet Datei und Artikel zu
+find jobs-alle/fertig -name '*.mp4' -exec sh -c 'cp "$1" videos-alle/ && printf "%s\t%s\n" "$(basename "$1")" "$(basename $(dirname "$1"))" >> videos-alle/slugs.tsv' _ {} \;
 boegen
 echo "$(date +%T) == ALLES FERTIG =="
