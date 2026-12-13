@@ -144,9 +144,16 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
     return min(kandidaten, key=lambda z: (-(originale / z).stat().st_size, z))
 
 
-def gewaehlte_zip(liste: dict, slug: str, originale: Path) -> str | None:
+def gewaehlte_zip(liste: dict, slug: str, originale: Path, fest: str | None = None) -> str | None:
     """Die ZIP für die Sticksimulation, nach der aktuellen Regel aus der Liste aller ZIPs berechnet (nicht aus
-    `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf)."""
+    `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf).
+
+    `fest` (`stick_zip` in auftraege/<shop>/<slug>.yml) gilt vor der Regel: nötig, wenn Artikelnummern in der
+    OneDrive-Ablage doppelt vergeben sind (freshly-hatched-chick: Variante 5732 ist auch die Nummer des Osterhasen)."""
+    if fest:
+        if not (originale / fest).is_file():
+            raise ValueError(f"stick_zip nicht gefunden: {fest}")
+        return fest
     zips = liste.get("stickdateien", {}).get(slug)
     if not zips:
         return liste.get("stickdatei_wahl", {}).get(slug)

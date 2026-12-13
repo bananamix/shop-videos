@@ -51,6 +51,20 @@ class TestZuordnung(unittest.TestCase):
         self.assertFalse(zuordnung.ist_sammel_zip(ordner / "5432-Set.zip"))
         self.assertEqual(zuordnung.gewaehlte_zip(liste, "vegetable-set1", self.w), "2017/5432-Set/5432-Set.zip")
 
+    def test_feste_zip_gilt_vor_der_regel(self):
+        import zipfile
+        for rel, inhalt in (("2024/5731-Kueken/5732-chick-medium.zip", b"k"), ("2024/5732-Hase/5732-Hase.zip", b"h" * 9000)):
+            (self.w / rel).parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(self.w / rel, "w") as z:
+                z.writestr("a.vp3", inhalt)
+        liste = {"stickdateien": {"chick": ["2024/5731-Kueken/5732-chick-medium.zip", "2024/5732-Hase/5732-Hase.zip"]},
+                 "artikel": {"chick": {"nummern": ["5728", "5732"]}}}
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w), "2024/5732-Hase/5732-Hase.zip")   # die Regel nimmt die größere
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w, "2024/5731-Kueken/5732-chick-medium.zip"),
+                         "2024/5731-Kueken/5732-chick-medium.zip")
+        with self.assertRaises(ValueError):
+            zuordnung.gewaehlte_zip(liste, "chick", self.w, "2024/gibt-es-nicht.zip")
+
     def test_zip_mit_garnfarben_vor_groesserer_nur_dst(self):
         import zipfile
         ordner = self.w / "2018/5432-Vogel"
