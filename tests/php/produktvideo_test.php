@@ -50,11 +50,20 @@ namespace {
 	function is_wp_error( $x ) { return $x instanceof WP_Error; }
 	function rest_ensure_response( $x ) { return $x; }
 	function clean_post_cache( $id ) {}
+	function wp_get_attachment_url( $id ) { return isset( $GLOBALS['posts'][ $id ] ) ? "https://x/v$id.mp4" : false; }
+	function wp_get_attachment_image_url( $id, $g ) { return isset( $GLOBALS['posts'][ $id ] ) ? "https://x/p$id.jpg" : false; }
+	function wp_get_attachment_metadata( $id ) { return $GLOBALS['anhang_meta'][ $id ] ?? false; }
+	function get_post_time( $f, $gmt, $id ) { return '2026-12-08T05:46:48+00:00'; }
+	function get_the_title( $id ) { return 'Produkt ' . $id; }
+	function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
+	function wp_json_encode( $x, $f = 0 ) { return json_encode( $x, $f ); }
+	function is_singular( $t ) { return $GLOBALS['seite'] === $t; }
+	function get_queried_object_id() { return 100; }
 	function wp_delete_attachment( $id, $f ) { $GLOBALS['geloescht'][] = $id; unset( $GLOBALS['posts'][ $id ] ); }
 
 	function post( $id, $typ, $felder = array() ) {
 		$GLOBALS['posts'][ $id ] = (object) array_merge( array( 'ID' => $id, 'post_type' => $typ, 'post_status' => 'publish',
-			'post_mime_type' => '', 'post_author' => 7, 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ), $felder );
+			'post_mime_type' => '', 'post_excerpt' => '', 'post_author' => 7, 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ), $felder );
 	}
 
 	require __DIR__ . '/../../wordpress/mu-plugins/elvesideas-produktvideo.php';
@@ -114,6 +123,36 @@ namespace {
 	pruefe( false !== strpos( $neu, 'muted="muted"' ) && false !== strpos( $neu, 'poster="https://x/p.jpg"' ) && false !== strpos( $neu, 'loop="loop"' ), 'übrige Attribute bleiben' );
 	pruefe( false !== strpos( elvesideas_pv_video_html( '<video class="wp-post-video" src="v.mp4">' ), '<video preload="none" class' ), 'preload ergänzt, wenn es fehlt' );
 	pruefe( '<video autoplay class="anders">' === elvesideas_pv_video_html( '<video autoplay class="anders">' ), 'fremde Videos unverändert' );
+
+	// VideoObject
+	$GLOBALS['anhang_meta'] = array( 310 => array( 'length' => 22.5 ) );
+	post( 310, 'attachment', array( 'post_mime_type' => 'video/mp4', 'post_title' => 'Chick – Machine Embroidery Design', 'post_content' => 'Cute chick. Formats: dst, pes.' ) );
+	post( 311, 'attachment', array( 'post_mime_type' => 'image/jpeg' ) );
+	post( 312, 'attachment', array( 'post_mime_type' => 'video/mp4' ) );
+	update_post_meta( 100, '_wc_video_gallery', array(
+		array( 'id' => 310, 'source_type' => 'attachment', 'position' => 0, 'poster_id' => 311 ),
+		array( 'id' => 312, 'source_type' => 'attachment', 'position' => 1, 'poster_id' => 0 ),   // ohne Poster: nichts ausgeben
+		array( 'id' => 311, 'source_type' => 'attachment', 'position' => 2, 'poster_id' => 0 ),   // kein Video
+		array( 'id' => 0, 'source_type' => 'external', 'position' => 3 ),
+	) );
+	$vo = elvesideas_pv_videoobjekte( 100 );
+	pruefe( count( $vo ) === 1, 'VideoObject nur für Video mit Poster' );
+	pruefe( $vo[0]['@type'] === 'VideoObject' && $vo[0]['name'] === 'Chick – Machine Embroidery Design'
+		&& $vo[0]['description'] === 'Cute chick. Formats: dst, pes.' && $vo[0]['contentUrl'] === 'https://x/v310.mp4'
+		&& $vo[0]['thumbnailUrl'] === 'https://x/p311.jpg' && $vo[0]['uploadDate'] === '2026-12-08T05:46:48+00:00', 'Felder aus Anhang und Poster' );
+	pruefe( $vo[0]['duration'] === 'PT22.5S', 'Dauer aus den Metadaten' );
+	$GLOBALS['anhang_meta'][310]['length'] = 30;
+	pruefe( elvesideas_pv_videoobjekte( 100 )[0]['duration'] === 'PT30S', 'ganze Sekunden ohne Nachkommastelle' );
+	unset( $GLOBALS['anhang_meta'][310] );
+	pruefe( ! isset( elvesideas_pv_videoobjekte( 100 )[0]['duration'] ), 'ohne Metadaten keine erfundene Dauer' );
+	$GLOBALS['posts'][310]->post_content = ''; $GLOBALS['posts'][310]->post_title = '';
+	$vo = elvesideas_pv_videoobjekte( 100 );
+	pruefe( $vo[0]['name'] === 'Produkt 100' && $vo[0]['description'] === 'Produkt 100', 'Rückfall auf Produkttitel' );
+	$GLOBALS['posts'][310]->post_title = 'A </script><b>'; 
+	$GLOBALS['seite'] = 'page'; ob_start(); elvesideas_pv_jsonld(); pruefe( '' === ob_get_clean(), 'außerhalb von Produktseiten keine Ausgabe' );
+	$GLOBALS['seite'] = 'product'; ob_start(); elvesideas_pv_jsonld(); $aus = ob_get_clean();
+	pruefe( 1 === substr_count( $aus, 'application/ld+json' ) && 1 === substr_count( $aus, '</script>' ), 'Ausgabe: ein Block, </script> im Titel entschärft' );
+	pruefe( null !== json_decode( strip_tags( $aus ), true ), 'Ausgabe ist gültiges JSON' );
 
 	echo $fehler ? "$fehler Fehler" . PHP_EOL : 'alle ok' . PHP_EOL;
 	exit( $fehler ? 1 : 0 );

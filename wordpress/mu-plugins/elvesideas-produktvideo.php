@@ -2,7 +2,7 @@
 /**
  * Plugin Name: elvesideas Produktvideo
  * Description: REST-Endpunkt, mit dem der Benutzer medien-bot genau ein Feld setzt: das Galerie-Video eines Produkts.
- * Version: 0.2.0
+ * Version: 0.3.0
  *
  * Quelle: Repo bananamix/shop-videos, wordpress/mu-plugins/. Konzept: bananamix/vps-ops,
  * docs/shops/konzept-shop-videos.md, Abschnitt 3.4 (Weg B: WooCommerce-Galerie-Video `_wc_video_gallery`).
@@ -31,6 +31,67 @@ const ELVESIDEAS_PV_KLASSE     = 'Automattic\\WooCommerce\\Internal\\ProductGall
 
 add_action( 'rest_api_init', 'elvesideas_pv_routen' );
 add_filter( 'woocommerce_single_product_video_thumbnail_html', 'elvesideas_pv_video_html' );
+add_action( 'wp_head', 'elvesideas_pv_jsonld', 30 );
+
+/**
+ * VideoObject (JSON-LD) für die Galerie-Videos eines Produkts.
+ *
+ * Geprüft 13.12.2026 an der Live-Seite Freshly Hatched Chick: Flatsome/Yoast-Schema enthalten kein VideoObject und
+ * kein `video` im Product, nichts wird doppelt ausgegeben. Titel, Beschreibung und Alt-Text kommen aus der Mediathek
+ * (vom Upload-Schritt gesetzt), Poster und Dauer aus den Anhängen. Ohne Video-URL oder Poster wird nichts ausgegeben.
+ * uploadDate ist das Datum des Anhangs. Die Dauer steht nur, wenn WordPress sie gelesen hat (Metadaten `length`).
+ */
+function elvesideas_pv_videoobjekte( $produkt_id ) {
+	$ergebnis = array();
+	foreach ( elvesideas_pv_lesen( $produkt_id ) as $e ) {
+		if ( empty( $e['id'] ) || ( isset( $e['source_type'] ) && 'attachment' !== $e['source_type'] ) ) {
+			continue;
+		}
+		$video = get_post( (int) $e['id'] );
+		if ( ! $video || 'attachment' !== $video->post_type || 0 !== strpos( (string) $video->post_mime_type, 'video/' ) ) {
+			continue;
+		}
+		$url    = wp_get_attachment_url( $video->ID );
+		$poster = ! empty( $e['poster_id'] ) ? wp_get_attachment_image_url( (int) $e['poster_id'], 'full' ) : false;
+		if ( ! $url || ! $poster ) {
+			continue;
+		}
+		$name         = trim( (string) $video->post_title ) !== '' ? trim( (string) $video->post_title ) : get_the_title( $produkt_id );
+		$beschreibung = trim( wp_strip_all_tags( (string) $video->post_content ) );
+		if ( '' === $beschreibung ) {
+			$beschreibung = trim( wp_strip_all_tags( (string) $video->post_excerpt ) );
+		}
+		if ( '' === $beschreibung ) {
+			$beschreibung = $name;
+		}
+		$objekt = array(
+			'@context'     => 'https://schema.org',
+			'@type'        => 'VideoObject',
+			'name'         => $name,
+			'description'  => $beschreibung,
+			'thumbnailUrl' => $poster,
+			'contentUrl'   => $url,
+			'uploadDate'   => get_post_time( 'c', true, $video->ID ),
+		);
+		$daten = wp_get_attachment_metadata( $video->ID );
+		if ( is_array( $daten ) && ! empty( $daten['length'] ) && is_numeric( $daten['length'] ) ) {
+			$objekt['duration'] = 'PT' . rtrim( rtrim( number_format( (float) $daten['length'], 1, '.', '' ), '0' ), '.' ) . 'S';
+		}
+		$ergebnis[] = $objekt;
+	}
+	return $ergebnis;
+}
+
+function elvesideas_pv_jsonld() {
+	if ( ! function_exists( 'is_singular' ) || ! is_singular( 'product' ) ) {
+		return;
+	}
+	foreach ( elvesideas_pv_videoobjekte( get_queried_object_id() ) as $objekt ) {
+		echo '<script type="application/ld+json">',
+			wp_json_encode( $objekt, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ),
+			'</script>', "\n";
+	}
+}
 
 /**
  * Galerie-Video erst laden, wenn seine Folie gezeigt wird.
