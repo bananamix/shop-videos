@@ -214,8 +214,8 @@ Die 25 Templates unterscheiden sich nur in Kleinigkeiten (Schrift, Tönung, Wisc
 |---|---|---|---|
 | A Leinen und Karten | `karten` | Hook-Karte, Nahaufnahme, Collage aus Karten, Videokarte | bisher, alle 25 Templates |
 | B Stickrahmen-Bühne | `rahmen` | alles in einem runden Holzrahmen: Foto, Sticksimulation, je Infozeile ein Foto (Wechsel wie ein Uhrzeiger), Text unter dem Rahmen, Zitat als Stoffbild, Video im Rahmen; zum Abschluss öffnet sich der Kreis | Probe (`renderer/grundform_rahmen.py`); 4 Probevideos am 12.12.2026 gerendert (Image `8c34bb8`). Danach Rahmen kleiner und höher, Text direkt darunter: unten bleiben 120 px frei, dort lag in der Medienwiedergabe die Player-Leiste über der zweiten Zeile |
-| C Garnrollen-Farbkapitel | – | geplant | |
-| D Vorher/Nachher | – | geplant | |
+| ~~C Garnrollen-Farbkapitel~~ | – | **verworfen** (Clemens, 13.12.2026) | wird nicht gebaut |
+| ~~D Vorher/Nachher~~ | – | **verworfen** (Clemens, 13.12.2026) | wird nicht gebaut |
 | E Kamerafahrt (bisher veröffentlicht) | `kamerafahrt` (Renderer `renderer/clip.py`, Galerie-Stil `default`) | Foto vollflächig und quadratisch zugeschnitten, Kamerafahrt (Zoom, Schwenk, Detail) mit Easing `weich()`, Textband mit Inter, Übergänge Blende, Schieben, Wischen, Kreis, Zoom, Abschluss mit Logo und „Download now“, fest 15 s | in Betrieb: seit 08.12.2026 alle 107 Artikel im Shop elvesideas. Festgehalten am 13.12.2026 (Wunsch Clemens), damit der Stand der Webseite als Grundform benannt ist. Seit 13.12.2026 per `grundform: kamerafahrt` in `auftraege/<shop>/<slug>.yml` (stick.yml) oder `form` der Variante wählbar; neue Regeln siehe unten |
 
 Farbwelt `welt` (nur für Grundformen außer A): `walnuss` (Standard seit 12.12.2026, Entscheidung Clemens), `hell` (Leinen in der Tönung des Templates), `anthrazit`, `nacht`. Die anderen Welten bleiben, je Artikel in `auftraege/<shop>/<slug>.yml` setzbar.
@@ -230,6 +230,8 @@ Farbwelt `welt` (nur für Grundformen außer A): `walnuss` (Standard seit 12.12.
 1. **Kennzahlzeile aus der Stickdatei:** Stiche, Farben und Sprungstiche kommen wie in der Collage aus der Stickdatei (`sticksim.kennzahlen`), nicht aus der Shop-Beschreibung (`{stiche}`). Es gelten dieselben Regeln: keine „trims“, jeder Weg ab 3 mm ist ein Sprungstich, „no jump stitches“, Stiche ab 1.000 auf Hunderter gerundet. Ohne Stickdatei bleibt der Wert aus der Beschreibung.
 2. **Nähmaschinenton:** Artikel ohne eigenes Video bekommen den Ton einer ausgewählten Aufnahme (`renderer.medien --ton`, `docs/server.md`) statt Stille.
 3. **Freie Fläche unten:** Unten bleiben 120 px ohne Text, damit die Player-Leiste der Medienwiedergabe keine Zeile verdeckt (wie bei Grundform B).
+
+Welcher Artikel welche Grundform bekommt: Vorschlag in `docs/grundformen-verteilung.md` (noch nicht abgenommen).
 
 Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `grundform: rahmen` und `welt: walnuss` ergänzen, oder dauerhaft in `auftraege/<shop>/<slug>.yml` (übernimmt `renderer.medien` in `stick.yml`). Erst nach Abnahme der Probevideos werden die Grundformen fest auf die Artikel verteilt.
 
