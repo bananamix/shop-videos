@@ -129,25 +129,23 @@ class TextbereichTest(unittest.TestCase):
             self.assertLess(unten.max(), 120, t)      # kein heller Text auf dem dunklen Grund
 
 
-class OriginaleGanzTest(unittest.TestCase):
-    def test_originale_ganz_shopfotos_zugeschnitten(self):
-        """Schrift am Rand eines Originals darf der Kreis nicht abschneiden (Probe doodle-motorhome, 12.12.2026)."""
+class FormatfuellendTest(unittest.TestCase):
+    def test_originale_fuellen_den_kreis(self):
+        """Alle Fotos im Rahmen füllen den Kreis ganz, auch Originale (Clemens, 13.12.2026): kein Bild im Bild,
+        keine unscharfe Kopie ringsum, die Ränder liegen hinter dem Holzring."""
         from PIL import Image, ImageDraw
         orig = Image.new("RGB", (1600, 1200), (240, 240, 240))
-        ImageDraw.Draw(orig).rectangle([0, 1100, 1599, 1199], fill=(200, 20, 20))     # Schrift am unteren Rand
+        ImageDraw.Draw(orig).rectangle([0, 1100, 1599, 1199], fill=(200, 20, 20))     # Streifen am unteren Rand
         v = Variante(name="probe", form="rahmen", welt="walnuss")
         p = Stickrahmen(bilder(), TEXTE, "galerie", STIL, STIL_ORDNER, seed=1, variante=v, zusatz=[orig])
-        self.assertEqual(sum(p.ganz), 1)
-        self.assertEqual(p.ganz[0], False)                       # Hauptfoto aus dem Shop
-        i = p.ganz.index(True)
-        foto = np.asarray(p.fotos[i])
-        # der rote Streifen liegt ganz im Bild: im Kreis (Radius d/2) sichtbar, auch an der Unterkante
-        rot = (foto[..., 0] == 200) & (foto[..., 1] == 20)        # nur die scharfen Pixel des Originals, nicht die unscharfe Kopie
-        ys, xs = np.nonzero(rot)
-        d = p.d
-        mitte = (d - 1) / 2
-        self.assertGreater(len(ys), 0)
-        self.assertLess(np.hypot(xs - mitte, ys - mitte).max(), d / 2)
+        self.assertFalse(hasattr(p, "ganz"))
+        for foto in p.fotos:
+            a = np.asarray(foto)
+            self.assertEqual(a.shape[:2], (p.d, p.d))
+        # ein einfarbiges Original füllt auch die Kreismitte-Ränder: keine dunklere Umrandung wie bei der unscharfen Kopie
+        from renderer.grundform_rahmen import kreis_foto
+        grau = np.asarray(kreis_foto(Image.new("RGB", (1600, 1200), (240, 240, 240)), 600))
+        self.assertTrue((grau == 240).all())
 
     def test_standardwelt_walnuss(self):
         self.assertEqual(Variante(name="x").welt, "walnuss")
