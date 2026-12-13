@@ -67,8 +67,11 @@ def stickdatei_kopieren(zip_pfad: Path, motiv: str | None, ziel: Path) -> str:
         return _motivname(wahl.filename)
 
 
-def zusatzfoto_kopieren(quelle: Path, ziel: Path) -> None:
+def zusatzfoto_kopieren(quelle: Path, ziel: Path, drehen: int = 0) -> None:
+    """Kopiert ein Zusatzfoto verkleinert; `drehen` in Grad im Uhrzeigersinn (Vielfache von 90, `zusatz_drehen`)."""
     bild = ImageOps.exif_transpose(Image.open(quelle)).convert("RGB")
+    bild = {0: bild, 90: bild.transpose(Image.ROTATE_270), 180: bild.transpose(Image.ROTATE_180),
+            270: bild.transpose(Image.ROTATE_90)}[int(drehen) % 360]
     bild.thumbnail((ZUSATZ_KANTE, ZUSATZ_KANTE), Image.LANCZOS)
     bild.save(ziel, quality=88)
 
@@ -161,7 +164,7 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         fotos = []
         for i, rel in enumerate((zusatz or {}).get(slug, {}).get("zusatz", []), 1):
             (ordner / "zusatz").mkdir(exist_ok=True)
-            zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg")
+            zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg", int(auftrag.get("zusatz_drehen") or 0))
             fotos.append(rel)
         videos = [originale / v for v in liste.get("artikel", {}).get(slug, {}).get("videos", [])]
         mit_video = mit_video and auftrag.get("video_ausschnitt", True) is not False

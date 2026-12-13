@@ -63,6 +63,22 @@ class MedienTest(Basis):
         from renderer import sticksim
         self.assertEqual(len(sticksim.stiche(ordner / "stick.pes")), len(sticksim.stiche(self.zip, "5432-Test/Nest")))
 
+    def test_zusatzfotos_im_uhrzeigersinn_drehen(self):
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        with Image.open(self.ziel / "chick" / "zusatz" / "02.jpg") as vorher:
+            gross = vorher.size                                               # 3200x2400 -> 1600 x 1200
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, auftrag={"zusatz_drehen": 90})
+        with Image.open(self.ziel / "chick" / "zusatz" / "02.jpg") as gedreht:
+            self.assertEqual(gedreht.size, (gross[1], gross[0]))              # Quer wird hoch
+        # Obere linke Ecke des Quellbilds liegt nach 90° im Uhrzeigersinn oben rechts
+        quelle = Image.new("RGB", (40, 20), (255, 255, 255)); quelle.paste((255, 0, 0), (0, 0, 10, 10))
+        quelle.save(self.tmp / "q.png")
+        medien.zusatzfoto_kopieren(self.tmp / "q.png", self.tmp / "z.jpg", 90)
+        with Image.open(self.tmp / "z.jpg") as z:
+            self.assertEqual(z.size, (20, 40))
+            r, g, b = z.getpixel((15, 5))
+            self.assertGreater(r, 200); self.assertLess(g, 90)
+
     def test_drehung_aus_dem_auftrag(self):
         plus = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb,
                                   auftrag={"stick_drehen_plus": 90})
