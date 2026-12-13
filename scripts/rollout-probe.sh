@@ -1,0 +1,87 @@
+#!/bin/bash
+# Rollout-Probe (13.12.2026): alle Artikel im Rahmen-Stil rendern, nur in Prüfordnern bei adm-cab (~/sv-probe).
+# Nichts wird veröffentlicht: kein Upload, kein n8n. Am Ende liegen Prüfbögen mit je 6 Standbildern je Artikel in pruef-alle/.
+# Start (nach "sudo -v"):  nohup nice -n 10 bash scripts/rollout-probe.sh > ~/sv-probe/alle.log 2>&1 &
+# Voraussetzung: Image shop-video-renderer:<commit> aus origin/main gebaut (Checkout ~/zusatzbilder-lauf/repo).
+cd ~/sv-probe || exit 1
+( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
+trap 'kill $KA 2>/dev/null' EXIT
+C=$(git -C ~/zusatzbilder-lauf/repo rev-parse --short=7 HEAD)
+S=$(python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/zuordnung-lauf3/liste3.json')));print(','.join(sorted(d['artikel'])))")
+echo "$(date +%T) Start, Image $C, $(echo $S | tr ',' '\n' | wc -l) Artikel"
+rm -rf auftraege-alle zusatz-alle motivwahl-alle medien-alle jobs-alle videos-alle pruef-alle
+mkdir -p auftraege-alle motivwahl-alle medien-alle jobs-alle/eingang videos-alle pruef-alle
+for s in ${S//,/ }; do
+  echo "grundform: rahmen" > auftraege-alle/$s.yml
+  if [ -f ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml ]; then cat ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml >> auftraege-alle/$s.yml; fi
+done
+chmod -R a+rwX auftraege-alle motivwahl-alle medien-alle jobs-alle
+echo "$(date +%T) == Zusatzbilder (Fortschritt: zusatz-alle.log) =="
+(cd ~/zusatzbilder-lauf/repo && nice -n 10 ../venv/bin/python -m renderer.zusatzbilder ~/zuordnung-lauf3/liste3.json ~/eingang-medien/onedrive-originale ~/zuordnung-lauf3/artikel --ausgabe ~/sv-probe/zusatz-alle --cache ~/zusatzbilder-lauf/shopbilder --auftraege auftraege/elvesideas --nur "$S" 2>&1 | grep --line-buffered -v RuntimeWarning > ~/sv-probe/zusatz-alle.log)
+tail -3 zusatz-alle.log
+chmod -R a+rwX zusatz-alle
+echo "$(date +%T) == Motivwahl =="
+sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
+  -v ~/eingang-medien/onedrive-originale:/orig:ro -v ~/zuordnung-lauf3:/zo:ro \
+  -v ~/sv-probe/auftraege-alle:/auf:ro -v ~/sv-probe/motivwahl-alle:/aus shop-video-renderer:$C \
+  python3 -m renderer.motivwahl /zo/liste3.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
+echo "$(date +%T) == Medienordner =="
+sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
+  -v ~/eingang-medien/onedrive-originale:/orig:ro -v ~/zuordnung-lauf3:/zo:ro \
+  -v ~/sv-probe/motivwahl-alle:/mw:ro -v ~/sv-probe/zusatz-alle:/zu:ro \
+  -v ~/sv-probe/auftraege-alle:/auf:ro -v ~/sv-probe/medien-alle:/medien shop-video-renderer:$C \
+  python3 -m renderer.medien /zo/liste3.json /orig --ziel /medien --nur $S \
+  --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf 2>&1 | tee medien-alle.log | tail -3
+echo "Medienordner: $(ls medien-alle | wc -l)"
+echo "$(date +%T) == Eingang =="
+for s in ${S//,/ }; do
+  [ -d medien-alle/$s ] || { echo "ohne Medienordner: $s"; continue; }
+  [ -d ~/zusatzbilder-lauf/shopbilder/$s ] || { echo "ohne Shopbilder: $s"; continue; }
+  mkdir -p jobs-alle/eingang/$s/bilder
+  cp ~/zuordnung-lauf3/artikel/$s/produkt.json jobs-alle/eingang/$s/
+  n=0; for f in $(ls ~/zusatzbilder-lauf/shopbilder/$s/); do
+    n=$((n+1)); id=${f%%.*}; cp ~/zusatzbilder-lauf/shopbilder/$s/$f jobs-alle/eingang/$s/bilder/$(printf '%02d' $n)-$id.jpg
+  done
+  touch jobs-alle/eingang/$s/bereit
+done
+chmod -R a+rwX jobs-alle
+echo "Im Eingang: $(ls jobs-alle/eingang | wc -l)"
+echo "$(date +%T) == Rendern =="
+sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v ~/sv-probe/jobs-alle:/jobs -v ~/sv-probe/medien-alle:/medien:ro shop-video-renderer:$C \
+  python3 -m renderer.dienst /jobs --medien /medien --einmal 2>&1 | tail -150 > render-alle.log
+echo "fertig: $(ls jobs-alle/fertig 2>/dev/null | wc -l), fehler: $(ls jobs-alle/fehler 2>/dev/null | wc -l)"
+find jobs-alle/fertig -name '*.mp4' -exec sh -c 'cp "$1" videos-alle/$(basename $(dirname "$1")).mp4' _ {} \;
+echo "$(date +%T) == Prüfbögen =="
+mkdir -p pruef-alle/fr && chmod -R a+rwX pruef-alle
+for v in videos-alle/*.mp4; do
+  s=$(basename $v .mp4); mkdir -p pruef-alle/fr/$s; chmod a+rwx pruef-alle/fr/$s
+  sudo docker run --rm --network none -u 1000:1000 --entrypoint ffmpeg -v ~/sv-probe/videos-alle:/v:ro -v ~/sv-probe/pruef-alle/fr/$s:/o shop-video-renderer:$C \
+    -y -loglevel error -i /v/$s.mp4 -vf "fps=1/3.75,scale=240:-1" /o/%d.jpg
+done
+~/zusatzbilder-lauf/venv/bin/python - <<'PY'
+import glob, os, yaml
+from PIL import Image, ImageDraw, ImageFont
+h = os.path.expanduser("~/sv-probe")
+slugs = sorted(os.listdir(f"{h}/pruef-alle/fr"))
+f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+k, kopf, je = 240, 34, 10
+for teil in range(0, len(slugs), je):
+    gruppe = slugs[teil:teil + je]
+    bogen = Image.new("RGB", (6 * k, len(gruppe) * (k + kopf)), "white")
+    d = ImageDraw.Draw(bogen)
+    for r, s in enumerate(gruppe):
+        y = r * (k + kopf)
+        try:
+            y0 = yaml.safe_load(open(f"{h}/medien-alle/{s}/stick.yml")) or {}
+        except Exception:
+            y0 = {}
+        video = "Video" if os.path.exists(f"{h}/medien-alle/{s}/video.mp4") else "Kamerafahrt"
+        zus = len(glob.glob(f"{h}/medien-alle/{s}/zusatz/*"))
+        d.text((6, y + 4), f"{teil + r + 1}  {s}   Drehung {y0.get('drehen')}  {video}  Zusatz {zus}", fill="black", font=f)
+        for i, p in enumerate(sorted(glob.glob(f"{h}/pruef-alle/fr/{s}/*.jpg"))[:6]):
+            b = Image.open(p).convert("RGB"); b.thumbnail((k - 2, k - 2))
+            bogen.paste(b, (i * k + 1, y + kopf))
+    bogen.save(f"{h}/pruef-alle/bogen-{teil // je + 1:02d}.jpg", quality=80)
+print("Bögen:", len(range(0, len(slugs), je)))
+PY
+echo "$(date +%T) == ALLES FERTIG =="
