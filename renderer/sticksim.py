@@ -147,17 +147,17 @@ def spruenge(muster, grenze: int = 120, mindest: int = 30) -> tuple[int, int]:
 
 
 def kennzahlen_text(k: dict[str, int]) -> str:
-    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches",
-    "49,300 stitches · 13 colours · 7 trims · no jump stitches". Gezählt werden Wege ab 3 mm (`spruenge`): "trims" mit
-    Fadenschnitt, "jump stitches" ohne. Ohne Sprungstiche steht „no jump stitches“ da (Verkaufsargument).
+    """Zeile für die Collage, z. B. "11,800 stitches · 10 colours · no jump stitches" oder
+    "49,300 stitches · 13 colours · 3 jump stitches". Nur Stiche, Farben und Sprungstiche: jeder Weg ab 3 mm
+    zählt als Sprungstich, mit oder ohne Fadenschnitt (`spruenge` + `schnitte`); „trims“ werden nicht genannt
+    (Clemens, 13.12.2026: bei der Hippie-Fledermaus, Farbe 450, liegen drei Blumen mehr als 3 mm auseinander).
+    Ohne Sprungstiche steht „no jump stitches“ da (Verkaufsargument).
     Stiche auf Hunderter gerundet (ab 1.000): Die Formate einer ZIP weichen um einige Dutzend Stiche
     voneinander ab (doodle-bird-love-letter: 11,776 bis 11,798), eine genaue Zahl wäre nur scheinbar genau."""
     stiche = k["stiche"] if k["stiche"] < 1000 else int(round(k["stiche"] / 100) * 100)
     teile = [f"{stiche:,} stitches", f"{k['farben']} colour" + ("s" if k["farben"] != 1 else "")]
-    if k.get("schnitte"):               # Wege mit Fadenschnitt: schneidet die Maschine
-        teile.append(f"{k['schnitte']} trim" + ("s" if k["schnitte"] != 1 else ""))
     if "spruenge" in k:
-        n = k["spruenge"]
+        n = k["spruenge"] + k.get("schnitte", 0)    # jeder Weg ab 3 mm zählt, mit oder ohne Fadenschnitt
         teile.append("no jump stitches" if n == 0 else f"{n} jump stitch" + ("es" if n != 1 else ""))
     return " · ".join(teile)
 

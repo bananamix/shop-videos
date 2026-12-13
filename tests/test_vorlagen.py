@@ -177,10 +177,10 @@ class TestShopdaten(unittest.TestCase):
         self.assertNotIn("stitches", " ".join(t["info"]))  # letzte Zeile hat den geringsten Vorrang
 
     def test_umbruch_laesst_den_punkt_am_zeilenrand_weg(self):
-        for text, soll in [("23,900 stitches · 10 colours · 10 trims · no jump stitches",
-                            ["23,900 stitches · 10 colours", "10 trims · no jump stitches"]),
-                           ("36,200 stitches · 12 colours · 24 trims · no jump stitches",
-                            ["36,200 stitches · 12 colours", "24 trims · no jump stitches"])]:
+        for text, soll in [("23,900 stitches · 10 colours · no jump stitches",
+                            ["23,900 stitches · 10 colours", "no jump stitches"]),
+                           ("36,200 stitches · 12 colours · 24 jump stitches",
+                            ["36,200 stitches · 12 colours", "24 jump stitches"])]:
             self.assertEqual(zeilen_umbruch(text, 28), soll)
 
     def test_zeilen_umbruch(self):
