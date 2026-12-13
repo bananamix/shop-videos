@@ -7,12 +7,50 @@
 # Eingang, Video und Prüfbögen neu und sichert die alten Ordner als videos-alle-vorher-<Uhrzeit> und pruef-alle-vorher-<Uhrzeit>.
 # ZUSATZ_NEU=<slug,slug>: nur mit NUR_NEU; bewertet die Zusatzfotos dieser Artikel neu (nach Änderung von ohne_zusatz) und
 # trägt sie in zusatz-alle/zusatzbilder.json ein (Kontaktbogen: zusatz-neu/bogen/).
+# NUR_BOEGEN=1 erzeugt nur die Prüfbögen aus videos-alle/ neu (braucht gültiges sudo, vorher sudo -v).
 # TON=<Pfad der Aufnahme unter ~/eingang-medien/onedrive-originale> legt für Artikel ohne eigenen Ton ton.m4a an (renderer.medien --ton).
 cd ~/sv-probe || exit 1
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
 trap 'kill $KA 2>/dev/null' EXIT
 C=$(git -C ~/zusatzbilder-lauf/repo rev-parse --short=7 HEAD)
 S=$(python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/zuordnung-lauf3/liste3.json')));print(','.join(sorted(d['artikel'])))")
+boegen() {
+echo "$(date +%T) == Prüfbögen =="
+sudo -n true 2>/dev/null || { echo "sudo: Passwort nötig, erst sudo -v ausführen"; exit 1; }
+rm -rf pruef-alle; mkdir -p pruef-alle/fr && chmod -R a+rwX pruef-alle
+for v in videos-alle/*.mp4; do
+  s=$(basename $v .mp4); mkdir -p pruef-alle/fr/$s; chmod a+rwx pruef-alle/fr/$s
+  sudo docker run --rm --network none -u 1000:1000 --entrypoint ffmpeg -v ~/sv-probe/videos-alle:/v:ro -v ~/sv-probe/pruef-alle/fr/$s:/o shop-video-renderer:$C \
+    -y -loglevel error -i /v/$s.mp4 -vf "fps=1/3.75,scale=240:-1" /o/%d.jpg
+done
+~/zusatzbilder-lauf/venv/bin/python - <<'PY'
+import glob, os, yaml
+from PIL import Image, ImageDraw, ImageFont
+h = os.path.expanduser("~/sv-probe")
+slugs = sorted(os.listdir(f"{h}/pruef-alle/fr"))
+f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+k, kopf, je = 240, 34, 10
+for teil in range(0, len(slugs), je):
+    gruppe = slugs[teil:teil + je]
+    bogen = Image.new("RGB", (6 * k, len(gruppe) * (k + kopf)), "white")
+    d = ImageDraw.Draw(bogen)
+    for r, s in enumerate(gruppe):
+        y = r * (k + kopf)
+        try:
+            y0 = yaml.safe_load(open(f"{h}/medien-alle/{s}/stick.yml")) or {}
+        except Exception:
+            y0 = {}
+        video = "Video" if os.path.exists(f"{h}/medien-alle/{s}/video.mp4") else "Kamerafahrt"
+        zus = len(glob.glob(f"{h}/medien-alle/{s}/zusatz/*"))
+        d.text((6, y + 4), f"{teil + r + 1}  {s}   Drehung {y0.get('drehen')}  {video}  Zusatz {zus}", fill="black", font=f)
+        for i, p in enumerate(sorted(glob.glob(f"{h}/pruef-alle/fr/{s}/*.jpg"))[:6]):
+            b = Image.open(p).convert("RGB"); b.thumbnail((k - 2, k - 2))
+            bogen.paste(b, (i * k + 1, y + kopf))
+    bogen.save(f"{h}/pruef-alle/bogen-{teil // je + 1:02d}.jpg", quality=80)
+print("Bögen:", len(range(0, len(slugs), je)))
+PY
+}
+[ -n "$NUR_BOEGEN" ] && { cd ~/sv-probe && boegen; echo "$(date +%T) == BÖGEN FERTIG =="; exit 0; }
 echo "$(date +%T) Start, Image $C, $(echo $S | tr ',' '\n' | wc -l) Artikel"
 if [ -n "$NUR_NEU" ]; then
   [ -d zusatz-alle ] && [ -d motivwahl-alle ] || { echo "NUR_NEU: zusatz-alle und motivwahl-alle fehlen"; exit 1; }
@@ -90,37 +128,5 @@ sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v ~/sv-probe/jobs-all
   python3 -m renderer.dienst /jobs --medien /medien --einmal 2>&1 | tail -150 > render-alle.log
 echo "fertig: $(ls jobs-alle/fertig 2>/dev/null | wc -l), fehler: $(ls jobs-alle/fehler 2>/dev/null | wc -l)"
 find jobs-alle/fertig -name '*.mp4' -exec sh -c 'cp "$1" videos-alle/$(basename $(dirname "$1")).mp4' _ {} \;
-echo "$(date +%T) == Prüfbögen =="
-mkdir -p pruef-alle/fr && chmod -R a+rwX pruef-alle
-for v in videos-alle/*.mp4; do
-  s=$(basename $v .mp4); mkdir -p pruef-alle/fr/$s; chmod a+rwx pruef-alle/fr/$s
-  sudo docker run --rm --network none -u 1000:1000 --entrypoint ffmpeg -v ~/sv-probe/videos-alle:/v:ro -v ~/sv-probe/pruef-alle/fr/$s:/o shop-video-renderer:$C \
-    -y -loglevel error -i /v/$s.mp4 -vf "fps=1/3.75,scale=240:-1" /o/%d.jpg
-done
-~/zusatzbilder-lauf/venv/bin/python - <<'PY'
-import glob, os, yaml
-from PIL import Image, ImageDraw, ImageFont
-h = os.path.expanduser("~/sv-probe")
-slugs = sorted(os.listdir(f"{h}/pruef-alle/fr"))
-f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
-k, kopf, je = 240, 34, 10
-for teil in range(0, len(slugs), je):
-    gruppe = slugs[teil:teil + je]
-    bogen = Image.new("RGB", (6 * k, len(gruppe) * (k + kopf)), "white")
-    d = ImageDraw.Draw(bogen)
-    for r, s in enumerate(gruppe):
-        y = r * (k + kopf)
-        try:
-            y0 = yaml.safe_load(open(f"{h}/medien-alle/{s}/stick.yml")) or {}
-        except Exception:
-            y0 = {}
-        video = "Video" if os.path.exists(f"{h}/medien-alle/{s}/video.mp4") else "Kamerafahrt"
-        zus = len(glob.glob(f"{h}/medien-alle/{s}/zusatz/*"))
-        d.text((6, y + 4), f"{teil + r + 1}  {s}   Drehung {y0.get('drehen')}  {video}  Zusatz {zus}", fill="black", font=f)
-        for i, p in enumerate(sorted(glob.glob(f"{h}/pruef-alle/fr/{s}/*.jpg"))[:6]):
-            b = Image.open(p).convert("RGB"); b.thumbnail((k - 2, k - 2))
-            bogen.paste(b, (i * k + 1, y + kopf))
-    bogen.save(f"{h}/pruef-alle/bogen-{teil // je + 1:02d}.jpg", quality=80)
-print("Bögen:", len(range(0, len(slugs), je)))
-PY
+boegen
 echo "$(date +%T) == ALLES FERTIG =="
