@@ -40,6 +40,26 @@ class StickrahmenTest(unittest.TestCase):
                     self.assertEqual(bild.size, (1080, 1080))
                     self.assertEqual(bild.mode, "RGB")
 
+    def test_stichzeile_steht_50_prozent_laenger(self):
+        info = ["Colours: red", "12,300 stitches · 10 colours · no jump stitches", "Sizes: 5 x 7"]
+        p = rahmen(info=info)
+        d = p.dauern
+        self.assertAlmostEqual(d[1] / d[0], 1.5)
+        self.assertAlmostEqual(d[0], d[2])
+        self.assertAlmostEqual(sum(d), p.ende_info - p.t_info0)
+        # die Zeile mit den Stichen ist wirklich länger zu sehen: Text steht in der Mitte ihres Fensters
+        mitte = p.grenzen[1] + d[1] / 2
+        self.assertEqual(p._inhalt(mitte)[1], info[1])
+        self.assertEqual(p._inhalt(p.grenzen[1] - 0.01)[1], info[0])
+        self.assertEqual(p._inhalt(p.grenzen[2] + d[2] / 2)[1], info[2])
+
+    def test_foto_steht_nach_der_simulation(self):
+        p = rahmen()
+        t = p.t_info0 - 0.3
+        bild, text, _ = p._inhalt(t)
+        self.assertIsNone(text)
+        self.assertIs(bild, p.fotos[0])
+
     def test_ohne_infozeilen_und_ohne_zitat(self):
         p = rahmen(info=[])
         for t in (6.0, 8.0, 15.0):

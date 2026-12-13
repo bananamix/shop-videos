@@ -27,6 +27,8 @@ WELTEN = {
     "walnuss": ((84, 62, 46), (38, 27, 20), (246, 238, 226)),
 }
 HOLZ = (206, 162, 112)
+STICHZEILE_GEWICHT = 1.5      # die Zeile mit den Stichen steht 50 % länger als die anderen Infozeilen
+FOTO_HALTEN = 0.7             # s, die das fertige Foto nach der Sticksimulation länger steht
 
 
 def _kreismaske(d: int) -> Image.Image:
@@ -145,9 +147,20 @@ class Stickrahmen(Prototyp):
             karte = karte.resize((int(karte.width * f), int(karte.height * f)), Image.LANCZOS)
             stoff.alpha_composite(karte, ((self.d - karte.width) // 2, (self.d - karte.height) // 2))
             self.zitat_stoff = stoff.convert("RGB")
+        # Das Foto soll am Ende der Sticksimulation länger stehen bleiben (Clemens, 13.12.2026, dragonfly-set):
+        # Die Infozeilen beginnen 0,7 s später, die Simulation selbst läuft unverändert lang.
+        self.t_info0 += FOTO_HALTEN
         n = len(self.info)
         self.ende_info = self.t_info1 - (1.9 if self.zitat_stoff is not None else 0.0)
         self.je = (self.ende_info - self.t_info0) / max(n, 1)
+        # Die Zeile mit den Stichen steht 50 % länger (Clemens, 13.12.2026): Gewicht 1,5, der Rest teilt sich die Zeit
+        gewicht = [STICHZEILE_GEWICHT if "stitches" in z else 1.0 for z in self.info]
+        summe = sum(gewicht) or 1.0
+        self.dauern, self.grenzen, t = [], [], self.t_info0
+        for g in gewicht:
+            self.grenzen.append(t)
+            self.dauern.append((self.ende_info - self.t_info0) * g / summe)
+            t += self.dauern[-1]
         self.schluss: Image.Image | None = None
 
     # --- Bausteine ---
@@ -214,7 +227,7 @@ class Stickrahmen(Prototyp):
     # --- Szenen ---
     def _inhalt(self, t: float) -> tuple[Image.Image, str | None, float]:
         """Inhalt des Rahmens, Text darunter und dessen Sichtbarkeit."""
-        t0, t1 = self.t_nah0, self.t_info0
+        t0, t1 = self.t_nah0, self.t_info0 - FOTO_HALTEN      # Ende der Simulation; danach steht das Foto
         if t < t0:
             return self._foto(0, t, t1), None, 0.0
         if t < t1:
@@ -226,17 +239,20 @@ class Stickrahmen(Prototyp):
                 return Image.blend(self._foto(0, t, t1), gestickt, weich((t - t0) / 0.45)), None, 0.0
             foto = klemmen((t - (t1 - 0.6)) / 0.5)
             return (Image.blend(gestickt, self.fotos[0], weich(foto)) if foto else gestickt), None, 0.0
+        if t < self.t_info0:                                       # das fertige Foto steht noch einen Moment
+            return self.fotos[0], None, 0.0
         if t < self.ende_info:
-            i = int((t - t1) / self.je)
-            beginn = t1 + i * self.je
-            neu = self._foto(i + 1, t - beginn, self.je)
-            alt = self.fotos[0] if i == 0 else self._foto(i, self.je, self.je)
+            i = max(k for k, g in enumerate(self.grenzen) if g <= t + 1e-9) if self.grenzen else 0
+            beginn, je = (self.grenzen[i], self.dauern[i]) if self.grenzen else (t1, self.je)
+            neu = self._foto(i + 1, t - beginn, je)
+            alt = self.fotos[0] if i == 0 else self._foto(i, self.dauern[i - 1], self.dauern[i - 1])
             bild = self._uhrzeiger(alt, neu, aus_kubisch((t - beginn) / 0.6))
-            a = min(klemmen((t - beginn - 0.15) / 0.25), klemmen((beginn + self.je - t) / 0.2))
+            a = min(klemmen((t - beginn - 0.15) / 0.25), klemmen((beginn + je - t) / 0.2))
             return bild, self.info[i] if i < len(self.info) else None, a
         if t < self.t_info1:
             i = len(self.info)
-            alt = self._foto(i, self.je, self.je)
+            letzte = self.dauern[-1] if self.dauern else self.je
+            alt = self._foto(i, letzte, letzte)
             return self._uhrzeiger(alt, self.zitat_stoff, aus_kubisch((t - self.ende_info) / 0.6)), None, 0.0
         zeit = max(t - self.t_info1 - 0.2, 0.0)
         neu = self._slot_bild(zeit, self.d, self.d)

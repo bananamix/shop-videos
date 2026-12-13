@@ -63,6 +63,17 @@ class MedienTest(Basis):
         from renderer import sticksim
         self.assertEqual(len(sticksim.stiche(ordner / "stick.pes")), len(sticksim.stiche(self.zip, "5432-Test/Nest")))
 
+    def test_drehung_aus_dem_auftrag(self):
+        plus = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb,
+                                  auftrag={"stick_drehen_plus": 90})
+        self.assertEqual(plus["drehen"], 180)                                 # 90 aus der Motivwahl + 90
+        fest = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb,
+                                  auftrag={"stick_drehen": 0})
+        self.assertEqual(fest["drehen"], 0)
+        voll = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb,
+                                  auftrag={"stick_drehen_plus": 270})
+        self.assertEqual(voll["drehen"], 0)                                   # 90 + 270 = 360 -> 0
+
     def test_ohne_motivwahl_und_zusatz_das_groesste_motiv_ohne_fotos(self):
         r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel)
         self.assertEqual((r["drehen"], r["zusatzfotos"]), (0, 0))

@@ -223,6 +223,8 @@ Farbwelt `welt` (nur für Grundformen außer A): `walnuss` (Standard seit 12.12.
 
 **Videoabschnitt (automatisch, seit 12.12.2026):** Originalvideos sind oft geschnittene Werbevideos mit Intro, Überblendung und Abspann (zum Teil mit deutscher Schrift, z. B. `doodle-motorhome`: 25,7 s). `renderer/videoabschnitt.py` misst die Bewegung (10 Bilder/s, 80×80 grau, mittlere Bild-zu-Bild-Differenz je 0,5 s) und nimmt den längsten zusammenhängenden Lauf mit Bewegung ab 60 % des 75. Perzentils; Lücken von 0,5 s werden geschlossen, Randspitzen (Überblendungen) abgeschnitten, mindestens 3 s Bezug und 6 Messwerte nötig. Beim Beispiel ergibt das 1,7 bis 8,9 s: nur die Maschine. Ohne klaren Abschnitt (Standbild, zu kurz) bleibt es bei der Mitte. Texterkennung wurde geprüft und verworfen (dünne rote Schreibschrift auf Stickerei wird nicht erkannt). Nicht erfasst: Aufkleber-Figuren in einzelnen Maschinenszenen.
 
+**Rückmeldungen zur Probe mit 12 Artikeln (13.12.2026):** Die Zeile mit den Stichen steht 50 % länger als die anderen Infozeilen (`STICHZEILE_GEWICHT`). Nach der Sticksimulation steht das fertige Foto 0,7 s länger (`FOTO_HALTEN`), die Infozeilen beginnen entsprechend später. `stick_drehen_plus: 90` in `auftraege/<shop>/<slug>.yml` dreht zusätzlich zum Vorschlag der Motivwahl (`renderer.medien`), gegen den Uhrzeigersinn; gesetzt für `christmas-greeting-card-motifs-ith`.
+
 Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `grundform: rahmen` und `welt: walnuss` ergänzen, oder dauerhaft in `auftraege/<shop>/<slug>.yml` (übernimmt `renderer.medien` in `stick.yml`). Erst nach Abnahme der Probevideos werden die Grundformen fest auf die Artikel verteilt.
 
 ## Offen
