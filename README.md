@@ -6,8 +6,8 @@ Erzeugt aus Produktdaten und -bildern 22,5-Sekunden-Clips mit Textoverlay und Ca
 
 | Datei | Format | Zweck |
 |---|---|---|
-| `<name>-machine-embroidery-design.mp4` | 1080×1080 | Video in der WooCommerce-Produktgalerie |
-| `<name>-machine-embroidery-design-reel.mp4` | 1080×1920 | Instagram/Facebook Reels |
+| `<sku>-<name>-machine-embroidery-design.mp4` | 1080×1080 | Video in der WooCommerce-Produktgalerie |
+| `<sku>-<name>-machine-embroidery-design-reel.mp4` | 1080×1920 | Instagram/Facebook Reels |
 | `…-poster.jpg` | wie Video | Vorschaubild (Poster) |
 | `seo.json` | JSON | Titel, Beschreibung, Alt-Text, Schnittplan, VideoObject-Vorlage |
 | `caption.txt` | Text | Beschreibung für den Post (nur mit Reel) |
