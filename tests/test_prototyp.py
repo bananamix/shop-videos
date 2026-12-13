@@ -132,6 +132,18 @@ class TestClip(unittest.TestCase):
             self.assertNotEqual(a.tobytes(), b.tobytes())
             c.frame(c.t_ende + 0.3)                                            # Wischer nach dem Video
 
+    def test_schleife_blendet_ins_erste_bild_ueber(self):
+        c = clip()
+        gesamt = int(round(prototyp.GESAMT * prototyp.FPS))
+        erst = np.asarray(c.frame(0.0).convert("RGB"), dtype=float)
+        mitte = np.asarray(c.schleifenbild(100).convert("RGB"), dtype=float)
+        self.assertTrue(np.array_equal(mitte, np.asarray(c.frame(100 / prototyp.FPS).convert("RGB"), dtype=float)))
+        def abstand(i):
+            return np.abs(np.asarray(c.schleifenbild(i).convert("RGB"), dtype=float) - erst).mean()
+        ende, davor = abstand(gesamt - 1), abstand(gesamt - int(prototyp.SCHLEIFE * prototyp.FPS) - 1)
+        self.assertLess(ende, davor * 0.2)      # letztes Bild ist fast das erste
+        self.assertLess(abstand(gesamt - 1), abstand(gesamt - 8))
+
     def test_titel_in_einer_zeile_wenn_er_passt(self):
         c = clip("galerie")
         self.assertEqual(c.titel_zeilen, ["Freshly Hatched Chick"])

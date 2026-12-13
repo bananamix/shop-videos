@@ -42,6 +42,7 @@ T_NAH0, T_INFO0 = 2.2 * DAUER, 4.6 * DAUER   # Nahaufnahme von … bis …
 T_VIDEO = 2.6 * DAUER                       # Dauer des Videoausschnitts bzw. der Kamerafahrt
 ENDE_DAUER = 3.0 * DAUER                    # Abschluss
 WISCHER = 0.8                               # Dauer des Übergangs in den Abschluss
+SCHLEIFE = 0.9                              # Überblendung der letzten Sekunde in das erste Bild (nahtlose Endlosschleife)
 CREME = (246, 243, 238)
 
 
@@ -787,6 +788,19 @@ class Prototyp:
             self.info_schluss = self.slot_szene(self.t_ende - 0.01)
         return self._wischen(self.info_schluss, ende, weich(te / WISCHER))
 
+    def schleifenbild(self, i: int) -> Image.Image:
+        """Bild i des Videos; die letzten SCHLEIFE Sekunden blenden in das erste Bild über,
+        damit das Video beim Wiederholen ohne Sprung von vorn beginnt."""
+        gesamt = int(round(GESAMT * FPS))
+        n = max(1, int(round(SCHLEIFE * FPS)))
+        bild = self.frame(i / FPS)
+        if i < gesamt - n:
+            return bild
+        if getattr(self, "_erstes_bild", None) is None:
+            self._erstes_bild = self.frame(0.0)
+        a = weich((i - (gesamt - n) + 1) / (n + 1))     # nach dem letzten Bild folgt Bild 0 = Alpha 1
+        return Image.blend(bild.convert("RGB"), self._erstes_bild.convert("RGB"), a)
+
     def rendern(self, ziel: Path, poster: Path | None = None, metadaten: dict[str, str] | None = None) -> None:
         ziel.parent.mkdir(parents=True, exist_ok=True)
         meta: list[str] = []
@@ -813,7 +827,7 @@ class Prototyp:
         ]
         prozess = subprocess.Popen(befehl, stdin=subprocess.PIPE)
         for i in range(int(round(GESAMT * FPS))):
-            prozess.stdin.write(self.frame(i / FPS).tobytes())
+            prozess.stdin.write(self.schleifenbild(i).tobytes())
         prozess.stdin.close()
         if prozess.wait() != 0:
             raise RuntimeError(f"ffmpeg ist fehlgeschlagen ({ziel})")
