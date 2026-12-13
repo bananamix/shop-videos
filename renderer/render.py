@@ -43,13 +43,17 @@ def ist_datenblatt(bild: Image.Image, grenze: float = DATENBLATT_WEISS) -> bool:
     return sum(hist[245:]) / max(sum(hist), 1) > grenze
 
 
+SCHWARZ_MAX = 3.0   # Mittel des Randes darunter: reines Schwarz, kein Foto auf dunklem Stoff (dort 30 bis 140)
+
+
 def ist_vorschau(bild: Image.Image, mittel_max: float = 40.0, rauschen_max: float = 1.0) -> bool:
     """Gerenderte Vorschau aus der Stickprogramm-Software (Hatch u. a.): glatter dunkler Hintergrund ohne Rauschen.
 
-    Der Rand (äußere 6 % rundum) ist dunkel (Mittel unter 40 von 255) und ohne Rauschen: die Streuung der Unterschiede
+    Der Rand (äußere 6 % rundum) ist fast reines Schwarz (Mittel unter 3, auch mit JPEG-Rauschen) oder dunkel (Mittel unter 40 von 255) und ohne Rauschen: die Streuung der Unterschiede
     benachbarter Pixel liegt unter 1. Echte Fotos auf dunklem Stoff haben Textur und Sensorrauschen am Rand (deutlich
     darüber), auch nach dem Verkleinern auf 800 Pixel. Eingeführt am 13.12.2026 nach einer Rückmeldung von Clemens
-    (Dragonfly Set: Vorschau statt Foto im Video)."""
+    (Dragonfly Set: Vorschau statt Foto im Video). Gemessen am selben Tag an den Shopbildern des Dragonfly Sets:
+    Hatch-Vorschauen mit Rand 0,0 (Rauschen 0) und 0,6 (Rauschen 1,7 bis 2,7); echte Fotos 31 bis 230."""
     g = bild.convert("L")
     g.thumbnail((800, 800))
     a = np.asarray(g, dtype=np.float64)
@@ -57,6 +61,8 @@ def ist_vorschau(bild: Image.Image, mittel_max: float = 40.0, rauschen_max: floa
     baender = [a[:r], a[-r:], a[:, :r].T, a[:, -r:].T]          # Zeilen entlang der Ränder
     rand = np.concatenate([b.ravel() for b in baender])
     diff = np.concatenate([np.diff(b, axis=1).ravel() for b in baender])
+    if rand.mean() < SCHWARZ_MAX:                               # fast reines Schwarz: nur JPEG-Rauschen am Motiv
+        return True
     return bool(rand.mean() < mittel_max and diff.std() < rauschen_max)
 
 

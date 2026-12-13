@@ -36,7 +36,7 @@ GLEICH = 0.90                # ab dieser Korrelation (ganzes Bild, klein) zeigen
 MIN_KANTE = 700
 MAX_ZUSATZ = 3
 WERBUNG = ("facebook", "etsy", "pinterest", "insta")   # Werbegrafiken (Text, Rahmen), keine Produktfotos
-AEHNLICH = 0.75             # Zusatzbild, das einem Shopbild oder einem schon gewählten Zusatzbild so ähnelt, entfällt
+AEHNLICH = 0.65             # Zusatzbild, das einem Shopbild oder einem gewählten Zusatzbild so ähnelt, entfällt (cheerful-kites 13.12.2026: gleiches Motiv anderer Winkel 0,68, verschiedene Fotos 0,33 bis 0,54)
 UEBERLAPP = 0.5              # Original und anderes Bild: gleiche Szene, wenn ein Ausschnitt dieser Größe passt
 
 
