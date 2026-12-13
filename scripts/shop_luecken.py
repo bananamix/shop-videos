@@ -56,13 +56,21 @@ def main() -> None:
     fehlt = {s: a for s, a in shop.items() if s not in hier}
     ls = subprocess.run(["rclone", "lsf", "-R", "--dirs-only", "--max-depth", "5", wurzel], capture_output=True, text=True, check=True)
     remote = [z.rstrip("/") for z in ls.stdout.splitlines() if z.strip()]
-    zeilen, ohne = [], []
+    zeilen, ohne, unter = [], [], []
     for s, a in sorted(fehlt.items()):
         treffer = [p for p in remote if re.match(rf"^{re.escape(s)}[-_ ]", p.split("/")[-1])]
-        (zeilen if treffer else ohne).append((s, a, treffer))
-    text = [f"Artikel im Shop: {len(set(shop.values()))}, SKUs: {len(shop)}, lokal ohne Ordner: {len(fehlt)}",
-            f"davon im OneDrive vorhanden: {len(zeilen)}, auch dort nicht gefunden: {len(ohne)}", "", "== im OneDrive vorhanden (zu laden) =="]
+        basis = s.split("-")[0] if "-" in s else (s[:4] if re.fullmatch(r"\d{6}", s) else "")
+        if treffer:
+            zeilen.append((s, a, treffer))
+        elif basis and basis in hier:      # Unternummer (Variante/Einzelmotiv): Dateien liegen im Ordner der Basisnummer
+            unter.append((s, a, [basis]))
+        else:
+            ohne.append((s, a, treffer))
+    text = [f"Artikel im Shop: {len(set(shop.values()))}, SKUs: {len(shop)}, ohne eigenen Ordner lokal: {len(fehlt)}",
+            f"davon im OneDrive zu laden: {len(zeilen)}, Unternummer mit Basisordner lokal: {len(unter)}, nirgends gefunden: {len(ohne)}",
+            "", "== im OneDrive vorhanden (zu laden) =="]
     text += [f"{s}\t{a}\t" + " | ".join(t) for s, a, t in zeilen]
+    text += ["", "== Unternummer, Basisordner lokal vorhanden =="] + [f"{s}\t{a}\tBasis {t[0]}" for s, a, t in unter]
     text += ["", "== nicht im OneDrive gefunden =="] + [f"{s}\t{a}" for s, a, _ in ohne]
     (aus / "fehlend.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
     print("\n".join(text[:2]))
