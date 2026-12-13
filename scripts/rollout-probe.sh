@@ -12,7 +12,8 @@ echo "$(date +%T) Start, Image $C, $(echo $S | tr ',' '\n' | wc -l) Artikel"
 rm -rf auftraege-alle zusatz-alle motivwahl-alle medien-alle jobs-alle videos-alle pruef-alle
 mkdir -p auftraege-alle motivwahl-alle medien-alle jobs-alle/eingang videos-alle pruef-alle
 for s in ${S//,/ }; do
-  echo "grundform: rahmen" > auftraege-alle/$s.yml
+  # Grundform je Artikel aus stil/elvesideas/artikel_grundformen.yml (Vorschlag 13.12.2026), Rückfall: rahmen; ein Eintrag im Auftrag gilt danach
+  echo "grundform: $(sed -n "s/^$s: //p" ~/zusatzbilder-lauf/repo/stil/elvesideas/artikel_grundformen.yml | head -1 | grep . || echo rahmen)" > auftraege-alle/$s.yml
   if [ -f ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml ]; then cat ~/zusatzbilder-lauf/repo/auftraege/elvesideas/$s.yml >> auftraege-alle/$s.yml; fi
 done
 chmod -R a+rwX auftraege-alle motivwahl-alle medien-alle jobs-alle

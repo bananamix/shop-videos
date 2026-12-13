@@ -95,4 +95,4 @@ Insgesamt 107 Artikel: **B 36**, **A 36**, **E 35**.
 1. Je Artikel `grundform: karten | rahmen | kamerafahrt` in `auftraege/elvesideas/<slug>.yml` eintragen (gelangt über `renderer.medien` in `stick.yml`). Die Probe-Skripte setzen bisher für alle `grundform: rahmen`; `scripts/rollout-probe.sh` muss die Form je Artikel aus der Zuordnung lesen.
 2. Probelauf der betroffenen Artikel in `~/sv-probe`, Prüfbögen durchsehen.
 3. Nach Abnahme Rollout wie in `docs/qualitaet-phase5.md` („Offen für den Rollout“).
-4. Optional danach: Zuordnung als Datei `stil/elvesideas/artikel_grundformen.yml`, die der Renderer liest, statt 107 Auftragsdateien.
+4. Die Zuordnung liegt seit 13.12.2026 als Datei `stil/elvesideas/artikel_grundformen.yml` (107 Artikel, aus diesem Vorschlag erzeugt, Test `tests/test_artikel_grundformen.py`). `scripts/rollout-probe.sh` liest sie; ein `grundform:` im Auftrag gilt danach. Der Dienst (`dienst.py`) liest sie noch nicht: vor dem Rollout über `renderer.medien` einbauen.
