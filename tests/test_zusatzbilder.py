@@ -109,6 +109,26 @@ class AuswertenTest(unittest.TestCase):
         e = z.auswerten(self.shop, [("nahe.jpg", nahe.resize((1200, 1200))), ("neu.jpg", foto(9))])
         self.assertEqual(e["zusatz"], ["neu.jpg"])
 
+    def test_vorschau_der_stickprogramm_software_wird_verworfen(self):
+        from renderer.render import ist_vorschau
+        vorschau = Image.new("RGB", (1200, 1200), (0, 0, 0))
+        ImageDraw.Draw(vorschau).ellipse([300, 300, 900, 900], fill=(40, 160, 190))     # Motiv auf glattem Schwarz
+        self.assertTrue(ist_vorschau(vorschau))
+        stoff = rauschen(Image.new("RGB", (1200, 1200), (20, 20, 20)))                  # echtes Foto auf dunklem Stoff: Rauschen
+        self.assertFalse(ist_vorschau(stoff))
+        self.assertFalse(ist_vorschau(foto(5)))
+        e = z.auswerten(self.shop, [("v.jpg", vorschau), ("C.jpg", foto(6))])
+        self.assertIn("Vorschau", e["verworfen"]["v.jpg"])
+        self.assertEqual(e["kandidaten"], ["C.jpg"])
+
+    def test_aehnliche_zusatzbilder_nur_eines(self):
+        basis = foto(11)
+        # zwei Aufnahmen derselben Szene mit leicht anderem Ausschnitt: nur eines darf ins Video
+        a, b = basis.crop((0, 0, 1500, 1000)), basis.crop((120, 80, 1620, 1080))
+        e = z.auswerten(self.shop, [("a.jpg", a), ("b.jpg", b), ("c.jpg", foto(12))])
+        gewaehlt = set(e["zusatz"])
+        self.assertFalse({"a.jpg", "b.jpg"} <= gewaehlt)
+
     def test_nur_shopbilder_ergibt_keine_zusatzbilder(self):
         e = z.auswerten(self.shop, [("A.jpg", self.a)])
         self.assertEqual((e["zusatz"], e["kandidaten"]), ([], []))
