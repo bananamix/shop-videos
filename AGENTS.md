@@ -5,7 +5,7 @@ Konzept, Entscheidungen und Server-Teile stehen im Repo `bananamix/vps-ops`: `do
 Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 
 ## Sprache und Stil
-- Antworten und Doku auf Deutsch. Texte **in den Videos und Captions auf Englisch** (Shop elvesideas ist englisch).
+- Antworten und Doku auf Deutsch. Texte **in den Videos und Captions auf Englisch** (Shop elvesideas ist englisch); für den Shop **elfenidee auf Deutsch** (Plan: `docs/elfenidee.md`).
 - Befehle kopierfertig in einem Block, Erläuterung davor.
 
 ## Harte Regeln
