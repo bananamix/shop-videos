@@ -327,11 +327,14 @@ def main(argv: list[str] | None = None) -> int:
                if not nur or s in nur]
     for nr, slug in enumerate(auswahl, 1):
         print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)
-        zip_rel = gewaehlte_zip(liste, slug, a.originale)
+        fest = _fest(a.auftraege, slug)
+        zip_rel = gewaehlte_zip(liste, slug, a.originale, fest.get("stick_zip"))
         zip_pfad = a.originale / zip_rel
-        fotos = [a.originale / b for b in fotos_waehlen(liste.get("artikel", {}).get(slug, {}).get("bilder", []))]
+        ohne = set(fest.get("ohne_zusatz") or [])                # Ordner oder Dateien, die nicht zum Artikel gehören
+        bilder = [b for b in liste.get("artikel", {}).get(slug, {}).get("bilder", []) if not ohne & set(Path(b).parts)]
+        fotos = [a.originale / b for b in fotos_waehlen(bilder)]
         try:
-            v = vorschlagen(zip_pfad, fotos, _fest(a.auftraege, slug))
+            v = vorschlagen(zip_pfad, fotos, fest)
         except Exception as fehler:
             ergebnis[slug] = {"zip": zip_rel, "sicher": False, "fehler": f"Fehler: {fehler}"}
             print(f"FEHLER {slug}: {fehler}", file=sys.stderr)

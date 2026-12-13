@@ -137,10 +137,12 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
     from .zuordnung import gewaehlte_zip
     auftrag = auftrag or {}
-    zip_rel = gewaehlte_zip(liste, slug, originale)
+    zip_rel = gewaehlte_zip(liste, slug, originale, auftrag.get("stick_zip"))
     if not zip_rel:
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
     wahl = (motivwahl or {}).get(slug, {})
+    if wahl.get("zip") and wahl["zip"] != zip_rel:       # Motivwahl lief mit einer anderen ZIP: Motiv und Drehung gelten nicht
+        wahl = {}
     if wahl.get("fehler"):
         raise ValueError(f"Motivwahl fehlgeschlagen: {wahl['fehler']}")
     ordner = ziel / slug

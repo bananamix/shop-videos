@@ -74,6 +74,14 @@ class MedienTest(Basis):
                                   auftrag={"stick_drehen_plus": 270})
         self.assertEqual(voll["drehen"], 0)                                   # 90 + 270 = 360 -> 0
 
+    def test_feste_zip_ignoriert_die_motivwahl_einer_anderen_zip(self):
+        # die Motivwahl lief mit der falschen ZIP: ihr Motiv (und ihre Drehung) passen nicht zur festen ZIP
+        mw = {"chick": {"motiv": "5432-Test/Nest", "drehen": 90, "zip": "2024/760-Chick/falsch.zip"}}
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, mw, self.zb,
+                               auftrag={"stick_zip": "2024/760-Chick/5432-Test.zip"})
+        self.assertEqual(r["drehen"], 0)
+        self.assertEqual(r["motiv"], "5432-Test/Chick")                       # das größte Motiv, nicht das der Motivwahl
+
     def test_ohne_motivwahl_und_zusatz_das_groesste_motiv_ohne_fotos(self):
         r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel)
         self.assertEqual((r["drehen"], r["zusatzfotos"]), (0, 0))
