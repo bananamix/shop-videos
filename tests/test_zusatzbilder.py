@@ -66,6 +66,10 @@ class AusschnittTest(unittest.TestCase):
 
 class AuswertenTest(unittest.TestCase):
     def setUp(self):
+        # Die synthetischen Fotos (bunte Formen auf Grau) ähneln einander mit 0,45 bis 0,70 weit mehr als echte
+        # verschiedene Fotos (0,33 bis 0,54); die Ähnlichkeitsgrenze gilt nur im eigenen Test unten.
+        self._aehnlich, z.AEHNLICH = z.AEHNLICH, 1.01
+        self.addCleanup(setattr, z, "AEHNLICH", self._aehnlich)
         self.a, self.b = foto(1), foto(2)
         self.shop = [("s1.jpg", ausschnitt(self.a, 300, 100, 700)), ("s2.jpg", ausschnitt(self.a, 900, 600, 400))]
 
@@ -117,6 +121,10 @@ class AuswertenTest(unittest.TestCase):
         stoff = rauschen(Image.new("RGB", (1200, 1200), (20, 20, 20)))                  # echtes Foto auf dunklem Stoff: Rauschen
         self.assertFalse(ist_vorschau(stoff))
         self.assertFalse(ist_vorschau(foto(5)))
+        # Vorschau, die als JPEG gespeichert wurde: reines Schwarz mit etwas Rauschen am Motiv
+        jpeg = np.zeros((1200, 1200, 3), dtype="uint8")
+        jpeg[::97, ::89] = 6
+        self.assertTrue(ist_vorschau(Image.fromarray(jpeg)))
         e = z.auswerten(self.shop, [("v.jpg", vorschau), ("C.jpg", foto(6))])
         self.assertIn("Vorschau", e["verworfen"]["v.jpg"])
         self.assertEqual(e["kandidaten"], ["C.jpg"])
@@ -125,6 +133,7 @@ class AuswertenTest(unittest.TestCase):
         basis = foto(11)
         # zwei Aufnahmen derselben Szene mit leicht anderem Ausschnitt: nur eines darf ins Video
         a, b = basis.crop((0, 0, 1500, 1000)), basis.crop((120, 80, 1620, 1080))
+        z.AEHNLICH = self._aehnlich
         e = z.auswerten(self.shop, [("a.jpg", a), ("b.jpg", b), ("c.jpg", foto(12))])
         gewaehlt = set(e["zusatz"])
         self.assertFalse({"a.jpg", "b.jpg"} <= gewaehlt)
