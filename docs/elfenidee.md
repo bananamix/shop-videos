@@ -1,0 +1,31 @@
+# Videos für elfenidee (Plan, Stand 13.12.2026)
+
+Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfenidee** (elfenidee.com). Bisher gilt „elvesideas zuerst, elfenidee später“ (Konzept in `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 0 Punkt 1); das ist damit vorgezogen.
+
+## Vorgaben
+
+- **Alles zuerst gleich wie bei elvesideas:** dieselben Grundformen (`karten`, `rahmen`, `kamerafahrt`), derselbe Look, derselbe Aufbau (Galerie-Video 1:1, Reels 9:16), derselbe Dateiaufbau.
+- **Texte in Video und Caption auf Deutsch** (elfenidee ist der deutsche Shop). Die Regel „Texte englisch“ in `AGENTS.md` gilt nur für elvesideas.
+- **Dieselben Originale** (OneDrive, Ordner je Jahr und Artikelnummer, Stickdatei-ZIPs). Es werden nur **fehlende, zu elfenidee-Artikeln passende** Ordner nachgeladen, nicht alles.
+- Die Harten Regeln bleiben: nichts veröffentlichen, auf dem Server nichts ändern (Befehlsblöcke für `adm-cab`), Rechte an allen Shopbildern bei Clemens (`AGENTS.md`).
+
+## Stand der Shopdaten (öffentliche Store API, 13.12.2026)
+
+- 465 Produkte, 313 Varianten, 666 verschiedene SKUs; ein Artikel ohne SKU: `herzlilly-st-martin`.
+- Kategorien: fast alles Stickdateien (10 × 10 cm und 13 × 18 cm Rahmen, Jahreszeiten, Doodles).
+- Zugriff: Die Umgebung `vps-ops` erlaubt `elfenidee.com` und `www.elfenidee.com` seit 13.12.2026 nur lesend (öffentliche Store API).
+
+## Schritte
+
+1. **Fehlende Ordner ermitteln und nachladen.** `scripts/shop_luecken.py` holt Produkte und Varianten von elfenidee, vergleicht die SKUs mit den lokalen Ordnern in `~/eingang-medien/onedrive-originale` und sucht die fehlenden im OneDrive (`~/zuordnung-elfenidee/fehlend.txt`). Nachladen nur mit `rclone copy` (nie `sync`) und nur für diese Ordner, danach `rclone check` (0 Unterschiede), wie bei elvesideas. Läuft auf `adm-cab`.
+2. **Zuordnung** für elfenidee (`renderer.zuordnung` mit den elfenidee-Produkten und -Varianten), Ergebnis neben `~/zuordnung-lauf3/`.
+3. **Struktur im Repo** anlegen: `stil/elfenidee/` (zunächst Kopie von elvesideas, Domain und Logo anpassen), `vorlagen/elfenidee/` (deutsche Fassung von `standard`, Saisonvorlagen nur für Reels), `auftraege/elfenidee/`, `artikel_grundformen.yml` und `artikel_varianten.yml` je Shop.
+4. **Proben** (ein Dutzend Artikel, Galerie-Video und Reel) in `~/sv-probe`, noch ohne Dienst und ohne Upload; Clemens prüft Bögen und Videos.
+5. **Dienst und n8n** für elfenidee (eigene Schleife, Workflows „Shop elfenidee – Video Abgleich/Galerie“, MU-Plugin `produktvideo` im Shop elfenidee): erst nach den Proben, nur über Befehlsblöcke für `adm-cab`.
+
+## Offen
+
+- Logo, Farben und Schriften für elfenidee (zunächst unverändert von elvesideas).
+- Deutsche Texte je Vorlage (Entwurf von Claude, Freigabe durch Clemens), auch für „Free download“ bei Gratisartikeln (deutsche Fassung?).
+- Der Artikel ohne SKU und Artikel mit mehreren Nummern (Sets) wie bei elvesideas einzeln prüfen.
+- Reihenfolge zum Rollout für elvesideas: erst Nachlauf und Abnahme, dann elfenidee.
