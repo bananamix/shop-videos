@@ -248,3 +248,4 @@ Wunsch von Clemens: Das Video soll beim Wiederholen ohne Sprung von vorn beginne
 
 ### Drachenfliege: Hatch-Vorschaubilder (13.12.2026)
 Auch nach der automatischen Erkennung blieb ein Vorschaubild mit schwarzem Hintergrund im Video. Clemens hat die Shopbilder auf einem nummerierten Bogen geprüft: 2627 bis 2632 sind Hatch-Vorschaubilder. Eingetragen als `ohne_bilder` in `auftraege/elvesideas/dragonfly-set-rippled-stitch.yml`. Eine sichere automatische Erkennung für dunkle Bilder mit etwas Rauschen (2627, 2628) gibt es nicht, ohne echte Fotos auf dunklem Stoff zu verwerfen.
+Nachtrag 13.12.2026: Das Hatch-Bild bei 14 bis 16 s kam aus dem Originalvideo (`video.mp4`, 9,7 s), nicht aus den Fotos. Für die Drachenfliege `video_ausschnitt: false` im Auftrag: Kamerafahrt statt Video.
