@@ -213,11 +213,17 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
             plan = prototyp_galerie(bilder, t, produkt, stil, stil_ordner, stick, ziel / f"{basis}.mp4",
                                     ziel / f"{basis}-poster.jpg", seo.mp4_metadaten(seo_info))
         else:
-            plan = clip.rendern(bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
-                                seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info),
-                                tonquelle=stick.get("ton") if kamerafahrt else None)
+            extra = {}
+            clip_bilder = bilder
+            if kamerafahrt:         # Grundform E: Sticksimulation, Zusatzfotos unter den Detailbildern, Nähmaschinenton
+                from .prototyp import mit_zusatz
+                clip_bilder = mit_zusatz(bilder, stick["zusatz"])
+                extra = {"tonquelle": stick.get("ton"), "stickdatei": stick["stick"], "drehen": stick["drehen"]}
+            plan = clip.rendern(clip_bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
+                                seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info), **extra)
             if kamerafahrt:
-                plan = [f"Grundform kamerafahrt, {'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}"] + plan
+                plan = [f"Grundform kamerafahrt, Sticksimulation {stick['stick'].suffix}, {len(stick['zusatz'])} Zusatzfotos, "
+                        f"{'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}"] + plan
         groesse = (ziel / f"{basis}.mp4").stat().st_size / 1e6
         meldungen.append(f"{produkt.slug}: {basis}.mp4 mit Vorlage '{vorlage.name}', "
                          f"{time.time() - start:.0f} s, {groesse:.1f} MB | " + " ".join(plan))

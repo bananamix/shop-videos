@@ -101,3 +101,26 @@ class TestGrundformE(unittest.TestCase):
         quelle = inspect.getsource(clip.rendern)
         self.assertIn("tonquelle", quelle)
         self.assertIn("anullsrc", quelle)    # ohne Ton bleibt es bei Stille
+
+    def test_sticksimulation_als_eigene_szene(self):
+        class Sim:
+            def bild(self, p):
+                return Image.new("RGB", (1040, 1040), (200, 200, 200))
+        plan = clip.schnittplan(bilder(4), TEXTE, seed=2, sim=Sim())
+        self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5)
+        self.assertEqual([s.art for s in plan][:3], ["hook", "stick", "info"])
+        self.assertEqual(sum(1 for s in plan if s.art == "info"), 4)
+        self.assertTrue(clip.beschreibung(plan)[1].startswith("stick:simulation"))
+
+    def test_ohne_simulation_unveraendert(self):
+        plan = clip.schnittplan(bilder(4), TEXTE, seed=2)
+        self.assertEqual([s.art for s in plan], ["hook", "info", "info", "info", "info", "ende"])
+
+    def test_zusatzfotos_unter_den_detailbildern(self):
+        from renderer.prototyp import mit_zusatz
+        shop = bilder(4)
+        extra = [Image.new("RGB", (100, 100), (9, 9, 9)), Image.new("RGB", (100, 100), (8, 8, 8))]
+        gemischt = mit_zusatz(shop, extra)
+        self.assertEqual(len(gemischt), len(shop) + len(extra))
+        self.assertIs(gemischt[0], shop[0])
+        self.assertTrue(all(any(e is g for g in gemischt) for e in extra))
