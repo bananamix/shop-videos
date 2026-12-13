@@ -176,9 +176,16 @@ class TestShopdaten(unittest.TestCase):
         self.assertEqual(len(t["info"]), 4)
         self.assertNotIn("stitches", " ".join(t["info"]))  # letzte Zeile hat den geringsten Vorrang
 
+    def test_umbruch_laesst_den_punkt_am_zeilenrand_weg(self):
+        for text, soll in [("23,900 stitches · 10 colours · 10 trims · no jump stitches",
+                            ["23,900 stitches · 10 colours", "10 trims · no jump stitches"]),
+                           ("36,200 stitches · 12 colours · 24 trims · no jump stitches",
+                            ["36,200 stitches · 12 colours", "24 trims · no jump stitches"])]:
+            self.assertEqual(zeilen_umbruch(text, 28), soll)
+
     def test_zeilen_umbruch(self):
         self.assertEqual(zeilen_umbruch("Formats: dst · exp · hus · jef · pes · vp3", 28),
-                         ["Formats: dst · exp · hus ·", "jef · pes · vp3"])
+                         ["Formats: dst · exp · hus", "jef · pes · vp3"])
         self.assertIsNone(zeilen_umbruch("Angel with candle in the realm of dreams and more", 20))
 
     def test_caption_grenzen(self):
