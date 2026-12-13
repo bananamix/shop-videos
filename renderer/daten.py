@@ -121,6 +121,12 @@ class Produkt:
     def aus_datei(cls, pfad: Path) -> "Produkt":
         return cls.aus_store_api(json.loads(Path(pfad).read_text(encoding="utf-8")))
 
+    @property
+    def sku(self) -> str:
+        """Artikelnummer: SKU des Produkts, sonst die erste SKU einer Variante, sonst leer."""
+        kandidaten = [self.roh.get("sku")] + [v.get("sku") for v in self.roh.get("variations") or []]
+        return next((str(k).strip() for k in kandidaten if k and str(k).strip()), "")
+
     def varianten_text(self) -> str:
         """Kurze Zeile zu den Varianten, leer wenn es keine gibt."""
         groessen = self.attribute.get("size")

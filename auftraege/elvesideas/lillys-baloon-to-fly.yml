@@ -1,7 +1,9 @@
-# Clemens, 13.12.2026: Die Animation gehörte zu einem anderen Artikel. Die Nummer 5346 hat im OneDrive-Ordner
-# 5346-Heissluftballon-Art1010 mehrere Stickdateien; die Regel (größte ZIP) nahm W6-5346-Heissluftballon-Art1010_DST-geteilt.zip,
-# das Motiv dieses Artikels steht in 5346-lillys-balloon.zip.
-stick_zip: Elfenidee-Shop-2018/5346-Heissluftballon-Art1010/5346-lillys-balloon.zip
-# Die Originalfotos im Ordner zeigen den Heißluftballon (anderer Artikel, gleiche Nummer 5346), nicht Lillys Ballon:
-# Zusatzfotos aus dem Ordner ausschließen (Clemens, 13.12.2026, Bogen: die beiden Reihen mit den Originalen sind falsch)
+# Clemens, 13.12.2026: Die Animation gehörte zu einem anderen Artikel. Die Nummer 5346 gibt es doppelt (Heißluftballon);
+# das Motiv dieses Artikels ("Lilly fliegt mit ihrem Ballon", Herzballon 10x10) steht in 5384-lilly-ballon-small.zip
+# (per Vorschaubogen gewählt, Bild 3). Die Maße im Shop (5660 Stiche, 9,70 x 6,95 cm) passen zu keiner DST genau.
+stick_zip: Elfenidee-Shop-2019/5384-Herzlilly-Herzballon1010/5384-lilly-ballon-small.zip
+# Clemens, 13.12.2026: gegenüber der Vorschau (0°) um 45° gedreht, gegen den Uhrzeigersinn angenommen (Richtung nicht genannt)
+stick_drehen: 45
+# Die Originalfotos im Ordner 5346 zeigen den Heißluftballon (anderer Artikel, gleiche Nummer 5346), nicht Lillys Ballon:
+# Zusatzfotos aus dem Ordner ausschließen (Clemens, 13.12.2026)
 ohne_zusatz: [5346-Heissluftballon-Art1010]

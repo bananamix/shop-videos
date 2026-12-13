@@ -52,7 +52,7 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 
 ## 7. SEO
 Ein Video hilft der Produktseite nur, wenn Suchmaschinen verstehen, was es zeigt:
-- **Dateiname** mit Suchbegriffen, klein, Bindestriche: `<slug>-machine-embroidery-design.mp4`, Poster `…-poster.jpg`. Nie `video1.mp4`.
+- **Dateiname** mit Suchbegriffen, klein, Bindestriche: `<sku>-<slug>-machine-embroidery-design.mp4` (beginnt mit der SKU, Clemens 13.12.2026), Poster `…-poster.jpg`. Nie `video1.mp4`.
 - **Titel** (Medien-Titel in WordPress, MP4-Metadaten `title`): `<Produktname> – Machine Embroidery Design`.
 - **Beschreibung** (1–2 Sätze, eigener Text, nicht nur der Name): aus der Produktbeschreibung, plus Formate.
 - **Alt-Text des Posters**: beschreibt das Motiv, z. B. „Freshly Hatched Chick machine embroidery design stitched on fabric“.

@@ -51,9 +51,16 @@ class TestSeo(unittest.TestCase):
     def test_dateiname(self):
         p = Produkt.aus_datei(WURZEL / "beispiele/vegetable-set1/produkt.json")
         a = seo.angaben(p, {"formate": "dst · pes"})
-        self.assertEqual(a["dateiname"], "carrots-onions-garlic-and-peppers-machine-embroidery-design")
+        self.assertEqual(a["dateiname"], "5432-carrots-onions-garlic-and-peppers-machine-embroidery-design")
         self.assertIn("Formats: dst, pes.", a["beschreibung"])
         self.assertTrue(a["titel"].startswith("Carrots, onions"))
+
+    def test_dateiname_ohne_sku_und_sku_der_variante(self):
+        p = Produkt.aus_datei(WURZEL / "beispiele/freshly-hatched-chick/produkt.json")
+        self.assertEqual(p.sku, "")
+        self.assertTrue(seo.dateiname(p).startswith("freshly-hatched-chick"))
+        p.roh["variations"] = [{"sku": " 7001-A "}]
+        self.assertEqual(seo.dateiname(p).split("-")[:2], ["7001", "a"])
 
     def test_slug_kurz_und_sauber(self):
         self.assertEqual(seo.slugify("Lilly's Café – Ü & Co!"), "lilly-s-cafe-u-co")

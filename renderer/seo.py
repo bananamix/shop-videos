@@ -22,6 +22,12 @@ def slugify(text: str, max_laenge: int = 70) -> str:
     return text
 
 
+def dateiname(produkt: Produkt) -> str:
+    """Beginnt mit der SKU (Clemens, 13.12.2026): `<sku>-<name>-machine-embroidery-design`; ohne SKU wie bisher ohne Nummer."""
+    teile = [slugify(produkt.sku), slugify(produkt.name, 60), ZUSATZ]
+    return "-".join(t for t in teile if t)
+
+
 PIN_TITEL_MAX = 100          # Pinterest zeigt etwa 40 Zeichen, erlaubt sind 100: Suchbegriff nach vorn
 PIN_BESCHREIBUNG_MAX = 500
 PIN_HASHTAGS_MAX = 4         # Pinterest empfiehlt wenige Hashtags; sie stehen am Ende der Beschreibung
@@ -71,7 +77,7 @@ def angaben(produkt: Produkt, stil: dict) -> dict:
     if formate:
         beschreibung = f"{beschreibung} Formats: {formate.replace(' · ', ', ')}.".strip()
     return {
-        "dateiname": f"{slugify(produkt.name)}-{ZUSATZ}",
+        "dateiname": dateiname(produkt),
         "titel": f"{name} – Machine Embroidery Design",
         "beschreibung": beschreibung,
         "alt_poster": f"{name} machine embroidery design by Elvesideas",
