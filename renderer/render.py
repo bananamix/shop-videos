@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import yaml
+import numpy as np
 from PIL import Image
 
 from . import clip, seo
@@ -40,6 +41,23 @@ def ist_datenblatt(bild: Image.Image, grenze: float = DATENBLATT_WEISS) -> bool:
     klein.thumbnail((200, 200))
     hist = klein.histogram()
     return sum(hist[245:]) / max(sum(hist), 1) > grenze
+
+
+def ist_vorschau(bild: Image.Image, mittel_max: float = 40.0, rauschen_max: float = 1.0) -> bool:
+    """Gerenderte Vorschau aus der Stickprogramm-Software (Hatch u. a.): glatter dunkler Hintergrund ohne Rauschen.
+
+    Der Rand (äußere 6 % rundum) ist dunkel (Mittel unter 40 von 255) und ohne Rauschen: die Streuung der Unterschiede
+    benachbarter Pixel liegt unter 1. Echte Fotos auf dunklem Stoff haben Textur und Sensorrauschen am Rand (deutlich
+    darüber), auch nach dem Verkleinern auf 800 Pixel. Eingeführt am 13.12.2026 nach einer Rückmeldung von Clemens
+    (Dragonfly Set: Vorschau statt Foto im Video)."""
+    g = bild.convert("L")
+    g.thumbnail((800, 800))
+    a = np.asarray(g, dtype=np.float64)
+    r = max(2, int(round(min(a.shape) * 0.06)))
+    baender = [a[:r], a[-r:], a[:, :r].T, a[:, -r:].T]          # Zeilen entlang der Ränder
+    rand = np.concatenate([b.ravel() for b in baender])
+    diff = np.concatenate([np.diff(b, axis=1).ravel() for b in baender])
+    return bool(rand.mean() < mittel_max and diff.std() < rauschen_max)
 
 
 def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int], mit: set[int] | None = None,
@@ -65,6 +83,12 @@ def bilder_laden(ordner: Path, produkt: Produkt, ohne: set[int], mit: set[int] |
         bilder.append(bild)
     if not bilder:
         raise VorlagenFehler("keine verwendbaren Bilder")
+    # Vorschaubilder aus der Stickprogramm-Software fallen weg, solange echte Fotos übrig bleiben
+    fotos = [b for b in bilder if not ist_vorschau(b)]
+    if fotos and len(fotos) < len(bilder):
+        if meldungen is not None:
+            meldungen.append(f"{produkt.slug}: {len(bilder) - len(fotos)} Vorschaubild(er) der Stickprogramm-Software nicht verwendet")
+        bilder = fotos
     return bilder
 
 

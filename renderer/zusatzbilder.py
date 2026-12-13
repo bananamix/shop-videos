@@ -36,6 +36,7 @@ GLEICH = 0.90                # ab dieser Korrelation (ganzes Bild, klein) zeigen
 MIN_KANTE = 700
 MAX_ZUSATZ = 3
 WERBUNG = ("facebook", "etsy", "pinterest", "insta")   # Werbegrafiken (Text, Rahmen), keine Produktfotos
+AEHNLICH = 0.75             # Zusatzbild, das einem Shopbild oder einem schon gewählten Zusatzbild so ähnelt, entfällt
 UEBERLAPP = 0.5              # Original und anderes Bild: gleiche Szene, wenn ein Ausschnitt dieser Größe passt
 
 
@@ -137,7 +138,7 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
       verworfen: {original: Grund}
       zusatz:    gewählte Originale in der Reihenfolge der Verwendung
       kandidaten: alle zusätzlichen Originale (vor der Auswahl)"""
-    from .render import ist_datenblatt                       # verzögert: render zieht yaml und die Vorlagen nach
+    from .render import ist_datenblatt, ist_vorschau                       # verzögert: render zieht yaml und die Vorlagen nach
     bekannt: dict[str, dict] = {}
     verworfen: dict[str, str] = {}
     kandidaten: list[tuple[str, Image.Image]] = []
@@ -159,6 +160,8 @@ def auswerten(shop: list[tuple[str, Image.Image]], originale: list[tuple[str, Im
             verworfen[name] = f"zu klein ({bild.width}×{bild.height})"
         elif ist_datenblatt(bild):
             verworfen[name] = "Datenblatt"
+        elif ist_vorschau(bild):
+            verworfen[name] = "Vorschaubild der Stickprogramm-Software"
         else:
             kandidaten.append((name, bild))
     # dieselbe Aufnahme wie ein Shopbild (anderer Ausschnitt, nicht quadratisch) oder wie ein schon gewähltes Zusatzbild
@@ -192,12 +195,15 @@ def _neuestes(behalten: list[tuple[str, Image.Image]], shop: list[tuple[str, Ima
     grenze = 0.4 * scharf[len(scharf) // 2]
     pool = [(nm, b) for nm, b in behalten if schaerfe(b) >= grenze] or list(behalten)
     aehnlich = {nm: max([gleiche_aufnahme(b, sb) for _, sb in shop] or [0.0]) for nm, b in pool}
+    pool = [k for k in pool if aehnlich[k[0]] < AEHNLICH]       # keine Fotos, die einem Shopbild gleichen
     gewaehlt: list[tuple[str, Image.Image]] = []
     while pool and len(gewaehlt) < n:
         def wert(k):
             nm, b = k
             return max([aehnlich[nm]] + [gleiche_aufnahme(b, gb) for _, gb in gewaehlt])
         beste = min(pool, key=lambda k: (wert(k), k[0]))
+        if wert(beste) >= AEHNLICH:                     # alle übrigen gleichen einem Gewählten: lieber weniger Bilder
+            break
         gewaehlt.append(beste)
         pool.remove(beste)
     return [nm for nm, _ in gewaehlt]

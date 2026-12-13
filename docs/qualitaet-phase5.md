@@ -231,3 +231,9 @@ Probe je Artikel ohne Änderung der Zuordnung: im Medienordner in `stick.yml` `g
 
 - Stich-für-Stich-Animation: Rechte und Server geklärt (ZIPs freigegeben und auf dem Server, 11.12.2026); ZIP-Auswahl umgesetzt (11.12.2026); Vorschlag für Motiv und Drehung umgesetzt (`renderer.motivwahl`, 12.12.2026), Lauf auf dem Server und Durchsicht offen; Einbau in den Dienst offen (siehe Abschnitt oben).
 - Zugang zu den Originalen: erledigt (Originale, ZIPs und `Freebies-Elfenidee` auf dem Server, 12.12.2026). Offen: wie der Dienst ohne Netz sie liest.
+
+### Rückmeldungen zur Probe vom 13.12.2026, zweite Runde
+
+- **Hasenfotos im Küken-Video** (`freshly-hatched-chick`): Die Zusatzbilder kamen aus dem Ordner `5732-Eckengucker-Hase-13x18` (derselbe Jahresordner, `Elfenidee-Shop-2024`). Der Ordner ist in `auftraege/elvesideas/freshly-hatched-chick.yml` mit `ohne_zusatz` ausgeschlossen. **Ursache der Zuordnung offen**: Warum liefert `renderer.zuordnung` für das Küken (5728) auch den Hasen-Ordner (5732)? Prüfen, bevor alle 107 laufen.
+- **Vorschaubilder der Stickprogramm-Software** (Hatch u. a., Rendering auf glattem Schwarz, kein Foto): `render.ist_vorschau` erkennt sie am dunklen, rauschfreien Rand (Mittel unter 40, Streuung der Pixeldifferenzen unter 1). Sie fallen bei den Shopbildern (`bilder_laden`, solange echte Fotos übrig bleiben) und bei den Zusatzbildern (`zusatzbilder.auswerten`, Grund „Vorschaubild …“) weg. Auslöser: `dragonfly-set-rippled-stitch`. Schwellen nur mit synthetischen Bildern getestet; echte Werte stehen noch aus. `mit_bilder` im Auftrag erzwingt ein Bild weiter.
+- **Ähnliche Zusatzfotos** (`cheerful-kites`: `P1290275-001.JPG` und `P1290278.JPG` zeigen fast dieselbe Szene): `zusatzbilder.AEHNLICH = 0,75`. Ein Zusatzbild, das einem Shopbild oder einem schon gewählten Zusatzbild mit `gleiche_aufnahme` ≥ 0,75 gleicht, entfällt, auch wenn dann weniger als die Hälfte der Kandidaten übrig bleibt.
