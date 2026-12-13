@@ -187,6 +187,9 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])),
                           set(auftrag.get("mit_bilder", [])), meldungen)
     stick = medien_lesen(medien)
+    if stick is not None and not stick.get("grundform"):     # Auftrag (stick.yml) gilt vor artikel_grundformen.yml
+        from .varianten import grundform_fest
+        stick["grundform"] = grundform_fest(stil_ordner, produkt.slug)
     stick_zeile = None
     if stick is not None:           # Stiche und Farben aus der Stickdatei statt aus dem Shop-Text
         from .sticksim import kennzahlen, kennzahlen_text

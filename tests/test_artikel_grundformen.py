@@ -22,3 +22,11 @@ class ArtikelGrundformen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FestePruefung(unittest.TestCase):
+    def test_grundform_fest(self):
+        from renderer.varianten import grundform_fest
+        self.assertEqual(grundform_fest(STIL, "doodled-hiking-boots"), "rahmen")
+        self.assertEqual(grundform_fest(STIL, "solid-hiking-boots"), "kamerafahrt")
+        self.assertIsNone(grundform_fest(STIL, "gibt-es-nicht"))

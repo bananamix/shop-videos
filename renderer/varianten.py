@@ -113,6 +113,17 @@ def fuer_artikel(stil_ordner: Path, varianten: list[Variante], slug: str) -> Var
     raise ValueError(f"artikel_varianten.yml: {slug} verweist auf unbekannte Variante {name!r}")
 
 
+def grundform_fest(stil_ordner: Path, slug: str) -> str | None:
+    """Grundform des Artikels aus artikel_grundformen.yml, sonst None (dann gilt die Form der Variante)."""
+    datei = stil_ordner / "artikel_grundformen.yml"
+    if not datei.is_file():
+        return None
+    form = (yaml.safe_load(datei.read_text(encoding="utf-8")) or {}).get(slug)
+    if form is not None and form not in ERLAUBT["form"]:
+        raise ValueError(f"artikel_grundformen.yml: {slug} hat unbekannte Grundform {form!r}")
+    return form
+
+
 def waehlen(varianten: list[Variante], produkt_id: int, nummer: int | None = None) -> Variante:
     """nummer zählt ab 1 (wie in der Doku); sonst reproduzierbar aus der Produkt-ID."""
     if nummer is not None:
