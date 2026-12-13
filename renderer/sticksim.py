@@ -5,6 +5,7 @@ sie wird nur gelesen und nie ins Repo oder in die Ausgabe kopiert.
 """
 from __future__ import annotations
 
+import math
 import tempfile
 import zipfile
 from collections import Counter
@@ -164,7 +165,7 @@ def kennzahlen_text(k: dict[str, int]) -> str:
 
 def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[tuple, tuple, tuple]]:
     """Sichtbare Stiche als (von, nach, Farbe) in Einheiten der Datei (0,1 mm), gedreht um `drehen` Grad
-    (Vielfache von 90, gegen den Uhrzeigersinn)."""
+    (gegen den Uhrzeigersinn; beliebiger Winkel, Vielfache von 90 ohne Rundungsfehler)."""
     muster = _lesen(pfad, motiv)
     if muster is None or not muster.stitches:
         raise ValueError(f"Stickdatei nicht lesbar: {pfad.name}")
@@ -185,6 +186,11 @@ def stiche(pfad: Path, motiv: str | None = None, drehen: int = 0) -> list[tuple[
         raise ValueError(f"keine Stiche in {pfad.name}")
     for _ in range(drehen // 90 % 4):          # je 90° gegen den Uhrzeigersinn
         ergebnis = [((a[1], -a[0]), (b[1], -b[0]), f) for a, b, f in ergebnis]
+    rest = drehen % 90
+    if rest:                                    # z. B. 45°: gleiche Drehrichtung wie die 90°-Schritte
+        c, sn = math.cos(math.radians(rest)), math.sin(math.radians(rest))
+        ergebnis = [((a[0] * c + a[1] * sn, -a[0] * sn + a[1] * c), (b[0] * c + b[1] * sn, -b[0] * sn + b[1] * c), f)
+                    for a, b, f in ergebnis]
     return ergebnis
 
 

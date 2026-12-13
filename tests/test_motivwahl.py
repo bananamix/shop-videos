@@ -130,6 +130,19 @@ class MotivwahlTest(unittest.TestCase):
         self.assertAlmostEqual(breite(st90), hoehe(st0), delta=12)
         self.assertAlmostEqual(hoehe(st90), breite(st0), delta=12)
 
+    def test_drehen_beliebiger_winkel(self):
+        st0 = sticksim.stiche(self.zip, "5432-Test/Wolly-L")
+        st45 = sticksim.stiche(self.zip, "5432-Test/Wolly-L", drehen=45)
+        st135 = sticksim.stiche(self.zip, "5432-Test/Wolly-L", drehen=135)
+        self.assertEqual(len(st45), len(st0))
+        # 45° ist 90° minus 45° zurück: 45 + 90 entspricht einer weiteren Vierteldrehung von 45
+        st90 = sticksim.stiche(self.zip, "5432-Test/Wolly-L", drehen=90)
+        a, b = st135[0][0], st90[0][0]
+        w = 0.7071067811865476   # Drehung von b um 45° gegen den Uhrzeigersinn
+        self.assertAlmostEqual(a[0], (b[0] + b[1]) * w, delta=1e-6)
+        self.assertAlmostEqual(a[1], (-b[0] + b[1]) * w, delta=1e-6)
+        self.assertNotEqual(st45[-1][1], st0[-1][1])
+
     def test_findet_motiv_und_drehung(self):
         for drehen in (0, 90, 180, 270):
             with self.subTest(drehen=drehen):
