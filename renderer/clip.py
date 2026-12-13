@@ -33,6 +33,10 @@ REEL_OBEN_FREI = 220
 REEL_UNTEN_FREI = 400
 REEL_RECHTS_FREI = 160
 
+# Galerie: unten bleibt dieser Streifen ohne Text, damit die Player-Leiste der Medienwiedergabe nichts verdeckt
+# (Grundform E, 13.12.2026; wie bei Grundform B).
+GALERIE_UNTEN_FREI = 120
+
 BASIS = 1400           # Arbeitsgröße der Bilder (Reserve für Zoom/Schwenk)
 
 # Bewegungen: (Zoom Start, Zoom Ende, Mittelpunkt Start, Mittelpunkt Ende).
@@ -359,7 +363,7 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
     if "band" in c:
         band = c["band"]
         if fmt == "galerie":
-            y = bild_y + kante - band.height - 60
+            y = bild_y + kante - band.height - GALERIE_UNTEN_FREI
         else:
             y = min(bild_y + kante - band.height / 2, h - REEL_UNTEN_FREI - band.height)
         rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), int(y + hub)))
@@ -380,7 +384,8 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
 # --- Rendern ----------------------------------------------------------------
 def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
             stil_ordner: Path, ziel: Path, cover: Path | None = None, seed: int = 0,
-            metadaten: dict[str, str] | None = None) -> list[str]:
+            metadaten: dict[str, str] | None = None, tonquelle: Path | None = None) -> list[str]:
+    """tonquelle: Aufnahme für den Nähmaschinenton (Schleife, Lautstärke angeglichen); ohne sie bleibt der Clip stumm."""
     b, h = FORMATE[fmt]
     z = Zeichner(stil, stil_ordner)
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0))
@@ -389,10 +394,18 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
     meta = []
     for k, v in (metadaten or {}).items():
         meta += ["-metadata", f"{k}={v}"]
+    if tonquelle is not None:
+        ton = ["-stream_loop", "-1", "-t", str(GESAMT_DAUER), "-i", str(tonquelle),
+               "-filter_complex",
+               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
+               f"afade=t=out:st={GESAMT_DAUER - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
+               "-map", "0:v", "-map", "[a]"]
+    else:
+        ton = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
     befehl = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{b}x{h}", "-r", str(FPS), "-i", "-",
-        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+        *ton,
         "-shortest", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
         "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "64k",
         *meta, "-movflags", "+faststart", str(ziel),

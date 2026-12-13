@@ -154,6 +154,15 @@ def prototyp_galerie(bilder: list[Image.Image], t: dict[str, list[str]], produkt
             bild]
 
 
+def grundform_von(medien: dict | None, produkt: Produkt, stil_ordner: Path) -> str:
+    """Grundform des Galerie-Videos: stick.yml (Auftrag) gilt vor der festen Variante des Artikels, sonst `karten`."""
+    from .varianten import fuer_artikel, laden, waehlen
+    if medien and medien.get("grundform"):
+        return medien["grundform"]
+    varianten = laden(stil_ordner)
+    return (fuer_artikel(stil_ordner, varianten, produkt.slug) or waehlen(varianten, produkt.id)).form
+
+
 def mit_stickzeile(t: dict[str, list[str]], zeile: str, max_info: int) -> dict[str, list[str]]:
     """Die Zeile mit Stichen und Farben kommt immer in die Collage (je Zeile eine Karte mit Foto):
     fehlt sie, weil die Vorlage schon genug Infozeilen hat, ersetzt sie die letzte."""
@@ -190,9 +199,12 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
         if fmt not in formate:
             continue
         vorlage = waehle(vorlagen, produkt, verwendung, datum, auftrag.get(f"vorlage_{verwendung}"))
-        neuer_stil = stick is not None and fmt == "galerie"
-        t = texte(vorlage, dict(werte, stiche=stick_zeile) if neuer_stil and stick_zeile else werte)
-        if neuer_stil and stick_zeile:
+        kamerafahrt = (stick is not None and fmt == "galerie"
+                       and grundform_von(stick, produkt, stil_ordner) == "kamerafahrt")
+        neuer_stil = stick is not None and fmt == "galerie" and not kamerafahrt
+        mit_zeile = (neuer_stil or kamerafahrt) and stick_zeile
+        t = texte(vorlage, dict(werte, stiche=stick_zeile) if mit_zeile else werte)
+        if mit_zeile:
             t = mit_stickzeile(t, stick_zeile, int(vorlage.regeln.get("max_info_zeilen", 4)))
         post = caption(vorlage, werte) if verwendung == "reel" else ""  # vor dem Rendern prüfen
         basis = f"{seo_info['dateiname']}{endung}"
@@ -202,7 +214,10 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
                                     ziel / f"{basis}-poster.jpg", seo.mp4_metadaten(seo_info))
         else:
             plan = clip.rendern(bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
-                                seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info))
+                                seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info),
+                                tonquelle=stick.get("ton") if kamerafahrt else None)
+            if kamerafahrt:
+                plan = [f"Grundform kamerafahrt, {'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}"] + plan
         groesse = (ziel / f"{basis}.mp4").stat().st_size / 1e6
         meldungen.append(f"{produkt.slug}: {basis}.mp4 mit Vorlage '{vorlage.name}', "
                          f"{time.time() - start:.0f} s, {groesse:.1f} MB | " + " ".join(plan))

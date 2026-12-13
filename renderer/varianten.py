@@ -29,7 +29,7 @@ ERLAUBT = {
     "reel_uebergang": {"blende", "wischer", "schieben", "zoom"},
     "reel_text": {"unten", "oben"},
     "reel_folge": {"maschine", "sim"},
-    "form": {"karten", "rahmen"},           # Grundform des Galerie-Videos (docs/qualitaet-phase5.md, Grundformen)
+    "form": {"karten", "rahmen", "kamerafahrt"},   # Grundform des Galerie-Videos (kamerafahrt = E, bisher veröffentlicht, clip.py) (docs/qualitaet-phase5.md, Grundformen)
     "welt": {"hell", "anthrazit", "nacht", "walnuss"},   # Farbwelt der Grundformen außer "karten"
 }
 
@@ -78,7 +78,7 @@ class Variante:
     reel_uebergang: str = "blende"   # Wechsel zwischen den Fotos im Reel
     reel_text: str = "unten"         # Lage der Textbänder im Reel
     reel_folge: str = "maschine"     # was im Reel zuerst kommt: Maschinenvideo oder Simulation
-    form: str = "karten"             # Grundform: karten = Leinen und Karten (bisher), rahmen = Stickrahmen-Bühne
+    form: str = "karten"             # Grundform: karten = Leinen und Karten, rahmen = Stickrahmen-Bühne, kamerafahrt = bisher veröffentlicht (E)
     welt: str = "walnuss"            # Farbwelt für form != karten (Standard seit 12.12.2026, Entscheidung Clemens)
 
     def __post_init__(self):
