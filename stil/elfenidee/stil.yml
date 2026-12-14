@@ -1,9 +1,8 @@
 # Stil von elfenidee (Plan 13.12.2026): zunächst unverändert von elvesideas (Farben, Schriften), nur Domain und Sprache angepasst.
-# Logo und Farben von elfenidee: offen (docs/elfenidee.md). Ohne logo.png steht der Domainname im Abschluss.
+# Logo von elfenidee (14.12.2026); die Petrolfarbe im Logo (#155350) entspricht der von elvesideas.
 sprache: de
 domain: elfenidee.com
-# formate: Dateiformate von elfenidee stehen nicht auf der Produktseite; offen (Clemens). Leer = Zeile entfällt.
-formate: ""
+formate: "dst, exp, hus, jef, pes, sew, vip, vp3, xxx"   # Angabe Clemens 14.12.2026; mit Kommas, damit „Formate: …“ auf 2 Zeilen passt
 farben:
   petrol: "#16524F"
   petrol_hell: "#6C9593"
@@ -23,5 +22,5 @@ schrift:
     dancing: schrift/DancingScript.ttf
     caveat: schrift/Caveat.ttf
     satisfy: schrift/Satisfy-Regular.ttf
-# logo: logo.png   # fehlt noch
+logo: logo.png      # Schriftzug mit ®, aus dem SVG von Clemens (14.12.2026)
 # herz.png: Herz aus dem Logo als Einzelzeichen (transparent), noch nicht im Renderer verwendet

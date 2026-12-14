@@ -25,14 +25,14 @@ Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfeni
 
 ## Stand Schritt 3 (14.12.2026)
 
-- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; **ohne Logo**, im Abschluss steht der Domainname; `formate` leer, die Zeile entfällt), `vorlagen/elfenidee/` (`standard`, `weihnachten`, `ostern`, `herbst`, Saison nur Reels, nach Kategorie statt Tag), `auftraege/elfenidee/` (leer).
+- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; Logo mit ® und Herz von Clemens, 14.12.2026; Formate dst, exp, hus, jef, pes, sew, vip, vp3, xxx), `vorlagen/elfenidee/` (`standard`, `weihnachten`, `ostern`, `herbst`, Saison nur Reels, nach Kategorie statt Tag), `auftraege/elfenidee/` (leer).
 - `renderer/daten.py`: bei `sprache: de` liefert `platzhalter_de()` deutsche Texte aus der **Langbeschreibung** (Motivgröße, Farben, Stiche nur bei eindeutigen Werten), Rahmengrößen aus dem Attribut „Stickrahmengröße“, Gratis über die Kategorie „Kostenlose Stickdateien - Kostproben“, Hashtags aus Kategorien.
 - Prüfung gegen alle 465 Artikel (`renderer.pruefen --shop elfenidee`): 1 Fehler, `ith-gotteslob-einband_blanko` (Name zu lang, Auftrag nötig). `artikel_grundformen.yml`/`artikel_varianten.yml` fehlen noch; ohne Eintrag wählt der Renderer aus der Produkt-ID bzw. Variante.
-- Gratis-Text „Gratis-Download“ und alle deutschen Texte sind Entwurf, Freigabe Clemens offen.
+- Gratis-Text Abschluss „Jetzt herunterladen“ ist von Clemens gewählt (14.12.2026); „Gratis-Download“ und die übrigen deutschen Texte sind Entwurf, Freigabe Clemens offen.
 
 ## Offen
 
-- Logo, Farben und Schriften für elfenidee (zunächst unverändert von elvesideas).
+- Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).
 - Deutsche Texte je Vorlage (Entwurf von Claude, Freigabe durch Clemens), auch für „Free download“ bei Gratisartikeln (deutsche Fassung?).
 - Der Artikel ohne SKU und Artikel mit mehreren Nummern (Sets) wie bei elvesideas einzeln prüfen.
 - Reihenfolge zum Rollout für elvesideas: erst Nachlauf und Abnahme, dann elfenidee.
