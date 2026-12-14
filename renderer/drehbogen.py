@@ -2,6 +2,7 @@
 
 Aufruf (auf dem Server, nach renderer.motivwahl über alle Artikel):
   python -m renderer.drehbogen <motivwahl.json> <liste.json> <originale> --ausgabe <ordner> [--auftraege auftraege/elfenidee]
+  [--nur 3,8,36]   nur diese Nummern (Nachkontrolle nach Korrekturen; Nummern bleiben wie in der vollen Übersicht)
 
 Je Artikel eine Kachel: links ein Originalfoto (das, mit dem die Motivwahl am besten übereinstimmte), rechts die
 Sticksimulation mit Motiv und Drehung wie im Video (Vorschlag der Motivwahl bzw. `stick_motiv`/`stick_drehen` im
@@ -74,7 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("originale", type=Path)
     p.add_argument("--ausgabe", type=Path, required=True)
     p.add_argument("--auftraege", type=Path)
+    p.add_argument("--nur", help="nur diese Nummern (z. B. 3,8,36), Nummern wie in der vollen Übersicht")
     a = p.parse_args(argv)
+    nur = {int(x) for x in a.nur.split(",")} if a.nur else None
     wahl_alle = json.loads(a.motivwahl.read_text(encoding="utf-8"))
     from .zuordnung import liste_laden
     liste = liste_laden(a.liste)
@@ -90,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
             zeilen.append(f"| – | {slug} | | | {wahl.get('fehler', 'keine ZIP')} |")
             continue
         nr += 1
+        if nur and nr not in nur:
+            continue
         fest = _fest(a.auftraege, slug)
         motiv, drehen = video_drehung(wahl, fest)
         plus = int(fest.get("stick_drehen_plus") or 0) % 360

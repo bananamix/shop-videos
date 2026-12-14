@@ -391,3 +391,7 @@ class DrehbogenTest(unittest.TestCase):
             self.assertIn("| 001 | eins | Wolly-L | 0° |", md)
             self.assertIn("| 002 | zwei | Wolly-L | 90° |", md)
             self.assertIn("kaputt", md)
+            drehbogen.main([str(Path(tmp) / "mw.json"), str(Path(tmp) / "liste.json"), str(o), "--ausgabe",
+                            str(Path(tmp) / "nur"), "--nur", "2"])
+            self.assertIn("| 002 | zwei |", (Path(tmp) / "nur" / "uebersicht.md").read_text())
+            self.assertNotIn("| 001 |", (Path(tmp) / "nur" / "uebersicht.md").read_text())
