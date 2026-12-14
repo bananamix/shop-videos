@@ -23,6 +23,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
 - `renderer/sticksim.py`, `renderer/motivwahl.py` – Sticksimulation aus den Stickdatei-ZIPs; Vorschlag für Motiv und Drehung je Artikel (Phase 5, `docs/qualitaet-phase5.md`). Die ZIPs sind das bezahlte Produkt: nie ins Repo, auch keine Kontaktbögen
+- `renderer/drehbogen.py` – Seiten mit allen Animationsbildern (Foto und Sticksimulation, gedreht wie im Video), um Drehungen vorab zu entscheiden; außerhalb des Repos (bezahlte Motive)
 - `renderer/pruefseite.py` – HTML-Seite zum Prüfen der Motivwahl (Bögen, Entscheidungen je Artikel); der Ordner zeigt bezahlte Motive und bleibt außerhalb des Repos
 - `renderer/medien.py` – bereitet je Artikel Stickdatei und Zusatzfotos für den Dienst vor (`medien/<slug>/`, bei `adm-cab`); der Dienst rendert nur Artikel mit Medienordner im neuen Stil (`--nur-medien`), Protokoll in `docs/server.md`
 - `ton/probe-02.mp3` – Nähmaschinenton für Artikel ohne eigenes Video (`renderer.medien --ton`), gewählt von Clemens am 14.12.2026; nicht unter `stil/` (Fingerabdruck)

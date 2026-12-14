@@ -361,3 +361,33 @@ class KennzahlenTest(unittest.TestCase):
                                                              "Formats: dst · pes", z])
         schon = {"info": ["A", z, "B"]}
         self.assertEqual(mit_stickzeile(schon, z, 4)["info"], ["A", z, "B"])
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class DrehbogenTest(unittest.TestCase):
+    def test_seiten_und_drehung_wie_im_video(self):
+        from renderer import drehbogen
+        self.assertEqual(drehbogen.video_drehung({"motiv": "m", "drehen": 90}, {"stick_drehen_plus": 270}), ("m", 0))
+        self.assertEqual(drehbogen.video_drehung({"motiv": "m", "drehen": 90}, {"stick_drehen": 180, "stick_motiv": "x"}),
+                         ("x", 180))
+        with tempfile.TemporaryDirectory() as tmp:
+            o = Path(tmp) / "orig"
+            (o / "a").mkdir(parents=True)
+            z = _zip(o / "a", {"Wolly-L": _l_form("#c0392b")})
+            _foto(z, "5432-Test/Wolly-L", 0, o / "a" / "foto.jpg")
+            wahl = {s: {"zip": "a/5432-Test.zip", "motiv": "5432-Test/Wolly-L", "drehen": 0, "sicher": True,
+                        "kandidaten": [{"foto": "foto.jpg"}]} for s in ("eins", "zwei")}
+            wahl["kaputt"] = {"zip": "a/5432-Test.zip", "fehler": "Fehler: x"}
+            (Path(tmp) / "mw.json").write_text(json.dumps(wahl))
+            (Path(tmp) / "liste.json").write_text(json.dumps({"artikel": {"eins": {"bilder": ["a/foto.jpg"]}}}))
+            auf = Path(tmp) / "auf"
+            auf.mkdir()
+            (auf / "zwei.yml").write_text("stick_drehen_plus: 90\n")
+            aus = Path(tmp) / "aus"
+            drehbogen.main([str(Path(tmp) / "mw.json"), str(Path(tmp) / "liste.json"), str(o), "--ausgabe", str(aus),
+                            "--auftraege", str(auf)])
+            self.assertTrue((aus / "seite-01.jpg").is_file())
+            md = (aus / "uebersicht.md").read_text()
+            self.assertIn("| 001 | eins | Wolly-L | 0° |", md)
+            self.assertIn("| 002 | zwei | Wolly-L | 90° |", md)
+            self.assertIn("kaputt", md)

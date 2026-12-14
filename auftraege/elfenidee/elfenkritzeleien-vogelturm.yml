@@ -1,2 +1,3 @@
-# Clemens, 14.12.2026 (Probe): Sticksimulation 270 Grad drehen (stick_drehen_plus zählt gegen den Uhrzeigersinn: 270 = 90 Grad im Uhrzeigersinn)
-stick_drehen_plus: 270
+# Clemens, 14.12.2026 (Probe): 270 Grad drehen; 15.12.2026 (dritte Probe, ZIP aus den Download-Dateien): weitere 270 Grad
+# stick_drehen_plus zählt gegen den Uhrzeigersinn, Summe 270 + 270 = 180
+stick_drehen_plus: 180
