@@ -278,3 +278,11 @@ Nachtrag 13.12.2026: Das Hatch-Bild bei 14 bis 16 s kam aus dem Originalvideo (`
 3. Medienordner für den Dienst: nach Abnahme `medien-alle` nach `/opt/stack/shop-video/medien` (Compose), Image `9d75637` oder neuer eintragen, `--nur-medien` entfernen, wenn alle Artikel im neuen Stil laufen; danach wie beim Massenlauf vom 08.12.2026 von Hand in Stapeln (Abgleich, Rendern abwarten, Galerie).
 4. Nähmaschinenton für Artikel ohne Video (`--ton`): Aufnahme wählt Clemens; Bewertungs-Zitate (`--bewertungen`, Liste vorher von `adm-cab` laden).
 5. WP-Rocket-Cache nach dem Hochladen leeren; Mediathek wächst um rund 4 MB je Artikel (Backup-Größe beobachten).
+
+## Stand 14.12.2026 spät: Rollout abgeschlossen
+Alle 107 Artikel von elvesideas laufen im neuen Stil (Dienst-Image `6bbb50d`, `RENDER_STAND 2026-12-14b`, `--nur-medien` bleibt bis zum nächsten Umbau). Ablauf: Hauptlauf mit Stapel 1 (30), dann zwei Neuläufe der ersten 30 nach Änderungen (Bedienleiste im Galerie-Video, Stichzeile länger, Zitatkarte in der Kamerafahrt), danach 30, 30 und 17 Artikel. Alle Stapel ohne Fehler (`fehler: 0`).
+- **Ton:** Das Plugin ergänzt `controls controlslist="nodownload"`; die Videos starten weiter stumm (Clemens, 14.12.2026).
+- **Stichzeile:** fester Abschnitt von 2,6 s (`STICHZEILE_SEKUNDEN`), ~2 s lesbar.
+- **Zitatkarte in der Kamerafahrt:** 3,0 s vor dem Abschluss, das Video ist dann 25,5 s lang (`clip.ZITAT_DAUER`).
+- **Mediathek:** alte Videos und Poster wurden beim Zuordnen automatisch gelöscht; `medien-bot` hat 214 Anhänge (2 je Artikel), keine alte ID mehr vorhanden.
+- **Gelernt:** Der Abgleich nimmt immer die ersten veralteten Artikel in fester Reihenfolge; ein erhöhter `RENDER_STAND` rendert deshalb zuerst die schon fertigen noch einmal. Wegen der Zitatkarte war ein zweiter Durchgang über die ersten 30 nötig.
