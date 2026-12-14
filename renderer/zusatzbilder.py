@@ -321,7 +321,8 @@ def main(argv: list[str] | None = None) -> int:
             if not shop:
                 raise ValueError("keine Shopbilder")
             originale = {}
-            for rel in info.get("bilder", []):
+            from .namen import nach_namen        # Fotos aus Ordnern mit fremdem Namen fallen weg (doppelte Nummern)
+            for rel in nach_namen(info.get("bilder", []), slug):
                 b = _laden(a.originale / rel)
                 if b is not None:
                     originale[rel] = b

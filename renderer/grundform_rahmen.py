@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .clip import quadrat, weich
-from .prototyp import (GESAMT, WISCHER, Prototyp, aus_kubisch, aus_zurueck, klemmen, leinen, mix, naht,
+from .prototyp import (WISCHER, Prototyp, aus_kubisch, aus_zurueck, klemmen, leinen, mix, naht,
                        schreibfont, tippen, zoomfenster, deckend)
 from .varianten import TINTEN
 
@@ -29,6 +29,8 @@ WELTEN = {
 HOLZ = (206, 162, 112)
 STICHZEILE_GEWICHT = 1.5      # die Zeile mit den Stichen steht 50 % länger als die anderen Infozeilen
 FOTO_HALTEN = 0.7             # s, die das fertige Foto nach der Sticksimulation länger steht
+TEXT_EIN_AUS = 0.6            # Text unter dem Rahmen: voll ab 0,4 s nach Beginn, bis 0,2 s vor Ende
+UHRZEIGER = 0.6               # Dauer des Wechsels im Rahmen (Zitat-Stoff ist danach lesbar)
 
 
 def _kreismaske(d: int) -> Image.Image:
@@ -137,7 +139,7 @@ class Stickrahmen(Prototyp):
         # Die Infozeilen beginnen 0,7 s später, die Simulation selbst läuft unverändert lang.
         self.t_info0 += FOTO_HALTEN
         n = len(self.info)
-        self.ende_info = self.t_info1 - (1.9 if self.zitat_stoff is not None else 0.0)
+        self.ende_info = self.t_info1 - (self.zitat_dauer if self.zitat_stoff is not None else 0.0)
         self.je = (self.ende_info - self.t_info0) / max(n, 1)
         # Die Zeile mit den Stichen steht 50 % länger (Clemens, 13.12.2026): Gewicht 1,5, der Rest teilt sich die Zeit
         gewicht = [STICHZEILE_GEWICHT if ("stitches" in z or "Stiche" in z) else 1.0 for z in self.info]
@@ -148,6 +150,12 @@ class Stickrahmen(Prototyp):
             self.dauern.append((self.ende_info - self.t_info0) * g / summe)
             t += self.dauern[-1]
         self.schluss: Image.Image | None = None
+
+    def _info_bedarf(self, m: float, mit_zitat: bool) -> float:
+        """Mit Mindestzeit m (stil.yml text_min_sek): jede Infozeile m Sekunden voll sichtbar, die Stichzeile im
+        Verhältnis länger; dazu das stehende Foto nach der Simulation und der Zitat-Stoff."""
+        gewicht = sum(STICHZEILE_GEWICHT if ("stitches" in z or "Stiche" in z) else 1.0 for z in self.info)
+        return FOTO_HALTEN + gewicht * (m + TEXT_EIN_AUS) + (self.zitat_dauer if mit_zitat else 0.0)
 
     # --- Bausteine ---
     def hintergrund(self, t: float) -> Image.Image:

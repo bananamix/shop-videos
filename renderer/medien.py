@@ -136,13 +136,23 @@ def auftrag_lesen(auftraege: Path | None, slug: str) -> dict:
 
 def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: dict | None = None,
                 zusatz: dict | None = None, bewertungen: list | None = None, produkt_id: int | None = None,
-                mit_video: bool = True, ton: Path | None = None, auftrag: dict | None = None) -> dict:
-    """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe)."""
+                mit_video: bool = True, ton: Path | None = None, auftrag: dict | None = None,
+                namen_streng: bool = False) -> dict:
+    """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe).
+
+    Namensprobe (renderer.namen): Fotos und Videos aus Ordnern mit fremdem Namen fallen weg; mit `namen_streng`
+    bricht der Artikel ab, wenn der Pfad der ZIP nicht zum Artikel passt und kein `stick_zip` im Auftrag steht."""
+    from .namen import fremde, passt
     from .zuordnung import gewaehlte_zip
     auftrag = auftrag or {}
     zip_rel = gewaehlte_zip(liste, slug, originale, auftrag.get("stick_zip"))
     if not zip_rel:
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
+    zip_passt = bool(auftrag.get("stick_zip")) or passt(zip_rel, slug)
+    if namen_streng and not zip_passt:
+        raise ValueError(f"ZIP passt nicht zum Artikelnamen ({zip_rel}): stick_zip im Auftrag festlegen")
+    info = liste.get("artikel", {}).get(slug, {})
+    weg = fremde(info.get("bilder", []) + info.get("videos", []), slug)
     wahl = (motivwahl or {}).get(slug, {})
     if wahl.get("zip") and wahl["zip"] != zip_rel:       # Motivwahl lief mit einer anderen ZIP: Motiv und Drehung gelten nicht
         wahl = {}
@@ -162,11 +172,11 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
                             **{k: auftrag[k] for k in ("grundform", "welt") if auftrag.get(k)}},
                            allow_unicode=True), encoding="utf-8")
         fotos = []
-        for i, rel in enumerate((zusatz or {}).get(slug, {}).get("zusatz", []), 1):
+        for i, rel in enumerate((r for r in (zusatz or {}).get(slug, {}).get("zusatz", []) if r not in weg), 1):
             (ordner / "zusatz").mkdir(exist_ok=True)
             zusatzfoto_kopieren(originale / rel, ordner / "zusatz" / f"{i:02d}.jpg", int(auftrag.get("zusatz_drehen") or 0))
             fotos.append(rel)
-        videos = [originale / v for v in liste.get("artikel", {}).get(slug, {}).get("videos", [])]
+        videos = [originale / v for v in info.get("videos", []) if v not in weg]
         mit_video = mit_video and auftrag.get("video_ausschnitt", True) is not False
         video = video_waehlen(videos, auftrag.get("video_datei")) if mit_video and videos else None
         if video is not None:
@@ -184,6 +194,7 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         shutil.rmtree(ordner, ignore_errors=True)       # nie ein halber Ordner: der Dienst hielte ihn für fertig
         raise
     return {"motiv": motiv, "drehen": drehen, "zusatzfotos": len(fotos), "bewertung": bool(bewertung),
+            "zip_passt": zip_passt, "fremd": len(weg),
             "video": video.relative_to(originale).as_posix() if video is not None else None,
             "ton": ton.name if ton_genutzt else None}
 
@@ -201,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ohne-video", action="store_true", help="keinen Videoausschnitt (dann Kamerafahrt)")
     p.add_argument("--ton", type=Path, help="Aufnahme mit Nähmaschinenton für Artikel ohne eigenes Video (oder stummes)")
     p.add_argument("--auftraege", type=Path, help="Ordner mit <slug>.yml (video_datei, video_ausschnitt)")
+    p.add_argument("--namen-streng", action="store_true",
+                   help="Artikel abbrechen, wenn der Pfad der ZIP nicht zum Artikelnamen passt (renderer.namen)")
     a = p.parse_args(argv)
     bewertungen = json.loads(a.bewertungen.read_text(encoding="utf-8")) if a.bewertungen else None
     liste = json.loads(a.liste.read_text(encoding="utf-8"))
@@ -213,11 +226,13 @@ def main(argv: list[str] | None = None) -> int:
             if a.artikel and (a.artikel / slug / "produkt.json").is_file():
                 pid = int(json.loads((a.artikel / slug / "produkt.json").read_text(encoding="utf-8"))["id"])
             r = vorbereiten(slug, liste, a.originale, a.ziel, motivwahl, zusatz, bewertungen, pid, not a.ohne_video, a.ton,
-                            auftrag_lesen(a.auftraege, slug))
+                            auftrag_lesen(a.auftraege, slug), a.namen_streng)
             print(f"OK     {slug}: Motiv {Path(r['motiv']).name}, {r['drehen']}°, {r['zusatzfotos']} Zusatzfotos, "
                   f"{'mit' if r['bewertung'] else 'ohne'} Bewertung, "
                   f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}"
-                  f"{', Ton ' + r['ton'] if r['ton'] else ''}")
+                  f"{', Ton ' + r['ton'] if r['ton'] else ''}"
+                  + (f", {r['fremd']} Dateien aus fremd benannten Ordnern weggelassen" if r["fremd"] else "")
+                  + ("" if r["zip_passt"] else " – PRÜFEN: ZIP-Name passt nicht zum Artikel"))
         except Exception as e:  # noqa: BLE001 – ein Artikel darf die übrigen nicht aufhalten
             fehler += 1
             print(f"FEHLER {slug}: {e}", file=sys.stderr)

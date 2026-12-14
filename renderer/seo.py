@@ -103,7 +103,7 @@ def schreiben(pfad: Path, a: dict, dateien: dict) -> None:
             "thumbnailUrl": f"<URL von {video_galerie.get('poster', '…')} nach Upload>",
             "contentUrl": f"<URL von {video_galerie.get('video', '…')} nach Upload>",
             "uploadDate": "<Datum des Uploads, ISO 8601>",
-            "duration": "PT22.5S",
+            "duration": f"PT{video_galerie.get('sekunden', 22.5):g}S",   # Länge des Galerie-Videos (elfenidee länger)
         },
     }
     Path(pfad).write_text(json.dumps(daten, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

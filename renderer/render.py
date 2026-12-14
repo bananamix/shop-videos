@@ -163,6 +163,17 @@ def grundform_von(medien: dict | None, produkt: Produkt, stil_ordner: Path) -> s
     return (fuer_artikel(stil_ordner, varianten, produkt.slug) or waehlen(varianten, produkt.id)).form
 
 
+def video_sekunden(pfad: Path) -> float | None:
+    """Länge eines gerenderten Videos (für seo.json); None, wenn ffprobe sie nicht liefert."""
+    import subprocess
+    try:
+        aus = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(pfad)],
+                             capture_output=True, text=True, timeout=60).stdout.strip()
+        return round(float(aus), 1)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def mit_stickzeile(t: dict[str, list[str]], zeile: str, max_info: int) -> dict[str, list[str]]:
     """Die Zeile mit Stichen und Farben kommt immer in die Collage (je Zeile eine Karte mit Foto):
     fehlt sie, weil die Vorlage schon genug Infozeilen hat, ersetzt sie die letzte."""
@@ -232,6 +243,9 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
                          f"{time.time() - start:.0f} s, {groesse:.1f} MB | " + " ".join(plan))
         seo_dateien[fmt] = {"video": f"{basis}.mp4", "poster": f"{basis}-poster.jpg", "vorlage": vorlage.name,
                             "schnitt": plan}
+        sekunden = video_sekunden(ziel / f"{basis}.mp4")
+        if sekunden:
+            seo_dateien[fmt]["sekunden"] = sekunden
         if verwendung == "reel":
             (ziel / "caption.txt").write_text(post + "\n", encoding="utf-8")
     seo.schreiben(ziel / "seo.json", seo_info, seo_dateien)

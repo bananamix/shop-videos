@@ -28,7 +28,19 @@ Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfeni
 - `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; Logo mit ® und Herz von Clemens, 14.12.2026; Formate dst, exp, hus, jef, pes, sew, vip, vp3, xxx), `vorlagen/elfenidee/` (nur `standard`: **keine Saisonvorlagen**, Entscheidung Clemens 14.12.2026, die Videos handeln nur vom Artikel), `auftraege/elfenidee/` (leer).
 - `renderer/daten.py`: bei `sprache: de` liefert `platzhalter_de()` deutsche Texte aus der **Langbeschreibung** (Motivgröße, Farben, Stiche nur bei eindeutigen Werten), Rahmengrößen aus dem Attribut „Stickrahmengröße“, Gratis über die Kategorie „Kostenlose Stickdateien - Kostproben“, Hashtags aus Kategorien.
 - Prüfung gegen alle 465 Artikel (`renderer.pruefen --shop elfenidee`): 1 Fehler, `ith-gotteslob-einband_blanko` (Name zu lang, Auftrag nötig). `artikel_grundformen.yml`/`artikel_varianten.yml` fehlen noch; ohne Eintrag wählt der Renderer aus der Produkt-ID bzw. Variante.
-- Gratis-Text Abschluss „Jetzt herunterladen“ ist von Clemens gewählt (14.12.2026); „Gratis-Download“ und die übrigen deutschen Texte sind Entwurf, Freigabe Clemens offen.
+- Abschlussknopf erst „Jetzt herunterladen“, nach der Probe „Zum Shop“ (Clemens, 14.12.2026); „Gratis-Download“ und die übrigen deutschen Texte sind Entwurf, Freigabe Clemens offen.
+
+## Rückmeldung zur Probe (14.12.2026)
+
+Zwölf Probeartikel (Galerie, drei Grundformen) bei adm-cab gerendert. Rückmeldungen von Clemens und Umsetzung:
+
+- Abschluss: Knopf „Zum Shop“ statt „Jetzt herunterladen“; unter dem Logo der Spruch „Maschinensticken mit Genuss“ (`slogan` in `stil/elfenidee/stil.yml`, `Zeichner.abschluss_ebenen`).
+- Stiche und Farben deutsch („11.800 Stiche · 10 Farben · keine Sprungstiche“), Zitat-Karte „Verifizierter Kauf“.
+- Jeder Text (Titel, Infozeilen, Bewertung, Abschluss) steht **mindestens 3 Sekunden voll sichtbar** (`text_min_sek: 3`); die Videos werden dafür länger: Karten etwa 34 s, Rahmen 36 bis 39 s, Kamerafahrt etwa 28 s. elvesideas bleibt ohne Angabe bei 22,5 s. `seo.json` nennt die echte Länge.
+- Drehungen: Vogelturm und Regenwurm 270°, Christbaumkugel und Buch offen 180° (`stick_drehen_plus`).
+- Falsche Animation und Fotos bei „Buch offen“: Nummer 5249 doppelt vergeben (Bitcoin-Set). Allgemein abgesichert mit der **Namensprobe** (`renderer/namen.py`): Passt ein Pfad zum Slug, fallen Ordner mit fremdem Namen weg (ZIP, Fotos, Videos, Motivwahl). Für elfenidee bricht `renderer.medien --namen-streng` ab, wenn der ZIP-Pfad nicht zum Artikel passt und kein `stick_zip` im Auftrag steht. Übersicht für alle Artikel: `python3 -m renderer.namen <liste.json> <originale>`.
+- Private Artikel: Die Store API liefert sie nicht, sie kommen deshalb nicht in den Eingang (Rückfrage an Clemens, welcher Artikel gemeint war).
+- Bewertungen: nur bei Artikeln mit passender 5-Sterne-Bewertung und nicht in der Grundform Kamerafahrt.
 
 ## Offen
 
