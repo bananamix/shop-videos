@@ -5,6 +5,7 @@
 # Voraussetzungen:
 #   - Image shop-video-renderer:<commit des Checkouts> gebaut
 #   - Zuordnung vorhanden: ~/zuordnung-<shop>-neu/liste.json und ~/zuordnung-<shop>-neu/artikel/<slug>/produkt.json (renderer.zuordnung)
+# NUR_NEU=1: Zusatzbilder und Motivwahl aus dem letzten Lauf behalten (spart rund 15 Minuten), nur Medienordner, Eingang und Rendern neu.
 # Ergebnis: ~/sv-probe-<shop>/videos/<datei>.mp4 und slugs.tsv; Standbilder (6 je Video) in standbilder/<slug>/.
 SHOP=$1; S=$2
 [ -n "$SHOP" ] && [ -n "$S" ] || { echo "Aufruf: bash scripts/probe-shop.sh <shop> <slug,slug,…>"; exit 1; }
@@ -19,7 +20,12 @@ sudo -n true 2>/dev/null || { echo "sudo: Passwort nötig, erst sudo -v ausführ
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
 trap 'kill $KA 2>/dev/null' EXIT
 mkdir -p "$P" && cd "$P" || exit 1
-rm -rf auftraege zusatz motivwahl medien jobs videos standbilder
+if [ -n "$NUR_NEU" ]; then
+  [ -d zusatz ] && [ -d motivwahl ] || { echo "NUR_NEU: zusatz und motivwahl fehlen"; exit 1; }
+  rm -rf auftraege medien jobs videos standbilder
+else
+  rm -rf auftraege zusatz motivwahl medien jobs videos standbilder
+fi
 mkdir -p auftraege motivwahl medien jobs/eingang videos standbilder
 echo "$(date +%T) Start $SHOP, Image $C, $(echo $S | tr ',' '\n' | wc -l) Artikel"
 for s in ${S//,/ }; do
@@ -28,6 +34,7 @@ for s in ${S//,/ }; do
   [ -f "$REPO/auftraege/$SHOP/$s.yml" ] && cat "$REPO/auftraege/$SHOP/$s.yml" >> auftraege/$s.yml
 done
 chmod -R a+rwX auftraege motivwahl medien jobs videos
+if [ -z "$NUR_NEU" ]; then
 echo "$(date +%T) == Zusatzbilder =="
 (cd "$REPO" && nice -n 10 ~/zusatzbilder-lauf/venv/bin/python -m renderer.zusatzbilder "$ZO/liste.json" "$ORIG" "$ZO/artikel" --ausgabe "$P/zusatz" --cache "$P/shopbilder" --auftraege "auftraege/$SHOP" --nur "$S" 2>&1 | grep --line-buffered -v RuntimeWarning > "$P/zusatz.log")
 tail -3 zusatz.log; chmod -R a+rwX zusatz
@@ -35,6 +42,7 @@ echo "$(date +%T) == Motivwahl =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/auftraege":/auf:ro -v "$P/motivwahl":/aus shop-video-renderer:$C \
   python3 -m renderer.motivwahl /zo/liste.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
+fi
 echo "$(date +%T) == Medienordner =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/motivwahl":/mw:ro -v "$P/zusatz":/zu:ro \
