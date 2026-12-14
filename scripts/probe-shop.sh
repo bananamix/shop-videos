@@ -12,7 +12,7 @@ SHOP=$1; S=$2
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 C=$(git -C "$REPO" rev-parse --short=7 HEAD)
 ZO=~/zuordnung-$SHOP-neu
-P=~/sv-probe-$SHOP
+P=${PROBE_DIR:-~/sv-probe-$SHOP}    # PROBE_DIR=<ordner>: eigener Ordner, z. B. um einzelne Artikel neu zu rechnen
 ORIG=~/eingang-medien/onedrive-originale
 [ -f "$ZO/liste.json" ] || { echo "fehlt: $ZO/liste.json"; exit 1; }
 sudo docker image inspect shop-video-renderer:$C >/dev/null 2>&1 || { echo "Image shop-video-renderer:$C fehlt (docker build)"; exit 1; }
