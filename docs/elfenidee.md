@@ -23,6 +23,13 @@ Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfeni
 4. **Proben** (ein Dutzend Artikel, Galerie-Video und Reel) in `~/sv-probe`, noch ohne Dienst und ohne Upload; Clemens prüft Bögen und Videos.
 5. **Dienst und n8n** für elfenidee (eigene Schleife, Workflows „Shop elfenidee – Video Abgleich/Galerie“, MU-Plugin `produktvideo` im Shop elfenidee): erst nach den Proben, nur über Befehlsblöcke für `adm-cab`.
 
+## Stand Schritt 3 (14.12.2026)
+
+- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; **ohne Logo**, im Abschluss steht der Domainname; `formate` leer, die Zeile entfällt), `vorlagen/elfenidee/` (`standard`, `weihnachten`, `ostern`, `herbst`, Saison nur Reels, nach Kategorie statt Tag), `auftraege/elfenidee/` (leer).
+- `renderer/daten.py`: bei `sprache: de` liefert `platzhalter_de()` deutsche Texte aus der **Langbeschreibung** (Motivgröße, Farben, Stiche nur bei eindeutigen Werten), Rahmengrößen aus dem Attribut „Stickrahmengröße“, Gratis über die Kategorie „Kostenlose Stickdateien - Kostproben“, Hashtags aus Kategorien.
+- Prüfung gegen alle 465 Artikel (`renderer.pruefen --shop elfenidee`): 1 Fehler, `ith-gotteslob-einband_blanko` (Name zu lang, Auftrag nötig). `artikel_grundformen.yml`/`artikel_varianten.yml` fehlen noch; ohne Eintrag wählt der Renderer aus der Produkt-ID bzw. Variante.
+- Gratis-Text „Gratis-Download“ und alle deutschen Texte sind Entwurf, Freigabe Clemens offen.
+
 ## Offen
 
 - Logo, Farben und Schriften für elfenidee (zunächst unverändert von elvesideas).

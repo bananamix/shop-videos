@@ -77,6 +77,32 @@ def _cm(wert: float) -> str:
     return f"{wert:.1f}".rstrip("0").rstrip(".")
 
 
+# --- Deutsche Shops (elfenidee): Texte stehen in der Langbeschreibung, Kategorien sind deutsch ---
+NAME_VORSILBE_DE = re.compile(r"^((ITH|FSL)\s+)?stickdatei(en)?\s+", re.I)
+NAME_RAHMEN_DE = re.compile(r"(\s+[–-])?\s+\d+\s*[x×]\s*\d+\s*cm(\s+Stickrahmen)?$|\s+[–-]\s+Stickdatei(en)?$", re.I)
+GRATIS_KATEGORIE_DE = "kostenlose stickdateien - kostproben"
+# Kategorien, die keine Themen sind (Größe, Technik, Sammelkategorien): kein Hashtag
+KATEGORIE_OHNE_HASHTAG_DE = re.compile(r"rahmen$|^(alle stickdateien|sticktechniken|aktuelles|beliebt|neuheiten|sonstige designs)$|kostenlose|effektfolie", re.I)
+
+
+def kurzname_de(name: str) -> str:
+    kurz = NAME_RAHMEN_DE.sub("", NAME_VORSILBE_DE.sub("", name)).strip(" –-")
+    return kurz or name
+
+
+def zahl_de(wert: float, stellen: int = 1) -> str:
+    return f"{wert:.{stellen}f}".rstrip("0").rstrip(".").replace(".", ",") if stellen else str(int(wert))
+
+
+def _einzelwert_de(text: str, wort: str) -> str | None:
+    """Wert nach "Wort:" bis zum nächsten Stichwort; None, wenn mehrere Motive/Spannen (Doppelpunkt im Wert, "bis", "je")."""
+    m = re.search(wort + r"\s*:\s*(.+?)(?=\s+(?:Motivgrößen?|Farben|Stiche)\s*:|$)", text)
+    if not m:
+        return None
+    wert = m.group(1).strip()
+    return None if ":" in wert else wert
+
+
 @dataclass
 class Produkt:
     id: int
@@ -196,7 +222,85 @@ class Produkt:
                 tags.append(h)
         return " ".join("#" + h for h in tags)
 
+    # --- deutsch ---
+    def ist_gratis_de(self) -> bool:
+        return GRATIS_KATEGORIE_DE in {k.lower() for k in self.kategorien}
+
+    def art_text_de(self) -> str:
+        kategorien = {k.lower() for k in self.kategorien}
+        if "free standing lace" in kategorien or re.match(r"fsl\b", self.name, re.I):
+            return "Free Standing Lace (FSL)"
+        if "ith" in kategorien or re.match(r"ith\b", self.name, re.I):
+            return "In-the-Hoop-Stickdatei"
+        return "Stickdatei für die Stickmaschine"
+
+    def varianten_text_de(self) -> str:
+        rahmen = []
+        for t in self.attribute.get("stickrahmengröße", []):
+            m = re.fullmatch(r"(\d+)\s*x\s*(\d+)\s*cm", t)
+            if m:
+                rahmen.append((int(m.group(1)) * int(m.group(2)), f"{m.group(1)}×{m.group(2)}"))
+        if len(rahmen) < 2:
+            return ""
+        if len(rahmen) > 3:   # passt nicht auf 2 Zeilen zu 28 Zeichen
+            return f"{len(rahmen)} Rahmengrößen"
+        return f"{len(rahmen)} Rahmengrößen: " + " · ".join(r for _, r in sorted(rahmen)) + " cm"
+
+    def masse_text_de(self) -> str:
+        if self.attribute.get("stickrahmengröße") and len(self.attribute["stickrahmengröße"]) > 1:
+            return ""
+        w = _einzelwert_de(self.beschreibung, r"Motivgröße")
+        m = re.fullmatch(r"([\d,.]+)\s*x\s*([\d,.]+)\s*cm", w or "")
+        if not m:
+            return ""
+        return f"Größe: {zahl_de(_zahl(m.group(1)))} × {zahl_de(_zahl(m.group(2)))} cm"
+
+    def stiche_text_de(self) -> str:
+        farben = _einzelwert_de(self.beschreibung, "Farben")
+        stiche = _einzelwert_de(self.beschreibung, "Stiche")
+        teile = []
+        if farben and re.fullmatch(r"\d+", farben):
+            teile.append(f"{farben} Farbe" + ("n" if int(farben) != 1 else ""))
+        m = re.fullmatch(r"ca\.\s*(\d+)", stiche or "")
+        if m:
+            teile.append(f"ca. {int(m.group(1)):,}".replace(",", ".") + " Stiche")
+        return " · ".join(teile)
+
+    def hashtags_de(self) -> str:
+        roh = ["Stickdatei", "Stickmaschine", "Embroidery"] + [k for k in self.kategorien if not KATEGORIE_OHNE_HASHTAG_DE.search(k)]
+        if self.ist_gratis_de():
+            roh += ["Freebie", "KostenloseStickdatei"]
+        tags: list[str] = []
+        for t in roh:
+            h = re.sub(r"[^a-z0-9äöüß]", "", t.lower())
+            if h and h not in tags:
+                tags.append(h)
+        return " ".join("#" + h for h in tags)
+
+    def platzhalter_de(self, stil: dict) -> dict[str, str]:
+        kurz = kurzname_de(self.name)
+        gratis = self.ist_gratis_de()
+        return {
+            "name": self.name,
+            "name_satz": satzanfang(kurz),
+            "name_haupt": satzanfang(hauptname(kurz)),
+            "art": self.art_text_de(),
+            "gratis": "Gratis-Download" if gratis else "",
+            "download": "Gratis-Download" if gratis else "Sofort-Download",
+            "varianten": self.varianten_text_de(),
+            "masse": self.masse_text_de(),
+            "stiche": self.stiche_text_de(),
+            "formate": stil.get("formate", ""),
+            "formate_zeile": f"Formate: {stil['formate']}" if stil.get("formate") else "",
+            "domain": stil.get("domain", ""),
+            "link": self.permalink,
+            "beschreibung_kurz": erster_satz(self.kurzbeschreibung or self.beschreibung),
+            "tag_hashtags": self.hashtags_de(),
+        }
+
     def platzhalter(self, stil: dict) -> dict[str, str]:
+        if stil.get("sprache") == "de":
+            return self.platzhalter_de(stil)
         kurz = kurzname(self.name)
         return {
             "name": self.name,
