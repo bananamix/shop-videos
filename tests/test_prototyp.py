@@ -98,13 +98,13 @@ class TestClip(unittest.TestCase):
         self.assertLess(sum(1 for p in ende.crop((400, 700, 700, 1000)).getdata() if abs(p[0] - 246) > 20), 20000)
 
     def test_dauer_ist_150_prozent_und_zeitplan_gleich_mit_und_ohne_video(self):
-        self.assertAlmostEqual(prototyp.GESAMT, 22.5)
+        self.assertAlmostEqual(prototyp.GESAMT, 22.5)        # Grundplan; mit text_min_sek länger (test_textzeit)
         ohne = clip("galerie")
         self.assertAlmostEqual(ohne.t_ende - ohne.t_info1, prototyp.T_VIDEO)   # Kamerafahrt füllt den Platz
         with tempfile.TemporaryDirectory() as tmp:
             mit = clip("galerie", testvideo(Path(tmp)))
             self.assertEqual((mit.t_info1, mit.t_ende), (ohne.t_info1, ohne.t_ende))
-            self.assertGreaterEqual(prototyp.GESAMT - mit.t_ende, 4.0)         # genug Zeit für den Abschluss
+            self.assertGreaterEqual(mit.gesamt - mit.t_ende, 4.0)              # genug Zeit für den Abschluss
             self.assertTrue(mit.video_ton)
             self.assertGreaterEqual(len(mit.video_frames), int((prototyp.T_VIDEO - 0.2) * 30))
 
@@ -134,7 +134,7 @@ class TestClip(unittest.TestCase):
 
     def test_schleife_blendet_ins_erste_bild_ueber(self):
         c = clip()
-        gesamt = int(round(prototyp.GESAMT * prototyp.FPS))
+        gesamt = int(round(c.gesamt * prototyp.FPS))
         erst = np.asarray(c.frame(0.0).convert("RGB"), dtype=float)
         mitte = np.asarray(c.schleifenbild(100).convert("RGB"), dtype=float)
         self.assertTrue(np.array_equal(mitte, np.asarray(c.frame(100 / prototyp.FPS).convert("RGB"), dtype=float)))

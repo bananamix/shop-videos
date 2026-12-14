@@ -21,4 +21,7 @@ schrift:
     caveat: schrift/Caveat.ttf
     satisfy: schrift/Satisfy-Regular.ttf
 logo: logo.png      # Schriftzug, transparentes PNG neben dieser Datei; fehlt es, steht dort der Domainname
+# Jeder Text steht mindestens so viele Sekunden voll sichtbar; das Video wird dafür länger als 22,5 s
+# (Clemens, 14.12.2026, wie elfenidee).
+text_min_sek: 3
 # herz.png: Herz aus dem Logo als Einzelzeichen (transparent), noch nicht im Renderer verwendet

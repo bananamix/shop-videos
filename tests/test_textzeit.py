@@ -61,12 +61,19 @@ class TestTextzeit(unittest.TestCase):
                 self.assertGreaterEqual(sz.dauer - clipmod.TEXT_VOLL_AB, 3 - 1e-9)
         self.assertGreater(sum(sz.dauer for sz in plan), 22.5)
 
-    def test_elvesideas_bleibt_bei_22_5_sekunden(self):
+    def test_elvesideas_auch_drei_sekunden(self):
         s, ordner = stil("elvesideas")
+        self.assertEqual(s["text_min_sek"], 3)                  # Clemens, 14.12.2026
+        c = Prototyp(bilder(), TEXTE, "galerie", s, ordner, seed=1)
+        self.assertGreaterEqual(c.je - prototyp.BAND_EIN_AUS, 3 - 1e-9)
+        self.assertGreater(c.gesamt, 22.5)
+
+    def test_ohne_angabe_bleibt_der_feste_zeitplan(self):
+        s, ordner = stil("elvesideas")
+        s = {k: v for k, v in s.items() if k != "text_min_sek"}
         c = Prototyp(bilder(), TEXTE, "galerie", s, ordner, seed=1)
         self.assertAlmostEqual(c.gesamt, 22.5)
         self.assertAlmostEqual(sum(sz.dauer for sz in clipmod.schnittplan(bilder(4), TEXTE, seed=2)), 22.5)
-
 
 if __name__ == "__main__":
     unittest.main()
