@@ -124,3 +124,8 @@ wp-elfen eval '$out=[]; foreach (wc_get_products(["limit"=>-1,"status"=>"publish
 
 Zuordnung zu den Originalen und Bericht: `python3 -I renderer/downloads.py <export> <originale> --liste <liste.json>
 --wahl <download-wahl.json>` (nur Standardbibliothek, läuft auch ohne Image).
+Liegt `download-wahl.json` neben `liste.json` (`~/zuordnung-<shop>-neu/`), nehmen Motivwahl, Medien und Namensprobe
+diese ZIP vor der bisherigen Regel (Reihenfolge: `stick_zip` im Auftrag → Download-Datei → Regel). Eine ZIP aus den
+Download-Dateien gilt in der Herkunftsprobe als richtig. Namen mit WordPress-Zusatz („-1“, „-jzwpdj“) werden ohne
+diesen Zusatz gesucht; liegt dieselbe Datei an mehreren Orten, gilt die Kopie außerhalb von ALT-/alt-Ordnern im
+Ordner mit der Nummer der Datei.

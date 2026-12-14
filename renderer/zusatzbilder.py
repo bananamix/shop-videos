@@ -310,7 +310,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nur", help="nur diese Artikel (Slugs, mit Komma getrennt)")
     p.add_argument("--ohne-bogen", action="store_true")
     a = p.parse_args(argv)
-    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    from .zuordnung import liste_laden
+    liste = liste_laden(a.liste)
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
     auswahl = [(s, i) for s, i in sorted(liste.get("artikel", {}).items()) if not nur or s in nur]

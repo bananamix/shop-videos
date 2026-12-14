@@ -319,11 +319,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nur", help="nur diese Artikel (Slugs, mit Komma getrennt)")
     p.add_argument("--ohne-bogen", action="store_true")
     a = p.parse_args(argv)
-    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    from .zuordnung import liste_laden
+    liste = liste_laden(a.liste)
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
     from .zuordnung import gewaehlte_zip
-    auswahl = [s for s in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {})))
+    auswahl = [s for s in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {}))
+                                     | set(liste.get("download_wahl", {})))
                if not nur or s in nur]
     for nr, slug in enumerate(auswahl, 1):
         print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)

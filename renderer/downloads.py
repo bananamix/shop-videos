@@ -8,9 +8,12 @@ Export (nur Dateinamen, keine Links; bei adm-cab, lesend):  siehe docs/server.md
 Prüfung:  python3 -I renderer/downloads.py <downloads.json> <originale> [--liste liste.json] [--wahl wahl.json]
 
 Ordnet jedem Artikel die ZIP der kleinsten Variante (bzw. die Download-Datei eines einfachen Artikels) zu und sucht
-sie per Dateiname (ohne Groß-/Kleinschreibung) in den Originalen. Gibt es den Namen mehrfach, gilt die Kopie, die
-die Zuordnung (liste.json, `stickdateien`) schon beim Artikel führt; sonst ist er mehrdeutig. Mit --wahl entsteht
-{slug: relativer Pfad}, das renderer.zuordnung.gewaehlte_zip vor der bisherigen Regel nimmt.
+sie per Dateiname (ohne Groß-/Kleinschreibung) in den Originalen. WordPress hängt beim Hochladen oft „-1“ oder eine
+Zufallsfolge („-jzwpdj“) an: Findet sich der Name nicht, wird er ohne diesen Zusatz gesucht. Gibt es den Namen
+mehrfach, gilt die Kopie, die die Zuordnung (liste.json, `stickdateien`) schon beim Artikel führt, sonst die Kopie
+außerhalb von ALT-/alt-Ordnern, im Ordner mit der Nummer der Datei, am wenigsten tief (gleicher Name, gleiche Datei).
+Mit --wahl entsteht {slug: relativer Pfad} (`download-wahl.json` neben liste.json), das
+renderer.zuordnung.gewaehlte_zip vor der bisherigen Regel nimmt.
 
 Nur Standardbibliothek: läuft auch ohne Image direkt auf dem Server.
 """
@@ -74,27 +77,62 @@ def datei_waehlen(eintrag: dict) -> tuple[str | None, str]:
     return dateien[0], "Artikel"
 
 
+ZUSATZ = re.compile(r"-(?:\d{1,2}|(?=[a-z0-9]*[a-z])[a-z0-9]{6})$")   # WordPress: „-1“, „-2“, „-jzwpdj“
+UNWICHTIG = re.compile(r"(?:^|/)[^/]*(?:\balt\b|nicht ?ver[öo]ffentlicht)[^/]*/", re.IGNORECASE)
+NUMMER = re.compile(r"^(\d{4})")
+
+
+def ohne_zusatz(name: str) -> str:
+    """„5222-Lace-3D-ElfensternSet1010-jzwpdj.zip“ → „5222-lace-3d-elfensternset1010.zip“ (klein)."""
+    stamm, _, endung = name.lower().rpartition(".")
+    return f"{ZUSATZ.sub('', stamm)}.{endung}"
+
+
+def beste_kopie(treffer: list[str], name: str) -> str:
+    """Bei gleichem Dateinamen an mehreren Orten: nicht aus ALT-/alt-Ordnern, im Ordner mit der Nummer der Datei,
+    unter Elfenidee-Shop-…/Freebies statt in Sammelordnern wie ZIP/, am wenigsten tief."""
+    m = NUMMER.match(name)
+    def rang(p: str):
+        ordner = p.rsplit("/", 1)[0] if "/" in p else ""
+        return (bool(UNWICHTIG.search(ordner + "/")),
+                not (m and any(t.startswith(m.group(1)) for t in ordner.split("/"))),
+                not p.lower().startswith(("elfenidee-shop-", "freebies")),
+                p.count("/"), p)
+    return min(treffer, key=rang)
+
+
 def zuordnen(export: list[dict], originale: Path, liste: dict | None = None) -> dict:
     nach_name: dict[str, list[str]] = defaultdict(list)
+    nach_stamm: dict[str, list[str]] = defaultdict(list)
     for z in originale.rglob("*"):
         if z.is_file() and z.suffix.lower() == ".zip":
-            nach_name[z.name.lower()].append(z.relative_to(originale).as_posix())
+            rel = z.relative_to(originale).as_posix()
+            nach_name[z.name.lower()].append(rel)
+            nach_stamm[ohne_zusatz(z.name)].append(rel)
     bekannt = (liste or {}).get("stickdateien", {})
-    erg = {"wahl": {}, "nicht_gefunden": [], "mehrdeutig": [], "ohne_datei": [], "anders_als_regel": []}
+    erg = {"wahl": {}, "nicht_gefunden": [], "mehrdeutig": [], "ohne_datei": [], "anders_als_regel": [],
+           "ohne_zusatz": [], "keine_zip": []}
     for e in export:
         slug = e["slug"]
         name, herkunft = datei_waehlen(e)
         if name is None:
             erg["ohne_datei"].append(slug)
             continue
+        if not name.lower().endswith(".zip"):
+            erg["keine_zip"].append(f"{slug}: {name}")
+            continue
         treffer = sorted(nach_name.get(name.lower(), []))
+        if not treffer:
+            treffer = sorted(nach_stamm.get(ohne_zusatz(name), []))
+            if treffer:
+                erg["ohne_zusatz"].append(f"{slug}: {name} → {treffer[0].rsplit('/', 1)[-1]}")
         if len(treffer) > 1:
             beim_artikel = [t for t in treffer if t in bekannt.get(slug, [])]
-            treffer = beim_artikel if len(beim_artikel) == 1 else treffer
+            gewaehlt = beim_artikel[0] if len(beim_artikel) == 1 else beste_kopie(treffer, name)
+            erg["mehrdeutig"].append(f"{slug}: {len(treffer)}× {name}, gewählt {gewaehlt}")
+            treffer = [gewaehlt]
         if not treffer:
             erg["nicht_gefunden"].append(f"{slug}: {name} ({herkunft})")
-        elif len(treffer) > 1:
-            erg["mehrdeutig"].append(f"{slug}: {name} – {len(treffer)}× ({', '.join(treffer[:3])})")
         else:
             erg["wahl"][slug] = treffer[0]
             regel = (liste or {}).get("stickdatei_wahl", {}).get(slug)
@@ -106,9 +144,13 @@ def zuordnen(export: list[dict], originale: Path, liste: dict | None = None) -> 
 def bericht(erg: dict, n: int) -> str:
     z = [f"Artikel im Export: {n}, ZIP zugeordnet: {len(erg['wahl'])}",
          f"nicht in den Originalen gefunden: {len(erg['nicht_gefunden'])}, mehrdeutig: {len(erg['mehrdeutig'])}, "
-         f"ohne Download-Datei: {len(erg['ohne_datei'])}, anders als die bisherige Regel: {len(erg['anders_als_regel'])}"]
-    for titel, schluessel in (("Nicht gefunden", "nicht_gefunden"), ("Mehrdeutig", "mehrdeutig"),
-                              ("Ohne Download-Datei", "ohne_datei"), ("Anders als bisher", "anders_als_regel")):
+         f"ohne Download-Datei: {len(erg['ohne_datei'])}, Download keine ZIP: {len(erg['keine_zip'])}, "
+         f"anders als die bisherige Regel: {len(erg['anders_als_regel'])}",
+         f"davon gefunden ohne WordPress-Zusatz: {len(erg['ohne_zusatz'])}, mehrfach vorhanden (Kopie gewählt): "
+         f"{len(erg['mehrdeutig'])}"]
+    for titel, schluessel in (("Nicht gefunden", "nicht_gefunden"), ("Download keine ZIP", "keine_zip"),
+                              ("Ohne Download-Datei", "ohne_datei"), ("Mehrfach vorhanden, Kopie gewählt", "mehrdeutig"),
+                              ("Gefunden ohne WordPress-Zusatz", "ohne_zusatz"), ("Anders als bisher", "anders_als_regel")):
         if erg[schluessel]:
             z += ["", f"## {titel} ({len(erg[schluessel])})", *(f"- {x}" for x in erg[schluessel])]
     return "\n".join(z) + "\n"

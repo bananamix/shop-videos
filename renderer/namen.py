@@ -105,7 +105,7 @@ def nach_namen(pfade: list[str], slug: str) -> list[str]:
 def uebersicht(liste: dict, originale: Path) -> str:
     from .zuordnung import gewaehlte_zip
     zip_fremd, zip_name, weg_zeilen, fehler = [], [], [], []
-    for slug in sorted(liste.get("artikel", {}) | liste.get("stickdateien", {})):
+    for slug in sorted(liste.get("artikel", {}) | liste.get("stickdateien", {}) | liste.get("download_wahl", {})):
         info = liste.get("artikel", {}).get(slug, {})
         nummern = info.get("nummern", [])
         try:
@@ -113,7 +113,9 @@ def uebersicht(liste: dict, originale: Path) -> str:
         except Exception as e:  # noqa: BLE001
             fehler.append(f"- {slug}: {e}")
             continue
-        if z and fremd(z, nummern, slug):
+        if z and z == liste.get("download_wahl", {}).get(slug):
+            pass                                          # Download-Datei des Shops: gilt als richtig
+        elif z and fremd(z, nummern, slug):
             zip_fremd.append(f"- {slug}: {z} ({fremd(z, nummern, slug)})")
         elif z and not passt(z, slug):
             zip_name.append(f"- {slug}: {z}")
@@ -136,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("liste", type=Path, help="JSON von renderer.zuordnung")
     p.add_argument("originale", type=Path)
     a = p.parse_args(argv)
-    print(uebersicht(json.loads(a.liste.read_text(encoding="utf-8")), a.originale), end="")
+    from .zuordnung import liste_laden
+    print(uebersicht(liste_laden(a.liste), a.originale), end="")
     return 0
 
 

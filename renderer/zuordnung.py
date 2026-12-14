@@ -150,16 +150,30 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path, slug: str |
     return min(kandidaten, key=lambda z: (-(originale / z).stat().st_size, z))
 
 
+def liste_laden(pfad: Path) -> dict:
+    """liste.json lesen; liegt `download-wahl.json` (renderer.downloads --wahl) daneben, kommt sie als
+    `download_wahl` dazu: die ZIP aus den Download-Dateien des Shops (kleinste Variante)."""
+    liste = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    dl = Path(pfad).with_name("download-wahl.json")
+    if dl.is_file():
+        liste["download_wahl"] = json.loads(dl.read_text(encoding="utf-8"))
+    return liste
+
+
 def gewaehlte_zip(liste: dict, slug: str, originale: Path, fest: str | None = None) -> str | None:
     """Die ZIP für die Sticksimulation, nach der aktuellen Regel aus der Liste aller ZIPs berechnet (nicht aus
     `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf).
 
+    Reihenfolge: `fest` (`stick_zip` im Auftrag), dann `download_wahl` (renderer.downloads), dann die Regel.
     `fest` (`stick_zip` in auftraege/<shop>/<slug>.yml) gilt vor der Regel: nötig, wenn Artikelnummern in der
     OneDrive-Ablage doppelt vergeben sind (freshly-hatched-chick: Variante 5732 ist auch die Nummer des Osterhasen)."""
     if fest:
         if not (originale / fest).is_file():
             raise ValueError(f"stick_zip nicht gefunden: {fest}")
         return fest
+    dl = liste.get("download_wahl", {}).get(slug)      # Download-Datei des Shops, kleinste Variante (14.12.2026)
+    if dl and (originale / dl).is_file():
+        return dl
     zips = liste.get("stickdateien", {}).get(slug)
     if not zips:
         return liste.get("stickdatei_wahl", {}).get(slug)

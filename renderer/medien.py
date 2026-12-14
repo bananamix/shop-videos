@@ -150,10 +150,11 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
     info = liste.get("artikel", {}).get(slug, {})
     nummern = info.get("nummern", [])
-    grund = None if auftrag.get("stick_zip") else fremd(zip_rel, nummern, slug)
+    sicher = bool(auftrag.get("stick_zip")) or zip_rel == liste.get("download_wahl", {}).get(slug)  # Auftrag oder Shop-Download
+    grund = None if sicher else fremd(zip_rel, nummern, slug)
     if namen_streng and grund:
         raise ValueError(f"ZIP aus {grund} ({zip_rel}): stick_zip im Auftrag festlegen")
-    zip_passt = bool(auftrag.get("stick_zip")) or (grund is None and passt(zip_rel, slug))
+    zip_passt = sicher or (grund is None and passt(zip_rel, slug))
     weg = fremde(info.get("bilder", []) + info.get("videos", []), nummern, slug)
     wahl = (motivwahl or {}).get(slug, {})
     if wahl.get("zip") and wahl["zip"] != zip_rel:       # Motivwahl lief mit einer anderen ZIP: Motiv und Drehung gelten nicht
@@ -218,7 +219,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Artikel abbrechen, wenn der Pfad der ZIP nicht zum Artikelnamen passt (renderer.namen)")
     a = p.parse_args(argv)
     bewertungen = json.loads(a.bewertungen.read_text(encoding="utf-8")) if a.bewertungen else None
-    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    from .zuordnung import liste_laden
+    liste = liste_laden(a.liste)
     motivwahl = json.loads(a.motivwahl.read_text(encoding="utf-8")) if a.motivwahl else None
     zusatz = json.loads(a.zusatz.read_text(encoding="utf-8")) if a.zusatz else None
     fehler = 0

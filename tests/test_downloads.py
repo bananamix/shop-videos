@@ -40,13 +40,50 @@ class TestDownloads(unittest.TestCase):
                       {"slug": "ohne", "dateien": []}]
             liste = {"stickdatei_wahl": {"buch-offen-1010": "2018/6044-SA/5249-Bitcoin/Bitcoin-Set.zip"}}
             erg = zuordnen(export, o, liste)
-            self.assertEqual(erg["wahl"], {"buch-offen-1010": "2018/5249-Buch-offen-1010/5249-Buch-offen1010.zip"})
+            self.assertEqual(erg["wahl"]["buch-offen-1010"], "2018/5249-Buch-offen-1010/5249-Buch-offen1010.zip")
             self.assertEqual(len(erg["nicht_gefunden"]), 1)
-            self.assertEqual(len(erg["mehrdeutig"]), 1)
+            self.assertEqual(len(erg["mehrdeutig"]), 1)            # gleiche Datei zweimal: eine Kopie gewählt
+            self.assertIn(erg["wahl"]["zwei"], ("2017/a/Doppelt.zip", "2019/b/doppelt.zip"))
             self.assertEqual(erg["ohne_datei"], ["ohne"])
             self.assertEqual(len(erg["anders_als_regel"]), 1)
             erg = zuordnen(export, o, dict(liste, stickdateien={"zwei": ["2019/b/doppelt.zip"]}))
             self.assertEqual(erg["wahl"]["zwei"], "2019/b/doppelt.zip")
+
+    def test_wordpress_zusatz_und_beste_kopie(self):
+        from renderer.downloads import ohne_zusatz
+        self.assertEqual(ohne_zusatz("5222-Lace-3D-ElfensternSet1010-jzwpdj.zip"), "5222-lace-3d-elfensternset1010.zip")
+        self.assertEqual(ohne_zusatz("5800-Kawaii-Hund-13x18-1.zip"), "5800-kawaii-hund-13x18.zip")
+        self.assertEqual(ohne_zusatz("5417-SchmetterlingSet-2019.zip"), "5417-schmetterlingset-2019.zip")
+        with tempfile.TemporaryDirectory() as tmp:
+            o = Path(tmp)
+            for rel in ("S-2017/5222-Lace/5222-Lace-Set1010.zip",
+                        "S-2019/5465-Ernte (ALT!! Neu=5749)/5465-Herbst.zip", "S-2024/5749-Herbst/5465-Herbst.zip"):
+                (o / rel).parent.mkdir(parents=True, exist_ok=True)
+                (o / rel).write_bytes(b"x")
+            erg = zuordnen([{"slug": "lace", "dateien": ["5222-Lace-Set1010-jzwpdj.zip"]},
+                            {"slug": "herbst", "dateien": ["5465-Herbst.zip"]},
+                            {"slug": "muster", "dateien": ["Schnittmuster.pdf"]}], o)
+            self.assertEqual(erg["wahl"], {"lace": "S-2017/5222-Lace/5222-Lace-Set1010.zip",
+                                           "herbst": "S-2024/5749-Herbst/5465-Herbst.zip"})
+            self.assertEqual(len(erg["ohne_zusatz"]), 1)
+            self.assertEqual(len(erg["keine_zip"]), 1)
+
+    def test_download_wahl_vor_regel(self):
+        import json
+        from renderer.zuordnung import gewaehlte_zip, liste_laden
+        with tempfile.TemporaryDirectory() as tmp:
+            o = Path(tmp) / "orig"
+            for rel in ("a/5249-Buch-offen1010.zip", "b/5249-Bitcoin-Set.zip"):
+                (o / rel).parent.mkdir(parents=True, exist_ok=True)
+                (o / rel).write_bytes(b"x")
+            zo = Path(tmp) / "zo"
+            zo.mkdir()
+            (zo / "liste.json").write_text(json.dumps({"stickdateien": {"buch": ["b/5249-Bitcoin-Set.zip"]}}))
+            self.assertEqual(gewaehlte_zip(liste_laden(zo / "liste.json"), "buch", o), "b/5249-Bitcoin-Set.zip")
+            (zo / "download-wahl.json").write_text(json.dumps({"buch": "a/5249-Buch-offen1010.zip"}))
+            liste = liste_laden(zo / "liste.json")
+            self.assertEqual(gewaehlte_zip(liste, "buch", o), "a/5249-Buch-offen1010.zip")
+            self.assertEqual(gewaehlte_zip(liste, "buch", o, "b/5249-Bitcoin-Set.zip"), "b/5249-Bitcoin-Set.zip")
 
 
 if __name__ == "__main__":
