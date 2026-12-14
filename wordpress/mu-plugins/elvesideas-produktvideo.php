@@ -100,6 +100,10 @@ function elvesideas_pv_jsonld() {
  * (gemessen 06.12.2026: 3,9 MB, Seite 4,3 statt 0,4 MB), obwohl es pausiert auf Folie 2 wartet. Das Galerie-Skript
  * (single-product.js) startet das Video der aktiven Folie selbst mit play() und pausiert die anderen; autoplay ist
  * dafür nicht nötig. Im Browser geprüft: ohne autoplay und mit preload="none" 0 KB beim Laden, Video läuft auf Folie 2.
+ *
+ * Ton (Clemens, 14.12.2026): WooCommerce setzt `muted`, und es gibt keine Bedienleiste, der Nähmaschinenton im Video war
+ * für Besucher nicht erreichbar. `muted` bleibt (so darf der Browser das Video von selbst starten, auch Safari am iPhone);
+ * dazu kommt `controls` (ohne Download-Knopf), damit Besucher den Ton selbst einschalten.
  */
 function elvesideas_pv_video_html( $html ) {
 	return preg_replace_callback(
@@ -107,9 +111,14 @@ function elvesideas_pv_video_html( $html ) {
 		function ( $treffer ) {
 			$tag = preg_replace( '/\sautoplay(="[^"]*")?/', '', $treffer[0] );
 			if ( preg_match( '/\spreload="[^"]*"/', $tag ) ) {
-				return preg_replace( '/\spreload="[^"]*"/', ' preload="none"', $tag );
+				$tag = preg_replace( '/\spreload="[^"]*"/', ' preload="none"', $tag );
+			} else {
+				$tag = preg_replace( '/^<video\b/', '<video preload="none"', $tag );
 			}
-			return preg_replace( '/^<video\b/', '<video preload="none"', $tag );
+			if ( ! preg_match( '/\scontrols\b/', $tag ) ) {
+				$tag = preg_replace( '/^<video\b/', '<video controls controlslist="nodownload"', $tag );
+			}
+			return $tag;
 		},
 		(string) $html
 	);
