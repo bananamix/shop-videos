@@ -268,6 +268,8 @@ Nachtrag 13.12.2026: Das Hatch-Bild bei 14 bis 16 s kam aus dem Originalvideo (`
 
 **Rollout, Schritt 1 (läuft, Prüflauf ohne Veröffentlichung):** `scripts/rollout-probe.sh` rendert alle 106 Artikel mit Originalen im Rahmen-Stil nach `~/sv-probe` bei `adm-cab` (Zusatzbilder, Motivwahl, Medienordner, Rendern, Prüfbögen `pruef-alle/bogen-NN.jpg` mit je 10 Artikeln und 6 Standbildern). Ohne Bewertungs-Zitate und ohne Nähmaschinenton (`--ton`), beides im zweiten Durchgang. Der Lauf dauert etwa 1,5 bis 2 Stunden (Zusatzbilder rechnen allein 30 bis 60 Minuten, einkernig, 1,1 GB Speicher). Gestartet 11:21 UTC.
 
+**Prüfbögen abgenommen (Clemens, 14.12.2026):** Alle 11 Bögen (105 Artikel mit Medienordner, 0 Renderfehler) durchgesehen, keine Auffälligkeiten; keine weiteren Einträge in `auftraege/elvesideas/` nötig. Ohne Medienordner: `wollys-sewing-machine` und `gnome-set-with-4-designs` (Ursache offen).
+
 **Offen für den Rollout:**
 1. Prüfbögen durchsehen; Auffälligkeiten als `auftraege/elvesideas/<slug>.yml` eintragen (Drehung, `stick_zip`, `ohne_bilder`, `ohne_zusatz`, `video_ausschnitt: false`), betroffene Artikel neu rendern.
 2. Artikel, die ohne Originale bleiben: `wollys-sewing-machine` (keine eigenen Bilder, ZIP vorhanden) und Artikel ohne Shopbilder im Cache.
