@@ -5,6 +5,8 @@
 # Nichts wird veröffentlicht. Danach eine Stichprobe (STICHPROBE=<slug,slug>) mit Prüfbögen in ~/sv-final/bogen.
 # Voraussetzung: Checkout ~/zusatzbilder-lauf/repo auf dem Merge-Commit, Image shop-video-renderer:<commit> gebaut, sudo -v.
 set -e
+( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
+trap 'kill $KA 2>/dev/null' EXIT
 R=~/zusatzbilder-lauf/repo
 F=~/sv-final
 STICHPROBE=${STICHPROBE:-birds-in-love,king-of-barbecue,happy-flowers,freshly-hatched-chick,gnome-set-with-4-designs,wollys-sewing-machine}
