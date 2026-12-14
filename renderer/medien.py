@@ -140,19 +140,21 @@ def vorbereiten(slug: str, liste: dict, originale: Path, ziel: Path, motivwahl: 
                 namen_streng: bool = False) -> dict:
     """Legt <ziel>/<slug>/ neu an. Ergebnis: was geschrieben wurde (für die Ausgabe).
 
-    Namensprobe (renderer.namen): Fotos und Videos aus Ordnern mit fremdem Namen fallen weg; mit `namen_streng`
-    bricht der Artikel ab, wenn der Pfad der ZIP nicht zum Artikel passt und kein `stick_zip` im Auftrag steht."""
-    from .namen import fremde, passt
+    Herkunftsprobe (renderer.namen): Fotos und Videos aus Ordnern mit fremder Nummer oder ALT fallen weg; mit
+    `namen_streng` bricht der Artikel ab, wenn die ZIP aus so einem Ordner kommt und kein `stick_zip` im Auftrag steht."""
+    from .namen import fremd, fremde, passt
     from .zuordnung import gewaehlte_zip
     auftrag = auftrag or {}
     zip_rel = gewaehlte_zip(liste, slug, originale, auftrag.get("stick_zip"))
     if not zip_rel:
         raise ValueError("keine Stickdatei-ZIP für diesen Artikel")
-    zip_passt = bool(auftrag.get("stick_zip")) or passt(zip_rel, slug)
-    if namen_streng and not zip_passt:
-        raise ValueError(f"ZIP passt nicht zum Artikelnamen ({zip_rel}): stick_zip im Auftrag festlegen")
     info = liste.get("artikel", {}).get(slug, {})
-    weg = fremde(info.get("bilder", []) + info.get("videos", []), slug)
+    nummern = info.get("nummern", [])
+    grund = None if auftrag.get("stick_zip") else fremd(zip_rel, nummern, slug)
+    if namen_streng and grund:
+        raise ValueError(f"ZIP aus {grund} ({zip_rel}): stick_zip im Auftrag festlegen")
+    zip_passt = bool(auftrag.get("stick_zip")) or (grund is None and passt(zip_rel, slug))
+    weg = fremde(info.get("bilder", []) + info.get("videos", []), nummern, slug)
     wahl = (motivwahl or {}).get(slug, {})
     if wahl.get("zip") and wahl["zip"] != zip_rel:       # Motivwahl lief mit einer anderen ZIP: Motiv und Drehung gelten nicht
         wahl = {}
@@ -231,8 +233,8 @@ def main(argv: list[str] | None = None) -> int:
                   f"{'mit' if r['bewertung'] else 'ohne'} Bewertung, "
                   f"{'Video ' + Path(r['video']).name if r['video'] else 'Kamerafahrt'}"
                   f"{', Ton ' + r['ton'] if r['ton'] else ''}"
-                  + (f", {r['fremd']} Dateien aus fremd benannten Ordnern weggelassen" if r["fremd"] else "")
-                  + ("" if r["zip_passt"] else " – PRÜFEN: ZIP-Name passt nicht zum Artikel"))
+                  + (f", {r['fremd']} Dateien aus Ordnern mit fremder Nummer/ALT weggelassen" if r["fremd"] else "")
+                  + ("" if r["zip_passt"] else " – Hinweis: ZIP-Name passt nicht zum Artikel"))
         except Exception as e:  # noqa: BLE001 – ein Artikel darf die übrigen nicht aufhalten
             fehler += 1
             print(f"FEHLER {slug}: {e}", file=sys.stderr)

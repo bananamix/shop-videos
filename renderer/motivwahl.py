@@ -332,8 +332,8 @@ def main(argv: list[str] | None = None) -> int:
         zip_pfad = a.originale / zip_rel
         ohne = set(fest.get("ohne_zusatz") or [])                # Ordner oder Dateien, die nicht zum Artikel gehören
         bilder = [b for b in liste.get("artikel", {}).get(slug, {}).get("bilder", []) if not ohne & set(Path(b).parts)]
-        from .namen import nach_namen                            # Fotos aus Ordnern mit fremdem Namen fallen weg
-        bilder = nach_namen(bilder, slug)
+        from .namen import eigene_pfade                          # Fotos aus Ordnern mit fremder Nummer oder ALT fallen weg
+        bilder = eigene_pfade(bilder, liste.get("artikel", {}).get(slug, {}).get("nummern", []), slug)
         fotos = [a.originale / b for b in fotos_waehlen(bilder)]
         try:
             v = vorschlagen(zip_pfad, fotos, fest)

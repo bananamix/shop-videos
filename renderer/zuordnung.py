@@ -129,8 +129,8 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path, slug: str |
 
     0. Sammelpakete, die nur ZIPs enthalten, zählen nicht; ZIPs ohne Farbformat (nur DST/EXP) nur, wenn es
        keine andere gibt.
-    1. Mit `slug`: nur ZIPs, deren Pfad zum Namen des Artikels passt (renderer.namen, Clemens 14.12.2026: doppelt
-       vergebene Nummern); passt keine, alle.
+    1. Mit `slug` nur ZIPs, deren Pfad zum Namen passt (passt keine, alle); dann ohne ZIPs aus Ordnern mit fremder
+       Artikelnummer oder ALT-Markierung (renderer.namen, Clemens 14.12.2026: doppelt vergebene Nummern).
        Dann nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
     2. Ohne Kopien („… (2).zip“, „… Kopie.zip“, „… copy.zip“); bleibt nichts übrig, mit Kopien.
     3. Davon die größte Datei (die vollständigste Fassung, meist die größte Größe oder das Set);
@@ -139,9 +139,10 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path, slug: str |
         raise ValueError("keine ZIP zur Auswahl")
     kandidaten = [z for z in zips if not ist_sammel_zip(originale / z)] or list(zips)
     kandidaten = [z for z in kandidaten if hat_farben(originale / z)] or kandidaten
+    from .namen import eigene_pfade, passt
     if slug:
-        from .namen import nach_namen
-        kandidaten = nach_namen(kandidaten, slug)
+        kandidaten = [z for z in kandidaten if passt(z, slug)] or kandidaten
+    kandidaten = eigene_pfade(kandidaten, nummern, slug) or kandidaten
     mit_nummer = [z for z in kandidaten if _treffer(Path(z).stem, {n: n for n in nummern})]
     kandidaten = mit_nummer or kandidaten
     ohne_kopie = [z for z in kandidaten if not KOPIE.search(Path(z).stem)]

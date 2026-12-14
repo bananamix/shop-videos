@@ -15,7 +15,7 @@ Gilt für den Renderer in `renderer/` und alle Vorlagen in `vorlagen/`. Ziel: ei
 
 - Schnittlänge 2,7–3,4 s. Unter 2 s wirkt hektisch, über 3,5 s langweilig.
 - **Mindestzeit für Text** (`text_min_sek` in `stil/<shop>/stil.yml`, elfenidee und elvesideas 3 s seit 14.12.2026): Jeder Text steht so lange voll sichtbar (Ein- und Ausblenden zählt nicht); Hook, Einstellungen und Abschluss werden dafür länger, das Video auch (28–39 s). Ohne Angabe gilt der Zeitplan oben.
-- **Nur Bilder und Stickdateien des Artikels**: Artikelnummern sind in der Ablage teils doppelt vergeben. Die Namensprobe (`renderer/namen.py`) lässt Ordner mit fremdem Namen weg; passt die ZIP nicht zum Namen, `stick_zip` im Auftrag festlegen.
+- **Nur Bilder und Stickdateien des Artikels**: Artikelnummern sind in der Ablage teils doppelt vergeben. Die Herkunftsprobe (`renderer/namen.py`) lässt Pfade aus Ordnern mit fremder Artikelnummer (und unpassendem Namen) sowie als ALT markierte Ordner weg; ein abweichender ZIP-Name ist nur ein Hinweis. Im Zweifel `stick_zip` im Auftrag festlegen.
 - Wenige Bilder: dasselbe Bild mit **anderem Ausschnitt und anderer Bewegung** wiederverwenden, nie zweimal gleich.
 - **Keine Datenblätter** (Tabellen mit Stichzahl, Maßen, Datum): Sie sind im Shop nützlich, im Video Fremdkörper. Der Renderer erkennt sie am hohen Anteil reinweißen Hintergrunds (> 50 %) und lässt sie weg; `auftrag.yml: mit_bilder` erzwingt ein Bild trotzdem.
 
