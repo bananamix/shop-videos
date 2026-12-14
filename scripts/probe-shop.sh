@@ -43,19 +43,48 @@ sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/auftraege":/auf:ro -v "$P/motivwahl":/aus shop-video-renderer:$C \
   python3 -m renderer.motivwahl /zo/liste.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
 fi
+echo "$(date +%T) == Bewertungen (öffentliche Store API) =="
+python3 - "$REPO/stil/$SHOP/stil.yml" "$P/bewertungen.json" <<'PY'
+import json, re, sys, urllib.request
+dom = re.search(r"^domain:\s*(\S+)", open(sys.argv[1], encoding="utf-8").read(), re.M).group(1)
+alle, n, seiten = [], 1, 1
+while n <= seiten:
+    url = f"https://{dom}/wp-json/wc/store/v1/products/reviews?per_page=100&page={n}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "probe-shop"}), timeout=60) as r:
+        seiten = int(r.headers.get("X-WP-TotalPages") or 1)
+        alle += json.load(r)
+    n += 1
+json.dump(alle, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)
+print(len(alle), "Bewertungen")
+PY
+chmod a+r "$P/bewertungen.json"
 echo "$(date +%T) == Medienordner =="
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/motivwahl":/mw:ro -v "$P/zusatz":/zu:ro \
-  -v "$P/auftraege":/auf:ro -v "$P/medien":/medien shop-video-renderer:$C \
+  -v "$P/auftraege":/auf:ro -v "$P/medien":/medien -v "$P/bewertungen.json":/bew.json:ro shop-video-renderer:$C \
   python3 -m renderer.medien /zo/liste.json /orig --ziel /medien --nur $S \
-  --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf 2>&1 | tee medien.log | tail -3
+  --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf \
+  --bewertungen /bew.json --artikel /zo/artikel 2>&1 | tee medien.log | tail -3
 echo "Medienordner: $(ls medien | wc -l)"
 echo "$(date +%T) == Eingang =="
 for s in ${S//,/ }; do
   [ -d medien/$s ] || { echo "ohne Medienordner: $s"; continue; }
   [ -d shopbilder/$s ] || { echo "ohne Shopbilder: $s"; continue; }
   mkdir -p jobs/eingang/$s/bilder
-  cp "$ZO/artikel/$s/produkt.json" jobs/eingang/$s/
+  # SKU der Varianten ergänzen (Store API: variations[] ohne sku), damit der Dateiname mit der Nummer beginnt
+  python3 - "$ZO/artikel/$s/produkt.json" "$ZO/varianten.json" jobs/eingang/$s/produkt.json <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding="utf-8"))
+try:
+    v = json.load(open(sys.argv[2], encoding="utf-8"))
+except OSError:
+    v = []
+sku = {x["id"]: str(x.get("sku") or "") for x in v if x.get("parent") == p["id"]}
+for e in p.get("variations") or []:
+    if not e.get("sku") and sku.get(e["id"]):
+        e["sku"] = sku[e["id"]]
+json.dump(p, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
+PY
   n=0; for f in $(ls shopbilder/$s/); do
     n=$((n+1)); id=${f%%.*}; cp shopbilder/$s/$f jobs/eingang/$s/bilder/$(printf '%02d' $n)-$id.jpg
   done

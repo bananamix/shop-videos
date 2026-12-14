@@ -193,7 +193,7 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     stick_zeile = None
     if stick is not None:           # Stiche und Farben aus der Stickdatei statt aus dem Shop-Text
         from .sticksim import kennzahlen, kennzahlen_text
-        stick_zeile = kennzahlen_text(kennzahlen(stick["stick"]))
+        stick_zeile = kennzahlen_text(kennzahlen(stick["stick"]), stil.get("sprache", "en"))
     ziel = ausgabe / produkt.slug
     ziel.mkdir(parents=True, exist_ok=True)
     seo_info = seo.angaben(produkt, stil)

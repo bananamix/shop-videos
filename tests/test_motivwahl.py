@@ -343,6 +343,14 @@ class KennzahlenTest(unittest.TestCase):
                          "500 stitches · 2 colours · 1 jump stitch")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
 
+    def test_zeile_deutsch(self):   # elfenidee (stil.yml: sprache: de)
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}, "de"),
+                         "11.800 Stiche · 10 Farben · keine Sprungstiche")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900, "spruenge": 1}, "de"),
+                         "900 Stiche · 1 Farbe · 1 Sprungstich")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 49303, "spruenge": 2, "schnitte": 1}, "de"),
+                         "49.300 Stiche · 3 Farben · 3 Sprungstiche")
+
     def test_zeile_kommt_immer_in_die_collage(self):
         from renderer.render import mit_stickzeile
         z = "11830 stitches · 9 colours"

@@ -18,7 +18,7 @@ szenen:
     - text: "{formate_zeile}"
     - text: "{stiche}"
   ende:
-    - text: "Jetzt herunterladen"
+    - text: "Zum Shop"         # Clemens, 14.12.2026 (statt „Jetzt herunterladen“)
       pflicht: true
     - text: "{domain}"
       pflicht: true

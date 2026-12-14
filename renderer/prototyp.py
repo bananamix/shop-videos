@@ -120,7 +120,7 @@ def umbrechen_frei(text: str, font: ImageFont.FreeTypeFont, max_breite: float) -
 
 
 def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_pfad: str, herz: Image.Image | None,
-                inter_pfad: str, petrol: tuple, vorname: str = "") -> Image.Image:
+                inter_pfad: str, petrol: tuple, vorname: str = "", verifiziert_text: str = "Verified buyer") -> Image.Image:
     """Karte mit Herzen als Sternen, dem Zitat (höchstens 4 kurze Zeilen), Vorname und „Verified buyer“."""
     r = int(breite * 0.07)
     hoehe = int(breite * 1.12)
@@ -149,7 +149,7 @@ def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_
     klein = ImageFont.truetype(inter_pfad, max(20, int(breite * 0.058)))
     y_unten = hoehe - r
     if verifiziert:
-        t = "Verified buyer"
+        t = verifiziert_text
         y_unten -= klein.size * 1.1
         d.text(((breite - klein.getlength(t)) / 2, y_unten), t, font=klein, fill=(110, 110, 110, 255))
     if vorname:
@@ -459,7 +459,8 @@ class Prototyp:
             slot = self.slots[4]
             ebene = zitat_karte(bewertung["text"], bewertung["rating"], bewertung["verified"], int(slot[3] * 1.12),
                                 self.schreib_pfad, self.herz, self.z.pfad_halb, self.petrol,
-                                bewertung.get("vorname", ""))
+                                bewertung.get("vorname", ""),
+                                "Verifizierter Kauf" if self.stil.get("sprache") == "de" else "Verified buyer")
             self.zitat = {"ebene": ebene, "slot": slot, "t0": self.t_info1 - 1.9, "phase": 4.1}
         self.titel_zeilen, self.titel_font = self._titel()
         self.baender: dict[int, Image.Image] = {}

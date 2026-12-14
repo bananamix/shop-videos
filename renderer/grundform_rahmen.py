@@ -140,7 +140,7 @@ class Stickrahmen(Prototyp):
         self.ende_info = self.t_info1 - (1.9 if self.zitat_stoff is not None else 0.0)
         self.je = (self.ende_info - self.t_info0) / max(n, 1)
         # Die Zeile mit den Stichen steht 50 % länger (Clemens, 13.12.2026): Gewicht 1,5, der Rest teilt sich die Zeit
-        gewicht = [STICHZEILE_GEWICHT if "stitches" in z else 1.0 for z in self.info]
+        gewicht = [STICHZEILE_GEWICHT if ("stitches" in z or "Stiche" in z) else 1.0 for z in self.info]
         summe = sum(gewicht) or 1.0
         self.dauern, self.grenzen, t = [], [], self.t_info0
         for g in gewicht:
