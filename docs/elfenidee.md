@@ -19,13 +19,13 @@ Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfeni
 
 1. **Fehlende Ordner ermitteln und nachladen.** `scripts/shop_luecken.py` holt Produkte und Varianten von elfenidee, vergleicht die SKUs mit den lokalen Ordnern in `~/eingang-medien/onedrive-originale` und sucht die fehlenden im OneDrive (`~/zuordnung-elfenidee/fehlend.txt`). Nachladen nur mit `rclone copy` (nie `sync`) und nur für diese Ordner, danach `rclone check` (0 Unterschiede), wie bei elvesideas. Läuft auf `adm-cab`.
 2. **Zuordnung** für elfenidee (`renderer.zuordnung` mit den elfenidee-Produkten und -Varianten), Ergebnis neben `~/zuordnung-lauf3/`.
-3. **Struktur im Repo** anlegen: `stil/elfenidee/` (zunächst Kopie von elvesideas, Domain und Logo anpassen), `vorlagen/elfenidee/` (deutsche Fassung von `standard`, Saisonvorlagen nur für Reels), `auftraege/elfenidee/`, `artikel_grundformen.yml` und `artikel_varianten.yml` je Shop.
+3. **Struktur im Repo** anlegen: `stil/elfenidee/` (zunächst Kopie von elvesideas, Domain und Logo anpassen), `vorlagen/elfenidee/` (deutsche Fassung von `standard`, keine Saisonvorlagen (Entscheidung 14.12.2026)), `auftraege/elfenidee/`, `artikel_grundformen.yml` und `artikel_varianten.yml` je Shop.
 4. **Proben** (ein Dutzend Artikel, Galerie-Video und Reel) in `~/sv-probe`, noch ohne Dienst und ohne Upload; Clemens prüft Bögen und Videos.
 5. **Dienst und n8n** für elfenidee (eigene Schleife, Workflows „Shop elfenidee – Video Abgleich/Galerie“, MU-Plugin `produktvideo` im Shop elfenidee): erst nach den Proben, nur über Befehlsblöcke für `adm-cab`.
 
 ## Stand Schritt 3 (14.12.2026)
 
-- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; Logo mit ® und Herz von Clemens, 14.12.2026; Formate dst, exp, hus, jef, pes, sew, vip, vp3, xxx), `vorlagen/elfenidee/` (`standard`, `weihnachten`, `ostern`, `herbst`, Saison nur Reels, nach Kategorie statt Tag), `auftraege/elfenidee/` (leer).
+- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; Logo mit ® und Herz von Clemens, 14.12.2026; Formate dst, exp, hus, jef, pes, sew, vip, vp3, xxx), `vorlagen/elfenidee/` (nur `standard`: **keine Saisonvorlagen**, Entscheidung Clemens 14.12.2026, die Videos handeln nur vom Artikel), `auftraege/elfenidee/` (leer).
 - `renderer/daten.py`: bei `sprache: de` liefert `platzhalter_de()` deutsche Texte aus der **Langbeschreibung** (Motivgröße, Farben, Stiche nur bei eindeutigen Werten), Rahmengrößen aus dem Attribut „Stickrahmengröße“, Gratis über die Kategorie „Kostenlose Stickdateien - Kostproben“, Hashtags aus Kategorien.
 - Prüfung gegen alle 465 Artikel (`renderer.pruefen --shop elfenidee`): 1 Fehler, `ith-gotteslob-einband_blanko` (Name zu lang, Auftrag nötig). `artikel_grundformen.yml`/`artikel_varianten.yml` fehlen noch; ohne Eintrag wählt der Renderer aus der Produkt-ID bzw. Variante.
 - Gratis-Text Abschluss „Jetzt herunterladen“ ist von Clemens gewählt (14.12.2026); „Gratis-Download“ und die übrigen deutschen Texte sind Entwurf, Freigabe Clemens offen.
