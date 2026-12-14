@@ -25,6 +25,6 @@ schrift:
 logo: logo.png      # Schriftzug mit ®, aus dem SVG von Clemens (14.12.2026)
 slogan: "Maschinensticken mit Genuss"   # unter dem Logo im Abschluss (Clemens, 14.12.2026)
 # Jeder Text (Titel, Infozeilen, Bewertung, Abschluss) steht mindestens so viele Sekunden voll sichtbar; das Video
-# wird dafür länger als 22,5 s (Clemens, 14.12.2026). Ohne Angabe (elvesideas) bleibt der feste Zeitplan.
+# wird dafür länger als 22,5 s (Clemens, 14.12.2026; gilt auch für elvesideas). Ohne Angabe bliebe es bei 22,5 s.
 text_min_sek: 3
 # herz.png: Herz aus dem Logo als Einzelzeichen (transparent), noch nicht im Renderer verwendet
