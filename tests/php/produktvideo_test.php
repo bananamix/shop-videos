@@ -121,7 +121,9 @@ namespace {
 	pruefe( false === strpos( $neu, 'autoplay' ), 'Galerie-Video ohne autoplay' );
 	pruefe( 1 === substr_count( $neu, 'preload="none"' ) && false === strpos( $neu, 'metadata' ), 'preload="none" statt metadata' );
 	pruefe( false !== strpos( $neu, 'muted="muted"' ) && false !== strpos( $neu, 'poster="https://x/p.jpg"' ) && false !== strpos( $neu, 'loop="loop"' ), 'übrige Attribute bleiben' );
-	pruefe( false !== strpos( elvesideas_pv_video_html( '<video class="wp-post-video" src="v.mp4">' ), '<video preload="none" class' ), 'preload ergänzt, wenn es fehlt' );
+	pruefe( false !== strpos( elvesideas_pv_video_html( '<video class="wp-post-video" src="v.mp4">' ), 'preload="none" class' ), 'preload ergänzt, wenn es fehlt' );
+	pruefe( 1 === substr_count( $neu, ' controls ' ) && false !== strpos( $neu, 'controlslist="nodownload"' ), 'Bedienleiste (controls) ohne Download-Knopf' );
+	pruefe( 1 === substr_count( elvesideas_pv_video_html( $neu ), ' controls ' ), 'controls wird nicht doppelt gesetzt' );
 	pruefe( '<video autoplay class="anders">' === elvesideas_pv_video_html( '<video autoplay class="anders">' ), 'fremde Videos unverändert' );
 
 	// VideoObject

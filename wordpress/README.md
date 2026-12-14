@@ -9,6 +9,8 @@
 
 Anzeige: Das Plugin entfernt `autoplay` am Galerie-Video und setzt `preload="none"`. Ohne das lud jeder Seitenaufruf das ganze Video (3,9 MB), obwohl es erst auf Folie 2 läuft. Das Galerie-Skript von WooCommerce startet das Video der aktiven Folie selbst.
 
+Ton: WooCommerce setzt `muted` und zeigt keine Bedienleiste, der Ton im Video war nicht erreichbar. Das Plugin ergänzt `controls controlslist="nodownload"`; `muted` bleibt, das Video startet weiterhin stumm, Besucher schalten den Ton selbst ein (Entscheidung Clemens, 14.12.2026).
+
 SEO: Das Plugin gibt für jedes Galerie-Video mit Poster ein `VideoObject` (JSON-LD) in den Seitenkopf der Produktseite aus (`elvesideas_pv_jsonld`, Version 0.3.0): `name` und `description` aus Titel und Beschreibung des Anhangs (setzt der Upload-Schritt), `thumbnailUrl` = Poster, `contentUrl`, `uploadDate` = Datum des Anhangs, `duration` nur, wenn WordPress sie aus der Datei gelesen hat. Geprüft am 13.12.2026 auf der Live-Seite Freshly Hatched Chick: Flatsome und das SEO-Plugin geben kein `VideoObject` und kein `video` im `Product` aus, es entsteht nichts doppelt. Nach dem Einspielen den Seiten-Cache (WP Rocket) leeren, sonst zeigen die schon gespeicherten Seiten es erst nach einem neuen Upload; danach mit dem Rich-Results-Test von Google an einem Artikel prüfen.
 
 Prüfungen: Fähigkeit `elvesideas_produktvideo`; Produkt veröffentlicht; Video `video/*` und Poster `image/*`, beide vom Aufrufer hochgeladen und jünger als 24 h. Von Hand eingetragene Videos bleiben unberührt. Tests ohne Server: `python3 -m unittest discover -s tests` (braucht `php`).
