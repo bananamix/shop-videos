@@ -110,3 +110,17 @@ Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, 
 | „Poster hochladen“: *Authorization failed*, `curl` gegen `/wp-json/wp/v2/users/me` liefert 401 (`rest_not_logged_in`) | Für `medien-bot` existierte kein Anwendungspasswort | Als adm-cab `wp-elves user application-password create medien-bot n8n --porcelain`, Passwort einmal in das n8n-Credential kopieren (nicht in Chat oder Logs), Terminal leeren. Vorher Liste prüfen: `wp-elves user application-password list medien-bot` |
 | 401 trotz Passwort | Credential-Feld „Allowed Domains“ mit Tippfehler (`elveideas.com`): n8n sendet dann keine Zugangsdaten | `elvesideas.com` eintragen |
 | Abgleich meldet jede Nacht `1 offen, 1 beauftragt`, immer derselbe Artikel (`halloween-hippy-bat`), `HOCH` jede Nacht | Die Beschreibung enthält Editor-HTML (UX Builder) mit Zufalls-IDs (`id="banner-725760437"`, `#text-box-963850955`), die bei jedem Abruf wechseln. Der Fingerabdruck war nie stabil, der Stand passte nie | `renderer/dienst.py` ersetzt solche IDs vor dem Hashen durch `-#` (Test `test_zufalls_ids_im_editor_html_aendern_nichts`). Nach dem Einspielen wird der Artikel noch einmal gerendert, dann ist der Abgleich `0 offen` |
+
+## Download-Dateien (Stickdatei-ZIP aus dem Shop, 14.12.2026)
+
+Die richtige ZIP je Artikel steht in WooCommerce unter „Herunterladbare Dateien“, bei Variantenartikeln bei den
+Varianten. Für Sticksimulation und Stichzahl gilt die kleinste Variante (Clemens, 14.12.2026, beide Shops).
+Export nur der Dateinamen (keine Links), nur veröffentlichte Artikel und Varianten, lesend über WP-CLI bei adm-cab
+(`wp-elves` für elvesideas):
+
+```bash
+wp-elfen eval '$out=[]; foreach (wc_get_products(["limit"=>-1,"status"=>"publish"]) as $p) { $e=["id"=>$p->get_id(),"slug"=>$p->get_slug(),"sku"=>$p->get_sku(),"typ"=>$p->get_type(),"dateien"=>[],"varianten"=>[]]; foreach ($p->get_downloads() as $d) { $e["dateien"][]=basename((string) parse_url($d->get_file(), PHP_URL_PATH)); } if ($p->is_type("variable")) { foreach ($p->get_children() as $vid) { $v=wc_get_product($vid); if (!$v || $v->get_status()!=="publish") continue; $f=[]; foreach ($v->get_downloads() as $d) { $f[]=basename((string) parse_url($d->get_file(), PHP_URL_PATH)); } $e["varianten"][]=["id"=>$vid,"sku"=>$v->get_sku(),"attribute"=>$v->get_attributes(),"dateien"=>$f]; } } $out[]=$e; } echo json_encode($out, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), PHP_EOL;' > ~/downloads-elfenidee.json
+```
+
+Zuordnung zu den Originalen und Bericht: `python3 -I renderer/downloads.py <export> <originale> --liste <liste.json>
+--wahl <download-wahl.json>` (nur Standardbibliothek, läuft auch ohne Image).
