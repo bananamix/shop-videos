@@ -38,3 +38,14 @@ class PinterestSeo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMarke(unittest.TestCase):
+    def test_von_elfenidee_und_by_elvesideas(self):
+        import yaml
+        from pathlib import Path as P
+        wurzel = P(__file__).resolve().parent.parent
+        for shop, erwartet in (("elfenidee", "von Elfenidee"), ("elvesideas", "by Elvesideas")):
+            stil = yaml.safe_load((wurzel / "stil" / shop / "stil.yml").read_text(encoding="utf-8"))
+            self.assertEqual(seo.von_marke(stil), erwartet)
+            self.assertEqual(stil["formate"], "dst · exp · hus · jef · pes · vp3")

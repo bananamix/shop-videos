@@ -2,7 +2,7 @@
 
 Der Artikelordner enthält produkt.json (Store API) und bilder/. Optional auftrag.yml:
   vorlage_galerie: standard     # Vorlage erzwingen
-  vorlage_reel: xmas
+  vorlage_reel: standard
   ohne_bilder: [856]            # Bild-IDs nicht verwenden
   mit_bilder: [870]             # Bild trotz Datenblatt-Erkennung verwenden
   video: false                  # Artikel überspringen

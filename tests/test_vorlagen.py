@@ -12,6 +12,9 @@ from renderer.vorlagen import (Vorlage, VorlagenFehler, alle_vorlagen, caption, 
 WURZEL = Path(__file__).resolve().parent.parent
 STIL = yaml.safe_load((WURZEL / "stil/elvesideas/stil.yml").read_text(encoding="utf-8"))
 VORLAGEN = alle_vorlagen(WURZEL / "vorlagen/elvesideas")
+# Saisonvorlagen gibt es in keinem Shop mehr (Clemens, 14.12.2026); die Auswahl nach Saison bleibt im Renderer
+# und wird mit den früheren elvesideas-Vorlagen in tests/vorlagen-saison/ geprüft.
+SAISON = alle_vorlagen(WURZEL / "tests/vorlagen-saison")
 
 
 def produkt(slug: str) -> Produkt:
@@ -43,20 +46,24 @@ class TestDaten(unittest.TestCase):
 
 
 class TestAuswahl(unittest.TestCase):
+    def test_keine_saisonvorlagen_in_den_shops(self):
+        for shop in ("elvesideas", "elfenidee"):
+            self.assertEqual([v.name for v in alle_vorlagen(WURZEL / "vorlagen" / shop)], ["standard"])
+
     def test_galerie_immer_zeitlos(self):
         v = waehle(VORLAGEN, produkt("freshly-hatched-chick"), "galerie", dt.date(2026, 12, 1))
         self.assertEqual(v.name, "standard")
 
     def test_reel_weihnachten_nur_in_saison(self):
         p = produkt("freshly-hatched-chick")  # Tag Xmas
-        self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2026, 11, 30)).name, "xmas")
-        self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2026, 6, 1)).name, "standard")
+        self.assertEqual(waehle(SAISON, p, "reel", dt.date(2026, 11, 30)).name, "xmas")
+        self.assertEqual(waehle(SAISON, p, "reel", dt.date(2026, 6, 1)).name, "standard")
 
     def test_reel_ohne_tag(self):
         self.assertEqual(waehle(VORLAGEN, produkt("vegetable-set1"), "reel", dt.date(2026, 12, 1)).name, "standard")
 
     def test_erzwungen(self):
-        v = waehle(VORLAGEN, produkt("vegetable-set1"), "reel", erzwungen="xmas")
+        v = waehle(SAISON, produkt("vegetable-set1"), "reel", erzwungen="xmas")
         self.assertEqual(v.name, "xmas")
         with self.assertRaises(VorlagenFehler):
             waehle(VORLAGEN, produkt("vegetable-set1"), "reel", erzwungen="gibtsnicht")
@@ -197,7 +204,7 @@ class TestShopdaten(unittest.TestCase):
 
     def test_keine_fremde_saison_in_caption(self):
         w = produkt("freshly-hatched-chick").platzhalter(STIL)  # Tags birds, Easter time, Xmas
-        text = caption(next(v for v in VORLAGEN if v.name == "ostern"), w)
+        text = caption(next(v for v in SAISON if v.name == "ostern"), w)
         self.assertIn("#eastertime", text)
         self.assertNotIn("#xmas", text)
         self.assertIn("#xmas", caption(next(v for v in VORLAGEN if v.name == "standard"), w))
@@ -215,13 +222,21 @@ class TestShopdaten(unittest.TestCase):
         self.assertNotIn("Free", " ".join(texte(standard, w)["info"]))
         self.assertIn("Instant download: ", caption(standard, w))
 
+    def test_feste_hashtags_elfenidee_ohne_doppelte(self):
+        v = alle_vorlagen(WURZEL / "vorlagen/elfenidee")[0]
+        w = {k: "x" for k in ("name_satz", "beschreibung_kurz", "download", "link")}
+        w["tag_hashtags"] = "#Stickdatei #ostern"
+        text = caption(v, w)
+        self.assertIn("#stickdatei #stickmaschine #ostern", text)
+        self.assertEqual(text.lower().count("#stickdatei"), 1)
+
     def test_saison_reels(self):
         p = api_produkt(tags=[{"name": "Easter time"}])
-        self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2027, 3, 15)).name, "ostern")
-        self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2027, 6, 15)).name, "standard")
+        self.assertEqual(waehle(SAISON, p, "reel", dt.date(2027, 3, 15)).name, "ostern")
+        self.assertEqual(waehle(SAISON, p, "reel", dt.date(2027, 6, 15)).name, "standard")
         self.assertEqual(waehle(VORLAGEN, p, "galerie", dt.date(2027, 3, 15)).name, "standard")
         p = api_produkt(tags=[{"name": "autumn"}])
-        self.assertEqual(waehle(VORLAGEN, p, "reel", dt.date(2027, 9, 15)).name, "herbst")
+        self.assertEqual(waehle(SAISON, p, "reel", dt.date(2027, 9, 15)).name, "herbst")
 
 
 if __name__ == "__main__":

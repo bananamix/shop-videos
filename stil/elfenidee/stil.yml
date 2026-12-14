@@ -2,7 +2,7 @@
 # Logo von elfenidee (14.12.2026); die Petrolfarbe im Logo (#155350) entspricht der von elvesideas.
 sprache: de
 domain: elfenidee.com
-formate: "dst, exp, hus, jef, pes, sew, vip, vp3, xxx"   # Angabe Clemens 14.12.2026; mit Kommas, damit „Formate: …“ auf 2 Zeilen passt
+formate: "dst · exp · hus · jef · pes · vp3"   # wie elvesideas (Clemens, 14.12.2026, zweite Probe; vorher neun Formate)
 farben:
   petrol: "#16524F"
   petrol_hell: "#6C9593"
@@ -23,6 +23,8 @@ schrift:
     caveat: schrift/Caveat.ttf
     satisfy: schrift/Satisfy-Regular.ttf
 logo: logo.png      # Schriftzug mit ®, aus dem SVG von Clemens (14.12.2026)
+marke: Elfenidee              # SEO-Texte und MP4-Metadaten: „… machine embroidery design von Elfenidee“ (Clemens, 14.12.2026)
+von: von
 slogan: "Maschinensticken mit Genuss"   # unter dem Logo im Abschluss (Clemens, 14.12.2026)
 # Jeder Text (Titel, Infozeilen, Bewertung, Abschluss) steht mindestens so viele Sekunden voll sichtbar; das Video
 # wird dafür länger als 22,5 s (Clemens, 14.12.2026; gilt auch für elvesideas). Ohne Angabe bliebe es bei 22,5 s.

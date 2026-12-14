@@ -64,6 +64,7 @@ class TestTextzeit(unittest.TestCase):
     def test_elvesideas_auch_drei_sekunden(self):
         s, ordner = stil("elvesideas")
         self.assertEqual(s["text_min_sek"], 3)                  # Clemens, 14.12.2026
+        self.assertEqual(s["slogan"], "the pure pleasure")
         c = Prototyp(bilder(), TEXTE, "galerie", s, ordner, seed=1)
         self.assertGreaterEqual(c.je - prototyp.BAND_EIN_AUS, 3 - 1e-9)
         self.assertGreater(c.gesamt, 22.5)

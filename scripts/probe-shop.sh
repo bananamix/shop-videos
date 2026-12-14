@@ -60,12 +60,15 @@ PY
 chmod a+r "$P/bewertungen.json"
 echo "$(date +%T) == Medienordner =="
 STRENG=""; [ "$SHOP" = elfenidee ] && STRENG=--namen-streng      # ZIP mit fremdem Namen: Fehler statt falscher Animation
+# Nähmaschinenton für Artikel ohne eigenes Video, wie bei elvesideas (Clemens, 14.12.2026); TON=<datei> für eine andere Aufnahme
+TON=${TON:-$REPO/ton/probe-02.mp3}
+[ -f "$TON" ] || { echo "Ton fehlt: $TON"; exit 1; }
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/motivwahl":/mw:ro -v "$P/zusatz":/zu:ro \
-  -v "$P/auftraege":/auf:ro -v "$P/medien":/medien -v "$P/bewertungen.json":/bew.json:ro shop-video-renderer:$C \
+  -v "$P/auftraege":/auf:ro -v "$P/medien":/medien -v "$P/bewertungen.json":/bew.json:ro -v "$TON":/ton.mp3:ro shop-video-renderer:$C \
   python3 -m renderer.medien /zo/liste.json /orig --ziel /medien --nur $S \
   --motivwahl /mw/motivwahl.json --zusatz /zu/zusatzbilder.json --auftraege /auf \
-  --bewertungen /bew.json --artikel /zo/artikel $STRENG 2>&1 | tee medien.log | grep -E "FEHLER|PRÜFEN|weggelassen" || true
+  --bewertungen /bew.json --artikel /zo/artikel --ton /ton.mp3 $STRENG 2>&1 | tee medien.log | grep -E "FEHLER|PRÜFEN|weggelassen" || true
 echo "Medienordner: $(ls medien | wc -l)"
 echo "$(date +%T) == Eingang =="
 for s in ${S//,/ }; do
