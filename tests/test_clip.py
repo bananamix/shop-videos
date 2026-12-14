@@ -16,14 +16,14 @@ def bilder(n):
 
 
 class TestSchnittplan(unittest.TestCase):
-    def test_zitatkarte_kommt_vor_den_abschluss_ohne_die_dauer_zu_aendern(self):
+    def test_zitatkarte_kommt_vor_den_abschluss_und_verlaengert_das_video(self):
         zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}
         plan = clip.schnittplan(bilder(4), TEXTE, seed=1, zitat=zitat)
-        self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5)
-        self.assertEqual([s.art for s in plan][-2:], ["zitat", "ende"])
         ohne = clip.schnittplan(bilder(4), TEXTE, seed=1)
+        self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5 + clip.ZITAT_DAUER)
+        self.assertEqual([s.art for s in plan][-2:], ["zitat", "ende"])
         self.assertNotIn("zitat", [s.art for s in ohne])
-        self.assertLess(plan[1].dauer, ohne[1].dauer)
+        self.assertAlmostEqual(plan[1].dauer, ohne[1].dauer)     # Infoszenen bleiben gleich lang
 
     def test_zitatszene_rendert_ein_bild(self):
         zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}

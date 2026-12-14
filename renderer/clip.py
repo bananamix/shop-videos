@@ -277,7 +277,7 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 
 STICK_DAUER = 3.9      # Sekunden der Sticksimulation (Grundform E); der Hook ist dann 3,0 s statt 3,75 s
 STICK_HOOK = 3.0
-ZITAT_DAUER = 2.2     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; die Infoszenen werden dafür kürzer
+ZITAT_DAUER = 3.0     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; sie verlängert das Video (22,5 s → 25,5 s)
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
@@ -286,13 +286,13 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
     zum Foto wechselt; die Infoszenen werden dafür kürzer (Gesamtdauer bleibt 22,5 s).
-    Mit `zitat` (Bewertung: text, rating, verified, vorname) folgt nach den Infoszenen eine Szene mit der Zitatkarte."""
+    Mit `zitat` (Bewertung: text, rating, verified, vorname) folgt nach den Infoszenen eine Szene mit der Zitatkarte;
+    sie verlängert das Video um ZITAT_DAUER (Clemens, 14.12.2026: Infoszenen nicht kürzen), `dauer` ist die Länge ohne Karte."""
     rng = random.Random(seed)
     hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
     n = 4  # = vorlagen.MAX_INFO_ZEILEN
-    je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)
-          - (ZITAT_DAUER if zitat else 0.0)) / n
+    je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)) / n
     # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
     weitere = bilder[1:] or bilder[:1]
     info_bilder = [weitere[i % len(weitere)] for i in range(n)]
@@ -445,16 +445,17 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
         from .sticksim import Sticksimulation
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung)
+    gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
     meta = []
     for k, v in (metadaten or {}).items():
         meta += ["-metadata", f"{k}={v}"]
     if tonquelle is not None:
-        ton = ["-stream_loop", "-1", "-t", str(GESAMT_DAUER), "-i", str(tonquelle),
+        ton = ["-stream_loop", "-1", "-t", f"{gesamt:.2f}", "-i", str(tonquelle),
                "-filter_complex",
                f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
-               f"afade=t=out:st={GESAMT_DAUER - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
+               f"afade=t=out:st={gesamt - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                "-map", "0:v", "-map", "[a]"]
     else:
         ton = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
