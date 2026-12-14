@@ -1,3 +1,3 @@
-# Clemens, 14.12.2026 (Probe): 270 Grad drehen; 15.12.2026 (dritte Probe, ZIP aus den Download-Dateien): weitere 270 Grad
-# stick_drehen_plus zählt gegen den Uhrzeigersinn, Summe 270 + 270 = 180
-stick_drehen_plus: 180
+# Clemens, 14.12.2026 (Drehbogen); vorher Probe 14.12.: 270 + 270
+# stick_drehen: Drehung im Video, fest (gegen den Uhrzeigersinn, unabhängig vom Vorschlag der Motivwahl)
+stick_drehen: 0

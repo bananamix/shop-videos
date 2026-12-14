@@ -395,3 +395,10 @@ class DrehbogenTest(unittest.TestCase):
                             str(Path(tmp) / "nur"), "--nur", "2"])
             self.assertIn("| 002 | zwei |", (Path(tmp) / "nur" / "uebersicht.md").read_text())
             self.assertNotIn("| 001 |", (Path(tmp) / "nur" / "uebersicht.md").read_text())
+            v = Path(tmp) / "var"
+            drehbogen.main([str(Path(tmp) / "mw.json"), str(Path(tmp) / "liste.json"), str(o), "--ausgabe", str(v),
+                            "--varianten", "1", "--motive", "2"])
+            self.assertTrue((v / "varianten-01.jpg").is_file())
+            self.assertTrue((v / "motive-002.jpg").is_file())
+            self.assertIn("- M1: `5432-Test/Wolly-L`", (v / "motive.md").read_text())
+            self.assertFalse((v / "seite-01.jpg").exists())      # nur Varianten/Motive, keine Übersichtsseite
