@@ -75,11 +75,13 @@ class Szene:
     uebergang: str = "blende"      # Übergang *in* diese Szene
     cache: dict = field(default_factory=dict)
     sim: object = None             # Sticksimulation (nur art == "stick")
+    zitat: dict | None = None      # Bewertung (nur art == "zitat")
 
 
 class Zeichner:
     def __init__(self, stil: dict, stil_ordner: Path):
         self.stil = stil
+        self.stil_ordner = stil_ordner
         schrift = stil.get("schrift", {})
         self.pfad_fett = self._schrift(schrift.get("fett"), schrift.get("ersatz"))
         self.pfad_halb = self._schrift(schrift.get("halbfett"), self.pfad_fett)
@@ -275,19 +277,22 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 
 STICK_DAUER = 3.9      # Sekunden der Sticksimulation (Grundform E); der Hook ist dann 3,0 s statt 3,75 s
 STICK_HOOK = 3.0
+ZITAT_DAUER = 2.2     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; die Infoszenen werden dafür kürzer
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
-                dauer: float = GESAMT_DAUER, sim: object = None) -> list[Szene]:
+                dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None) -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
-    zum Foto wechselt; die Infoszenen werden dafür kürzer (Gesamtdauer bleibt 22,5 s)."""
+    zum Foto wechselt; die Infoszenen werden dafür kürzer (Gesamtdauer bleibt 22,5 s).
+    Mit `zitat` (Bewertung: text, rating, verified, vorname) folgt nach den Infoszenen eine Szene mit der Zitatkarte."""
     rng = random.Random(seed)
     hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
     n = 4  # = vorlagen.MAX_INFO_ZEILEN
-    je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)) / n
+    je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)
+          - (ZITAT_DAUER if zitat else 0.0)) / n
     # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
     weitere = bilder[1:] or bilder[:1]
     info_bilder = [weitere[i % len(weitere)] for i in range(n)]
@@ -310,6 +315,8 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
         zeile = [info_zeilen[i]] if i < len(info_zeilen) else []
         szenen.append(Szene(info_bilder[i], je, zeile, "info", (z0, z1, start, ziel), ueb))
         letzte_bew, letzter_ueb = name, ueb
+    if zitat:
+        szenen.append(Szene(bilder[0], ZITAT_DAUER, [], "zitat", (1.0, 1.12, (0.5, 0.5), (0.5, 0.5)), "blende", zitat=zitat))
     szenen.append(Szene(bilder[0], ende_d, texte.get("ende", []), "ende", (1.06, 1.16, (0.3, 0.4), (0.7, 0.6)), "blende"))
     return szenen
 
@@ -320,7 +327,7 @@ def beschreibung(szenen: list[Szene]) -> list[str]:
     for s in szenen:
         bew = next((k for k, v in BEWEGUNGEN.items() if v[0] == s.bewegung[0] and v[1] == s.bewegung[1]
                     and v[2] == s.bewegung[2]), "abschluss")
-        aus.append(f"{s.art}:{'simulation' if s.art == 'stick' else bew}/{s.uebergang}")
+        aus.append(f"{s.art}:{'simulation' if s.art == 'stick' else 'karte' if s.art == 'zitat' else bew}/{s.uebergang}")
     return aus
 
 
@@ -333,11 +340,27 @@ def mit_alpha(ebene: Image.Image, faktor: float) -> Image.Image:
     return e
 
 
+def _zitat_ebene(z: Zeichner, zitat: dict, breite: int) -> Image.Image:
+    """Karte mit Herzen, Zitat, Vorname und „Verified buyer“ (wie in den anderen Grundformen, `prototyp.zitat_karte`)."""
+    from .prototyp import zitat_karte
+    schrift = z.stil.get("schrift", {})
+    pfad = z.stil_ordner / schrift.get("schreib", "")
+    herz = z.stil_ordner / "herz.png"
+    return zitat_karte(zitat["text"], zitat["rating"], zitat["verified"], breite,
+                       str(pfad) if pfad.is_file() else z.pfad_fett,
+                       Image.open(herz).convert("RGBA") if herz.exists() else None,
+                       z.pfad_halb, farbe(z.stil["farben"]["petrol"])[:3], zitat.get("vorname", ""))
+
+
 def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Image.Image:
     b, h = FORMATE[fmt]
     c = sz.cache
     if not c:
         c["basis"] = quadrat(sz.bild, BASIS)
+        if sz.art == "zitat":       # Foto unscharf und abgedunkelt als Hintergrund der Karte
+            c["basis"] = Image.blend(c["basis"].filter(ImageFilter.GaussianBlur(22)).convert("RGB"),
+                                     Image.new("RGB", c["basis"].size, (24, 24, 28)), 0.38)
+            c["karte"] = _zitat_ebene(z, sz.zitat, 640 if fmt == "galerie" else 700)
         if fmt == "reel":
             c["hg"] = unscharf_hintergrund(sz.bild, (b, h))
         if sz.art == "hook" and sz.zeilen:
@@ -367,6 +390,14 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
         rahmen = c["hg"].convert("RGBA")
         bild_y = int((h - kante) / 2) - 40
         rahmen.paste(vorder, (0, bild_y))
+
+    if sz.art == "zitat":
+        from .prototyp import platzieren
+        p = weich((sek - 0.1) / 0.5)
+        mitte_y = kante / 2 - 20 if fmt == "galerie" else bild_y + kante / 2
+        platzieren(rahmen, c["karte"], b / 2, mitte_y, -2.0 + (1 - p) * 4, skala=0.86 + 0.14 * p + 0.02 * sek / ZITAT_DAUER,
+                   alpha=p)
+        return rahmen.convert("RGB")
 
     if sz.art == "ende":
         rahmen = Image.alpha_composite(rahmen, c["schleier"])
@@ -402,7 +433,8 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
 def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
             stil_ordner: Path, ziel: Path, cover: Path | None = None, seed: int = 0,
             metadaten: dict[str, str] | None = None, tonquelle: Path | None = None,
-            stickdatei: Path | None = None, drehen: int = 0, motiv: str | None = None) -> list[str]:
+            stickdatei: Path | None = None, drehen: int = 0, motiv: str | None = None,
+            bewertung: dict | None = None) -> list[str]:
     """tonquelle: Aufnahme für den Nähmaschinenton (Schleife, Lautstärke angeglichen); ohne sie bleibt der Clip stumm.
     stickdatei (Datei oder Artikel-ZIP, `drehen` Grad gegen den Uhrzeigersinn): Sticksimulation nach dem Hook (nur Galerie)."""
     b, h = FORMATE[fmt]
@@ -412,7 +444,7 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
         from .prototyp import leinen
         from .sticksim import Sticksimulation
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
-    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim)
+    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
     meta = []

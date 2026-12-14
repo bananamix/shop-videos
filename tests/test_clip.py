@@ -16,6 +16,24 @@ def bilder(n):
 
 
 class TestSchnittplan(unittest.TestCase):
+    def test_zitatkarte_kommt_vor_den_abschluss_ohne_die_dauer_zu_aendern(self):
+        zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}
+        plan = clip.schnittplan(bilder(4), TEXTE, seed=1, zitat=zitat)
+        self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5)
+        self.assertEqual([s.art for s in plan][-2:], ["zitat", "ende"])
+        ohne = clip.schnittplan(bilder(4), TEXTE, seed=1)
+        self.assertNotIn("zitat", [s.art for s in ohne])
+        self.assertLess(plan[1].dauer, ohne[1].dauer)
+
+    def test_zitatszene_rendert_ein_bild(self):
+        zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}
+        stil = __import__("yaml").safe_load((WURZEL / "stil/elvesideas/stil.yml").read_text(encoding="utf-8"))
+        z = clip.Zeichner(stil, WURZEL / "stil/elvesideas")
+        sz = [s for s in clip.schnittplan(bilder(4), TEXTE, seed=1, zitat=zitat) if s.art == "zitat"][0]
+        for fmt in ("galerie", "reel"):
+            sz.cache.clear()
+            bild = clip.bild_der_szene(z, sz, fmt, 0.5, 1.0)
+            self.assertEqual(bild.size, clip.FORMATE[fmt])
     def test_dauer_22_5_s(self):
         plan = clip.schnittplan(bilder(4), TEXTE, seed=1)
         self.assertAlmostEqual(sum(s.dauer for s in plan), 22.5)
