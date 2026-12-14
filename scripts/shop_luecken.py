@@ -4,7 +4,7 @@ Aufruf (auf adm-cab): python3 scripts/shop_luecken.py <shop-domain> <lokale-orig
 Beispiel:             python3 scripts/shop_luecken.py elfenidee.com ~/eingang-medien/onedrive-originale onedrive:elfenidee-shop/Aktuell-Veroeffentlicht ~/zuordnung-elfenidee
 
 Schreibt in <ausgabeordner>: produkte.json, varianten.json (Store API, öffentlich), fehlend.txt (SKU -> Ordner im OneDrive).
-Die Ordnername beginnt mit der Artikelnummer (SKU); Unterordner zählen mit (z. B. Sets mit Einzelartikeln).
+Der Ordner- oder Dateiname beginnt mit der Artikelnummer (SKU); Unterordner und Dateien zählen mit (Sets mit Einzelartikeln, Größenpaare).
 """
 import json
 import re
@@ -41,8 +41,19 @@ def skus(produkte: list[dict], varianten: list[dict]) -> dict[str, str]:
 
 
 def nummern_von_namen(namen: list[str]) -> set[str]:
-    """Führende Artikelnummer jedes Ordner- oder Dateinamens (z. B. '5346-Heissluftballon' -> '5346')."""
-    return {m.group(1) for n in namen if (m := re.match(r"^(\d{3,5})[-_ ]", n.rstrip("/").split("/")[-1].strip()))}
+    """Führende Artikelnummer jedes Ordner- oder Dateinamens (z. B. '5346-Heissluftballon' -> '5346').
+
+    Auch mit Unternummer ('5250-01-Kritzelvogel' -> '5250-01' und '5250'). Dateinamen zählen mit: Bei Größenpaaren
+    liegen die Dateien beider Artikel oft im Ordner der anderen Größe ('5786-Sternenbaum-13x18/5785-Sternenbaum-10x10.zip').
+    """
+    erg: set[str] = set()
+    for n in namen:
+        m = re.match(r"^(\d{3,5})(-\d{1,2})?[-_ ]", n.rstrip("/").split("/")[-1].strip())
+        if m:
+            erg.add(m.group(1))
+            if m.group(2):
+                erg.add(m.group(1) + m.group(2))
+    return erg
 
 
 def main() -> None:
@@ -52,7 +63,7 @@ def main() -> None:
     (aus / "produkte.json").write_text(json.dumps(produkte, ensure_ascii=False), encoding="utf-8")
     (aus / "varianten.json").write_text(json.dumps(varianten, ensure_ascii=False), encoding="utf-8")
     shop = skus(produkte, varianten)
-    hier = nummern_von_namen([p.name for p in lokal.rglob("*") if p.is_dir()])
+    hier = nummern_von_namen([p.name for p in lokal.rglob("*")])      # Ordner und Dateien
     fehlt = {s: a for s, a in shop.items() if s not in hier}
     ls = subprocess.run(["rclone", "lsf", "-R", "--dirs-only", "--max-depth", "5", wurzel], capture_output=True, text=True, check=True)
     remote = [z.rstrip("/") for z in ls.stdout.splitlines() if z.strip()]
