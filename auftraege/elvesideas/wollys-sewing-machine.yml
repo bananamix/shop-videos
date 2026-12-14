@@ -1,0 +1,4 @@
+# Clemens, 14.12.2026: Für die Sticksimulation die kleinere Datei 10x10 (5722), sie hat weniger Stiche als 13x18 (5721).
+stick_zip: Elfenidee-Shop-2024/5719-Lilly-naeht-13x18/5722-Wolly-naeht-10x10.zip
+# Ohne Originalfotos kann die Motivwahl keine Drehung vorschlagen: fest 0, nach dem Prüfbogen ggf. ändern
+stick_drehen: 0
