@@ -41,7 +41,7 @@ from .render import WURZEL, verarbeiten
 from .vorlagen import VorlagenFehler
 
 # Erhöhen, wenn sich das Aussehen aller Videos ändern soll (z. B. neuer Schnitt in clip.py).
-RENDER_STAND = "2026-12-06"
+RENDER_STAND = "2026-12-14"
 FEHLER_AUFBEWAHREN = dt.timedelta(days=14)
 EINGANG_AUFBEWAHREN = dt.timedelta(hours=12)  # angelegt, aber nie "bereit" geworden
 FORMATE = ("galerie",)  # Reels erst mit Phase 5 (Posten)
