@@ -225,6 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     zusatz = json.loads(a.zusatz.read_text(encoding="utf-8")) if a.zusatz else None
     fehler = 0
     for slug in (s.strip() for s in a.nur.split(",") if s.strip()):
+        from .zuordnung import kein_video
+        if kein_video(liste, slug):
+            print(f"AUSGELASSEN {slug}: Download ist keine Stickdatei, kein Video")
+            continue
         try:
             pid = None
             if a.artikel and (a.artikel / slug / "produkt.json").is_file():

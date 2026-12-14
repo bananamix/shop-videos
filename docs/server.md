@@ -129,3 +129,5 @@ diese ZIP vor der bisherigen Regel (Reihenfolge: `stick_zip` im Auftrag → Down
 Download-Dateien gilt in der Herkunftsprobe als richtig. Namen mit WordPress-Zusatz („-1“, „-jzwpdj“) werden ohne
 diesen Zusatz gesucht; liegt dieselbe Datei an mehreren Orten, gilt die Kopie außerhalb von ALT-/alt-Ordnern im
 Ordner mit der Nummer der Datei.
+Ist der Download keine ZIP (`herz-schnittmuster`: PDF), steht der Artikel mit `null` in `download-wahl.json` und
+bekommt kein Video (Clemens, 14.12.2026); `renderer.medien` meldet ihn als „AUSGELASSEN“.

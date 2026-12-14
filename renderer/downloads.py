@@ -12,7 +12,7 @@ sie per Dateiname (ohne Groß-/Kleinschreibung) in den Originalen. WordPress hä
 Zufallsfolge („-jzwpdj“) an: Findet sich der Name nicht, wird er ohne diesen Zusatz gesucht. Gibt es den Namen
 mehrfach, gilt die Kopie, die die Zuordnung (liste.json, `stickdateien`) schon beim Artikel führt, sonst die Kopie
 außerhalb von ALT-/alt-Ordnern, im Ordner mit der Nummer der Datei, am wenigsten tief (gleicher Name, gleiche Datei).
-Mit --wahl entsteht {slug: relativer Pfad} (`download-wahl.json` neben liste.json), das
+Mit --wahl entsteht {slug: relativer Pfad, oder null, wenn der Download keine ZIP ist: kein Video} (`download-wahl.json` neben liste.json), das
 renderer.zuordnung.gewaehlte_zip vor der bisherigen Regel nimmt.
 
 Nur Standardbibliothek: läuft auch ohne Image direkt auf dem Server.
@@ -119,11 +119,14 @@ def zuordnen(export: list[dict], originale: Path, liste: dict | None = None) -> 
             erg["ohne_datei"].append(slug)
             continue
         if not name.lower().endswith(".zip"):
-            erg["keine_zip"].append(f"{slug}: {name}")
+            erg["keine_zip"].append(f"{slug}: {name} – kein Video")
+            erg["wahl"][slug] = None           # renderer.zuordnung.kein_video
             continue
         treffer = sorted(nach_name.get(name.lower(), []))
-        if not treffer:
+        if not treffer:                    # ohne WordPress-Zusatz, notfalls zweimal („-02-jpptbh“, „-01-5thqr3“)
             treffer = sorted(nach_stamm.get(ohne_zusatz(name), []))
+            if not treffer:
+                treffer = sorted(nach_stamm.get(ohne_zusatz(ohne_zusatz(name)), []))
             if treffer:
                 erg["ohne_zusatz"].append(f"{slug}: {name} → {treffer[0].rsplit('/', 1)[-1]}")
         if len(treffer) > 1:
@@ -132,7 +135,9 @@ def zuordnen(export: list[dict], originale: Path, liste: dict | None = None) -> 
             erg["mehrdeutig"].append(f"{slug}: {len(treffer)}× {name}, gewählt {gewaehlt}")
             treffer = [gewaehlt]
         if not treffer:
-            erg["nicht_gefunden"].append(f"{slug}: {name} ({herkunft})")
+            regel = (liste or {}).get("stickdatei_wahl", {}).get(slug)
+            erg["nicht_gefunden"].append(f"{slug}: {name} ({herkunft}); "
+                                         + (f"bisherige Regel: {regel}" if regel else "keine ZIP in der Ablage"))
         else:
             erg["wahl"][slug] = treffer[0]
             regel = (liste or {}).get("stickdatei_wahl", {}).get(slug)
@@ -142,7 +147,7 @@ def zuordnen(export: list[dict], originale: Path, liste: dict | None = None) -> 
 
 
 def bericht(erg: dict, n: int) -> str:
-    z = [f"Artikel im Export: {n}, ZIP zugeordnet: {len(erg['wahl'])}",
+    z = [f"Artikel im Export: {n}, ZIP zugeordnet: {sum(1 for v in erg['wahl'].values() if v)}",
          f"nicht in den Originalen gefunden: {len(erg['nicht_gefunden'])}, mehrdeutig: {len(erg['mehrdeutig'])}, "
          f"ohne Download-Datei: {len(erg['ohne_datei'])}, Download keine ZIP: {len(erg['keine_zip'])}, "
          f"anders als die bisherige Regel: {len(erg['anders_als_regel'])}",

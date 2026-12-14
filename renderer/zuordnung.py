@@ -160,6 +160,13 @@ def liste_laden(pfad: Path) -> dict:
     return liste
 
 
+def kein_video(liste: dict, slug: str) -> bool:
+    """Artikel, deren Download keine Stickdatei ist (in download-wahl.json mit null): bekommen kein Video
+    (Clemens, 14.12.2026: das Schnittmuster ist keine Stickdatei)."""
+    dw = liste.get("download_wahl", {})
+    return slug in dw and dw[slug] is None
+
+
 def gewaehlte_zip(liste: dict, slug: str, originale: Path, fest: str | None = None) -> str | None:
     """Die ZIP für die Sticksimulation, nach der aktuellen Regel aus der Liste aller ZIPs berechnet (nicht aus
     `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf).
@@ -171,6 +178,8 @@ def gewaehlte_zip(liste: dict, slug: str, originale: Path, fest: str | None = No
         if not (originale / fest).is_file():
             raise ValueError(f"stick_zip nicht gefunden: {fest}")
         return fest
+    if kein_video(liste, slug):                       # Download ist keine Stickdatei (z. B. Schnittmuster-PDF)
+        return None
     dl = liste.get("download_wahl", {}).get(slug)      # Download-Datei des Shops, kleinste Variante (14.12.2026)
     if dl and (originale / dl).is_file():
         return dl

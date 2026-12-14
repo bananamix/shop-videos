@@ -64,7 +64,7 @@ class TestDownloads(unittest.TestCase):
                             {"slug": "herbst", "dateien": ["5465-Herbst.zip"]},
                             {"slug": "muster", "dateien": ["Schnittmuster.pdf"]}], o)
             self.assertEqual(erg["wahl"], {"lace": "S-2017/5222-Lace/5222-Lace-Set1010.zip",
-                                           "herbst": "S-2024/5749-Herbst/5465-Herbst.zip"})
+                                           "herbst": "S-2024/5749-Herbst/5465-Herbst.zip", "muster": None})
             self.assertEqual(len(erg["ohne_zusatz"]), 1)
             self.assertEqual(len(erg["keine_zip"]), 1)
 
@@ -84,6 +84,11 @@ class TestDownloads(unittest.TestCase):
             liste = liste_laden(zo / "liste.json")
             self.assertEqual(gewaehlte_zip(liste, "buch", o), "a/5249-Buch-offen1010.zip")
             self.assertEqual(gewaehlte_zip(liste, "buch", o, "b/5249-Bitcoin-Set.zip"), "b/5249-Bitcoin-Set.zip")
+            from renderer.zuordnung import kein_video
+            liste["download_wahl"]["muster"] = None
+            liste["stickdateien"]["muster"] = ["b/5249-Bitcoin-Set.zip"]
+            self.assertTrue(kein_video(liste, "muster"))
+            self.assertIsNone(gewaehlte_zip(liste, "muster", o))
 
 
 if __name__ == "__main__":

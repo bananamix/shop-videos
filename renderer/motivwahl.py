@@ -331,6 +331,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)
         fest = _fest(a.auftraege, slug)
         zip_rel = gewaehlte_zip(liste, slug, a.originale, fest.get("stick_zip"))
+        if not zip_rel:                                          # kein_video oder keine ZIP: nichts zu wählen
+            continue
         zip_pfad = a.originale / zip_rel
         ohne = set(fest.get("ohne_zusatz") or [])                # Ordner oder Dateien, die nicht zum Artikel gehören
         bilder = [b for b in liste.get("artikel", {}).get(slug, {}).get("bilder", []) if not ohne & set(Path(b).parts)]
