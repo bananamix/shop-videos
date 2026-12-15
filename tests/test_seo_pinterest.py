@@ -74,7 +74,9 @@ class PinterestDe(unittest.TestCase):
 
     def test_gratis_hinweis(self):
         p = produkt_de("Stickdatei Stern Kostprobe", ["Kostenlose Stickdateien - Kostproben"])
-        self.assertIn("Gratis-Download.", seo.pinterest(p, self.stil)["beschreibung"])
+        self.assertIn("Gratis-Download, ohne Kundenkonto.", seo.pinterest(p, self.stil)["beschreibung"])  # stil.yml elfenidee
+        ohne = {k: v for k, v in self.stil.items() if k != "pin_gratis_hinweis"}
+        self.assertIn("Gratis-Download.", seo.pinterest(p, ohne)["beschreibung"])
         stil = {**self.stil, "pin_gratis_hinweis": "Kostenlos nach Anmeldung im Shop."}
         b = seo.pinterest(p, stil)["beschreibung"]
         self.assertIn("Kostenlos nach Anmeldung im Shop.", b)

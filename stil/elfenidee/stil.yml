@@ -26,6 +26,9 @@ logo: logo.png      # Schriftzug mit ®, aus dem SVG von Clemens (14.12.2026)
 marke: Elfenidee              # SEO-Texte und MP4-Metadaten: „… machine embroidery design von Elfenidee“ (Clemens, 14.12.2026)
 von: von
 slogan: "Maschinensticken mit Genuss"   # unter dem Logo im Abschluss (Clemens, 14.12.2026)
+# Pinterest (Phase 6): Hinweis bei Gratis-Artikeln. Gastbestellung ohne Konto geprüft von Clemens am 15.12.2026;
+# die Kasse verlangt weiter Name, E-Mail und Adresse sowie die Zustimmung zu AGB und Widerrufsverzicht.
+pin_gratis_hinweis: "Gratis-Download, ohne Kundenkonto."
 # Jeder Text (Titel, Infozeilen, Bewertung, Abschluss) steht mindestens so viele Sekunden voll sichtbar; das Video
 # wird dafür länger als 22,5 s (Clemens, 14.12.2026; gilt auch für elvesideas). Ohne Angabe bliebe es bei 22,5 s.
 text_min_sek: 3
