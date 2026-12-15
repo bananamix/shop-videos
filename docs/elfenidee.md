@@ -43,6 +43,22 @@ Zwölf Probeartikel (Galerie, drei Grundformen) bei adm-cab gerendert. Rückmeld
 - Private Artikel: Die Store API liefert sie nicht, sie kommen deshalb nicht in den Eingang (Rückfrage an Clemens, welcher Artikel gemeint war).
 - Bewertungen: nur bei Artikeln mit passender 5-Sterne-Bewertung und nicht in der Grundform Kamerafahrt.
 
+## Schritt 5: Dienst und n8n (15.12.2026, in Arbeit)
+
+Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolge, jeder Teil als Befehlsblock für `adm-cab`:
+
+1. **Medienordner** für alle 444 öffentlichen Artikel mit Originalen: `scripts/medien-shop.sh elfenidee` nach `~/sv-medien-elfenidee`
+   (Zusatzbilder, Motivwahl, Bewertungen, Medienordner, Bericht `bericht.txt`; kein Rendern). Gestartet 15.12.2026 16:39 MEZ.
+2. **Dienst:** zweiter Dienst `renderer-elfenidee` im Stack `shop-video` (`docker-compose.yml`): `--shop elfenidee`,
+   `jobs/` als Unterordner `/opt/stack/shop-video/jobs/elfenidee` (n8n sieht ihn ohne neuen Mount unter
+   `/home/node/.n8n-files/shop-video/elfenidee`), Medienordner `/opt/stack/shop-video/medien-elfenidee`.
+3. **MU-Plugin** `wordpress/mu-plugins/elfenidee-produktvideo.php`, erzeugt aus dem elvesideas-Plugin mit `wordpress/bauen.py`
+   (Namensraum `elfenidee/v1`, Fähigkeit `elfenidee_produktvideo`). Im Shop: Rolle `medien_upload`, Benutzer `medien-bot`,
+   „Produktgalerie-Videos“ an, Flatsome „WooCommerce product gallery“ an (geprüft: Flatsome-Child 2.5, WooCommerce 11.3.2).
+4. **n8n:** „Shop elfenidee – Video Abgleich“ (00:40) und „… Galerie“ (01:40), vor dem Backup (02:30) und ohne
+   Überschneidung mit elvesideas (03:40/04:40). Zugangsdaten „Shop elfenidee – medien-bot“, Allowed Domains `elfenidee.com`.
+5. **Erster Lauf** von Hand mit 10 Artikeln wie bei elvesideas (`n8n/README.md`), dann 30 je Nacht: rund 15 Nächte.
+
 ## Offen
 
 - Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).

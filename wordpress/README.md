@@ -1,5 +1,7 @@
 # WordPress-Teil (Phase 3: Galerie-Video)
 
+**elfenidee (15.12.2026):** `mu-plugins/elfenidee-produktvideo.php` ist eine Kopie mit Präfix `elfenidee` (Endpunkt `/wp-json/elfenidee/v1/produktvideo/<id>`, Fähigkeit `elfenidee_produktvideo`), erzeugt mit `python3 wordpress/bauen.py`. Nur das elvesideas-Plugin von Hand ändern, danach neu erzeugen; der PHP-Test läuft für beide.
+
 `mu-plugins/elvesideas-produktvideo.php` ist ein REST-Endpunkt, über den der Benutzer `medien-bot` genau ein Feld setzt: das Galerie-Video eines Produkts (`_wc_video_gallery`, WooCommerce „Produktgalerie-Videos“, Beta). Konzept: `bananamix/vps-ops`, `docs/shops/konzept-shop-videos.md`, Abschnitt 3.4 und Phase 3.
 
 | Aufruf | Wirkung |

@@ -8,6 +8,11 @@ Nach jeder Änderung `python3 n8n/bauen.py` ausführen. Die Tests (`tests/test_n
 | `workflows/video-abgleich.json` | Shop elvesideas – Video Abgleich | täglich 03:40 | Katalog aus der Store API nach `jobs/katalog/`, wartet 60 s auf `auftraege.json`, lädt die Bilder der ersten `anzahl` Aufträge nach `jobs/eingang/<slug>/` und schreibt zuletzt `bereit` |
 | `workflows/video-galerie.json` | Shop elvesideas – Video Galerie | täglich 04:40 | lädt jedes fertige Video samt Poster in die Mediathek, ordnet es über den Endpunkt `produktvideo` dem Produkt zu und schreibt `hochgeladen.json`; meldet Renderfehler der letzten 26 Stunden als Fehler |
 
+| `workflows/video-abgleich-elfenidee.json` | Shop elfenidee – Video Abgleich | täglich 00:40 | wie oben, für elfenidee (seit 15.12.2026, `docs/elfenidee.md`) |
+| `workflows/video-galerie-elfenidee.json` | Shop elfenidee – Video Galerie | täglich 01:40 | wie oben, Endpunkt `elfenidee/v1/produktvideo` |
+
+Was sich je Shop unterscheidet (URL, `jobs`, Zeiten, Zugangsdaten), steht in `SHOPS` in `bauen.py`. Für elfenidee liegt `jobs/` unter `/home/node/.n8n-files/shop-video/elfenidee`.
+
 Protokoll zwischen n8n und Renderer: `docs/server.md`. In n8n liegt `jobs/` unter `/home/node/.n8n-files/shop-video`.
 Einstellungen stehen im ersten Knoten „Einstellungen“: `shop`, `jobs` und `anzahl` (höchstens so viele Artikel je Lauf; Abgleich erst 10, später 30).
 

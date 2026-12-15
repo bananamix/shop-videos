@@ -36,7 +36,7 @@ class TestBau(unittest.TestCase):
     def test_aufbau(self):
         for name, inhalt in bauen.bauen().items():
             w = json.loads(inhalt)
-            self.assertTrue(w["name"].startswith("Shop elvesideas – Video "))
+            self.assertRegex(w["name"], r"^Shop (elvesideas|elfenidee) – Video (Abgleich|Galerie)$")
             namen = {n["name"] for n in w["nodes"]}
             self.assertEqual(len(namen), len(w["nodes"]), "Knotennamen doppelt")
             self.assertEqual(len({n["id"] for n in w["nodes"]}), len(w["nodes"]))
@@ -48,6 +48,24 @@ class TestBau(unittest.TestCase):
             # Jeder Verweis $('Name') zeigt auf einen vorhandenen Knoten
             for ref in re.findall(r"\$\('([^']+)'\)", inhalt):
                 self.assertIn(ref, namen, f"{name}: $('{ref}') gibt es nicht")
+
+    def test_je_shop_eigene_einstellungen(self):
+        """elfenidee: eigener Shop, eigener jobs-Unterordner, eigener Endpunkt, eigene Zeiten; elvesideas unverändert."""
+        w = {n: json.loads(i) for n, i in bauen.bauen().items()}
+        self.assertEqual(set(w), {"video-abgleich.json", "video-galerie.json",
+                                  "video-abgleich-elfenidee.json", "video-galerie-elfenidee.json"})
+        for datei, shop, jobs in (("video-galerie.json", "https://elvesideas.com", "/home/node/.n8n-files/shop-video"),
+                                  ("video-galerie-elfenidee.json", "https://elfenidee.com",
+                                   "/home/node/.n8n-files/shop-video/elfenidee")):
+            knoten = {n["name"]: n for n in w[datei]["nodes"]}
+            werte = {a["name"]: a["value"] for a in knoten["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+            self.assertEqual((werte["shop"], werte["jobs"]), (shop, jobs))
+            name = shop.split("//")[1].split(".")[0]
+            self.assertIn(f"/wp-json/{name}/v1/produktvideo/", knoten["Video zuordnen"]["parameters"]["url"])
+            self.assertIn(f"Shop {name} – medien-bot", knoten["Video hochladen"]["notes"])
+        zeiten = [n["parameters"]["rule"]["interval"][0]["expression"] for d in w.values() for n in d["nodes"]
+                  if n["name"] == "Zeitplan"]
+        self.assertEqual(len(set(zeiten)), 4, "jeder Workflow zu einer anderen Zeit")
 
     def test_keine_zugangsdaten(self):
         for name, inhalt in bauen.bauen().items():
