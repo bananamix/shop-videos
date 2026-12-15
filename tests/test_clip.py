@@ -149,3 +149,30 @@ class TestGrundformE(unittest.TestCase):
         self.assertEqual(len(gemischt), len(shop) + len(extra))
         self.assertIs(gemischt[0], shop[0])
         self.assertTrue(all(any(e is g for g in gemischt) for e in extra))
+
+
+class NaehvideoTest(unittest.TestCase):
+    def test_naehvideo_nach_der_simulation_verlaengert_um_vier_sekunden(self):
+        from renderer import clip
+        bilder = [Image.new("RGB", (400, 400), (i * 40, 90, 90)) for i in range(5)]
+        texte = {"hook": ["Titel"], "info": ["a", "b", "c", "d"], "ende": ["Zum Shop"]}
+        ohne = clip.schnittplan(bilder, texte, 7, sim=object())
+        mit = clip.schnittplan(bilder, texte, 7, sim=object(), naehvideo=[b"x"])
+        self.assertEqual([s.art for s in mit[:3]], ["hook", "stick", "naehvideo"])
+        self.assertAlmostEqual(sum(s.dauer for s in mit) - sum(s.dauer for s in ohne), clip.NAEHVIDEO_DAUER)
+
+    def test_naehvideo_bilder_aus_der_mitte(self):
+        import shutil
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from renderer import clip
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg fehlt")
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d) / "v.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=6",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", str(v)], check=True)
+            frames = clip.naehvideo_bilder(v, kante=200)
+        self.assertGreaterEqual(len(frames), int(clip.NAEHVIDEO_DAUER * clip.FPS))
+        self.assertEqual(Image.open(__import__("io").BytesIO(frames[0])).size, (200, 200))

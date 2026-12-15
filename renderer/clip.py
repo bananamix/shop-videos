@@ -12,6 +12,7 @@ wechseln und werden reproduzierbar aus der Produkt-ID gewählt.
 """
 from __future__ import annotations
 
+import io
 import math
 import random
 import subprocess
@@ -79,6 +80,7 @@ class Szene:
     cache: dict = field(default_factory=dict)
     sim: object = None             # Sticksimulation (nur art == "stick")
     zitat: dict | None = None      # Bewertung (nur art == "zitat")
+    frames: list | None = None     # Bilder des Nähvideos als JPEG (nur art == "naehvideo")
 
 
 class Zeichner:
@@ -288,12 +290,14 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 STICK_DAUER = 3.9      # Sekunden der Sticksimulation (Grundform E); der Hook ist dann 3,0 s statt 3,75 s
 STICK_HOOK = 3.0
 TEXT_VOLL_AB = 0.3 + TEXT_EIN  # Sekunde in der Szene, ab der der Text ganz eingeblendet ist
+NAEHVIDEO_DAUER = 4.0  # Sekunden Originalvideo (Zeitraffer) nach der Sticksimulation, falls vorhanden (Clemens, 15.12.2026)
+NAEHVIDEO_TEMPO = 4.0  # Zeitraffer wie in den anderen Grundformen
 ZITAT_DAUER = 3.0     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; sie verlängert das Video (22,5 s → 25,5 s)
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
                 dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None,
-                text_min: float = 0.0) -> list[Szene]:
+                text_min: float = 0.0, naehvideo: list | None = None) -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
@@ -302,7 +306,9 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
     sie verlängert das Video um ZITAT_DAUER (Clemens, 14.12.2026: Infoszenen nicht kürzen), `dauer` ist die Länge ohne Karte.
 
     `text_min` (stil.yml text_min_sek, elfenidee 3 s): jede Szene mit Text steht mindestens so lange voll lesbar;
-    Hook und Infoszenen werden dafür länger, die Gesamtdauer auch."""
+    Hook und Infoszenen werden dafür länger, die Gesamtdauer auch.
+    `naehvideo` (Bilder aus naehvideo_bilder): nach der Sticksimulation NAEHVIDEO_DAUER Sekunden echtes Nähvideo; das
+    Video wird dafür länger, die übrigen Szenen bleiben gleich."""
     rng = random.Random(seed)
     hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
@@ -319,6 +325,9 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
     szenen = [Szene(bilder[0], hook_d, texte.get("hook", []), "hook", BEWEGUNGEN["zoom_out"], "blende")]
     if sim is not None:
         szenen.append(Szene(bilder[0], STICK_DAUER, [], "stick", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende", sim=sim))
+    if naehvideo:
+        szenen.append(Szene(bilder[0], NAEHVIDEO_DAUER, [], "naehvideo", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende",
+                            frames=naehvideo))
     letzte_bew, letzter_ueb = "zoom_out", None
     benutzte_ueb: list[str] = []
     for i in range(n):
@@ -346,7 +355,8 @@ def beschreibung(szenen: list[Szene]) -> list[str]:
     for s in szenen:
         bew = next((k for k, v in BEWEGUNGEN.items() if v[0] == s.bewegung[0] and v[1] == s.bewegung[1]
                     and v[2] == s.bewegung[2]), "abschluss")
-        aus.append(f"{s.art}:{'simulation' if s.art == 'stick' else 'karte' if s.art == 'zitat' else bew}/{s.uebergang}")
+        art = {"stick": "simulation", "zitat": "karte", "naehvideo": "zeitraffer"}.get(s.art, bew)
+        aus.append(f"{s.art}:{art}/{s.uebergang}")
     return aus
 
 
@@ -394,6 +404,10 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
             c["schleier"] = Image.new("RGBA", (b, h), farbe(z.stil["farben"]["hintergrund_ende"], 222))
 
     kante = 1080
+    if sz.art == "naehvideo":   # Originalvideo im Zeitraffer, bildfüllend
+        from .prototyp import deckend
+        roh = sz.frames[min(int(sek * FPS), len(sz.frames) - 1)]
+        return deckend(Image.open(io.BytesIO(roh)).convert("RGB"), (b, h))
     if sz.art == "stick":       # Motiv entsteht Stich für Stich, am Ende Wechsel zum Foto (wie im Prototyp)
         from .prototyp import deckend, klemmen
         gestickt = deckend(sz.sim.bild((sek - 0.3) / (STICK_DAUER - 1.3)), (b, h))
@@ -449,11 +463,23 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
 
 
 # --- Rendern ----------------------------------------------------------------
+def naehvideo_bilder(video: Path, kante: int = 1080) -> list[bytes]:
+    """NAEHVIDEO_DAUER Sekunden aus der Mitte des Videos im Zeitraffer (kurze Videos langsamer, nie unter Echtzeit)."""
+    from .prototyp import video_frames, video_info
+    gesamt, _ = video_info(video)
+    tempo = NAEHVIDEO_TEMPO
+    if 0 < gesamt < NAEHVIDEO_DAUER * tempo:
+        tempo = max(1.0, gesamt / NAEHVIDEO_DAUER)
+    quell = NAEHVIDEO_DAUER * tempo
+    start = max(0.0, (gesamt - quell) / 2)
+    return video_frames(video, start, quell, tempo, kante, int(math.ceil(NAEHVIDEO_DAUER * FPS)) + 2)
+
+
 def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, stil: dict,
             stil_ordner: Path, ziel: Path, cover: Path | None = None, seed: int = 0,
             metadaten: dict[str, str] | None = None, tonquelle: Path | None = None,
             stickdatei: Path | None = None, drehen: int = 0, motiv: str | None = None,
-            bewertung: dict | None = None) -> list[str]:
+            bewertung: dict | None = None, naehvideo: Path | None = None) -> list[str]:
     """tonquelle: Aufnahme für den Nähmaschinenton (Schleife, Lautstärke angeglichen); ohne sie bleibt der Clip stumm.
     stickdatei (Datei oder Artikel-ZIP, `drehen` Grad gegen den Uhrzeigersinn): Sticksimulation nach dem Hook (nur Galerie)."""
     b, h = FORMATE[fmt]
@@ -463,8 +489,9 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
         from .prototyp import leinen
         from .sticksim import Sticksimulation
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
+    nv_bilder = naehvideo_bilder(naehvideo, kante=max(b, h)) if naehvideo is not None and fmt == "galerie" else None
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
-                         text_min=float(stil.get("text_min_sek") or 0))
+                         text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder)
     gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)

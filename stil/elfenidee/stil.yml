@@ -30,3 +30,7 @@ slogan: "Maschinensticken mit Genuss"   # unter dem Logo im Abschluss (Clemens, 
 # wird dafür länger als 22,5 s (Clemens, 14.12.2026; gilt auch für elvesideas). Ohne Angabe bliebe es bei 22,5 s.
 text_min_sek: 3
 # herz.png: Herz aus dem Logo als Einzelzeichen (transparent), noch nicht im Renderer verwendet
+# Galerie-Video im Shop (Clemens, 15.12.2026): immer Grundform E (Kamerafahrt mit Sticksimulation), ruhig und überall gleich;
+# die anderen Grundformen bleiben für Social Media (eigene Regeln folgen). Galerie-Videos ohne Ton.
+galerie_grundform: kamerafahrt
+galerie_ton: false
