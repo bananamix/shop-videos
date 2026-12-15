@@ -1,0 +1,578 @@
+{
+  "name": "Shop elfenidee – Video Galerie",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "40 1 * * *"
+            }
+          ]
+        }
+      },
+      "id": "b10fc5a8-b4ea-5bc3-984c-0aac2813e32f",
+      "name": "Zeitplan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "159ad76d-30ff-578a-812c-1ec9f5e66415",
+      "name": "Von Hand starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bdfc94c5-b0f6-5145-9d43-0b340715efd1",
+              "name": "shop",
+              "value": "https://elfenidee.com",
+              "type": "string"
+            },
+            {
+              "id": "769c8fd4-b5c8-53d7-90c3-c76b2a187355",
+              "name": "jobs",
+              "value": "/home/node/.n8n-files/shop-video/elfenidee",
+              "type": "string"
+            },
+            {
+              "id": "70839173-8631-5a64-849c-4b8bf686e32f",
+              "name": "anzahl",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "55ed83e1-0a46-5a6f-9bc2-562f6e3f1083",
+              "name": "start",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d69963a5-bf11-5316-bb3c-d642197d0397",
+      "name": "Einstellungen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "notes": "anzahl: höchstens so viele Artikel je Lauf (erst 10, später 30)"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/fertig/*/ergebnis.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "788f7886-0f99-5d10-ac78-0de76b651544",
+      "name": "Ergebnisse lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "2b97d505-b75d-5721-a6e8-8d6f24f0f6c4",
+      "name": "Ergebnisse auspacken",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Galerie: fertige Videos (status ok) mit allen Angaben für den Upload.\nconst e = $('Einstellungen').first().json;\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json.data || {};\n  if (r.status !== 'ok' || !r.produkt_id || !r.video || !r.poster) continue;\n  out.push({ json: {\n    slug: r.slug, produkt_id: r.produkt_id, ordner: `${e.jobs}/fertig/${r.slug}`,\n    video: r.video, poster: r.poster, titel: r.titel || '', beschreibung: r.beschreibung || '',\n    alt_poster: r.alt_poster || '',\n  } });\n}\nreturn out.slice(0, Number(e.anzahl) || out.length);\n"
+      },
+      "id": "d3bf6b05-f0ed-5f18-a901-28e57f019109",
+      "name": "Ergebnisse prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "28660463-f986-5db7-8ac9-1685f2ff8026",
+      "name": "Je Artikel",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.ordner }}/{{ $json.poster }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "2b8a9345-10de-5644-ab8f-7e366d505a55",
+      "name": "Poster lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.shop }}/wp-json/wp/v2/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $('Je Artikel').item.json.titel }}"
+            },
+            {
+              "name": "alt_text",
+              "value": "={{ $('Je Artikel').item.json.alt_poster }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{ $('Je Artikel').item.json.poster }}\""
+            },
+            {
+              "name": "Content-Type",
+              "value": "image/jpeg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "15a6e913-c35f-51d0-919d-6420f8dd1a52",
+      "name": "Poster hochladen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        100
+      ],
+      "notes": "Zugangsdaten: Shop elfenidee – medien-bot"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Je Artikel').item.json.ordner }}/{{ $('Je Artikel').item.json.video }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "fcbacde9-a01d-59c4-be43-092b1308b901",
+      "name": "Video lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.shop }}/wp-json/wp/v2/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $('Je Artikel').item.json.titel }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $('Je Artikel').item.json.beschreibung }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{ $('Je Artikel').item.json.video }}\""
+            },
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "0814534e-be29-5f4a-b2b6-4299897fcc72",
+      "name": "Video hochladen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        100
+      ],
+      "notes": "Zugangsdaten: Shop elfenidee – medien-bot"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.shop }}/wp-json/elfenidee/v1/produktvideo/{{ $('Je Artikel').item.json.produkt_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ video_id: $('Video hochladen').item.json.id, poster_id: $('Poster hochladen').item.json.id }) }}",
+        "options": {}
+      },
+      "id": "fff9fc4c-003c-5192-b9de-19733c0a604f",
+      "name": "Video zuordnen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        100
+      ],
+      "notes": "Endpunkt aus wordpress/mu-plugins. Zugangsdaten: Shop elfenidee – medien-bot"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Galerie: hochgeladen.json für den Renderer (der merkt sich den Stand und räumt auf).\nconst a = $('Je Artikel').item.json;\nconst daten = {\n  video_id: $('Video hochladen').item.json.id,\n  poster_id: $('Poster hochladen').item.json.id,\n  zeit: new Date().toISOString(),\n};\nreturn {\n  json: { slug: a.slug, pfad: `${a.ordner}/hochgeladen.json`, ...daten },\n  binary: { data: { data: Buffer.from(JSON.stringify(daten)).toString('base64'), mimeType: 'application/json', fileName: 'hochgeladen.json' } },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "9eb2bd6c-7693-595a-a421-d8ee1fc41829",
+      "name": "hochgeladen.json bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "2f57f803-6879-5ac5-a112-7928c209b553",
+      "name": "hochgeladen.json schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/fehler/*/ergebnis.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "7caf38a8-8339-59cf-b8f4-cf2275165aab",
+      "name": "Fehler lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "b3e93408-a0c3-57d0-9633-7745a9e930e3",
+      "name": "Fehler auspacken",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Galerie: Renderfehler der letzten 26 Stunden melden (ältere wurden schon gemeldet).\nconst grenze = Date.now() - 26 * 3600 * 1000;\nconst neu = $input.all()\n  .map(i => i.json.data || {})\n  .filter(r => r.status === 'fehler' && new Date(r.zeit).getTime() > grenze);\nif (!neu.length) return [];\nreturn [{ json: { anzahl: neu.length, meldung: `Renderfehler bei ${neu.length} Artikel(n): ` + neu.map(r => `${r.slug}: ${r.fehler}`).join(' | ') } }];\n"
+      },
+      "id": "a0178229-98f8-5922-96bc-d7149063309a",
+      "name": "Neue Fehler?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $json.meldung }}"
+      },
+      "id": "bb144b10-1d4f-5a2e-969c-a7dc6812aee6",
+      "name": "Fehler melden",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        400
+      ],
+      "notes": "geht an den Fehler-Workflow „VPS – Fehlermeldung“"
+    }
+  ],
+  "connections": {
+    "Zeitplan": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Von Hand starten": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Einstellungen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisse lesen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fehler lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnisse lesen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisse auspacken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnisse auspacken": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisse prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnisse prüfen": {
+      "main": [
+        [
+          {
+            "node": "Je Artikel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Je Artikel": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Poster lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poster lesen": {
+      "main": [
+        [
+          {
+            "node": "Poster hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poster hochladen": {
+      "main": [
+        [
+          {
+            "node": "Video lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video lesen": {
+      "main": [
+        [
+          {
+            "node": "Video hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video hochladen": {
+      "main": [
+        [
+          {
+            "node": "Video zuordnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video zuordnen": {
+      "main": [
+        [
+          {
+            "node": "hochgeladen.json bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hochgeladen.json bauen": {
+      "main": [
+        [
+          {
+            "node": "hochgeladen.json schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hochgeladen.json schreiben": {
+      "main": [
+        [
+          {
+            "node": "Je Artikel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehler lesen": {
+      "main": [
+        [
+          {
+            "node": "Fehler auspacken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fehler auspacken": {
+      "main": [
+        [
+          {
+            "node": "Neue Fehler?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neue Fehler?": {
+      "main": [
+        [
+          {
+            "node": "Fehler melden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "saveManualExecutions": true
+  },
+  "tags": []
+}

@@ -1,0 +1,522 @@
+{
+  "name": "Shop elfenidee – Video Abgleich",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "40 0 * * *"
+            }
+          ]
+        }
+      },
+      "id": "8ce090f4-cf13-5ba2-9ce6-f934426ef879",
+      "name": "Zeitplan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6fbb0e74-0258-58a7-a92f-d2408543bc62",
+      "name": "Von Hand starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1c6c032-6ef8-5211-9fac-a272089cf379",
+              "name": "shop",
+              "value": "https://elfenidee.com",
+              "type": "string"
+            },
+            {
+              "id": "1bdad2e0-d55d-51e7-a10b-45035a2ef9db",
+              "name": "jobs",
+              "value": "/home/node/.n8n-files/shop-video/elfenidee",
+              "type": "string"
+            },
+            {
+              "id": "fc28eb7b-b6cf-5929-bba9-fddf6560e630",
+              "name": "anzahl",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "baddcee0-d08a-55e3-b0a0-d9f80aa78f9b",
+              "name": "start",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "81e2c5e9-0d36-5bda-821c-d00f2abf9d6d",
+      "name": "Einstellungen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "notes": "anzahl: höchstens so viele Artikel je Lauf (erst 10, später 30)"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Einstellungen').first().json.shop }}/wp-json/wc/store/v1/products",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "responseIsEmpty",
+              "limitPagesFetched": true,
+              "maxRequests": 20,
+              "requestInterval": 500
+            }
+          }
+        }
+      },
+      "id": "e7dd0239-b19e-5d38-98cb-9dd9177e8c1f",
+      "name": "Katalog laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "notes": "öffentliche Store API, ohne Anmeldung"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "katalog.json"
+        }
+      },
+      "id": "21b0dec6-38fd-510d-b5a3-22382cb7163d",
+      "name": "Katalog als Datei",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Einstellungen').first().json.jobs }}/katalog/katalog.json",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "275ca9a0-ee7b-52d6-9667-1540be69a84c",
+      "name": "Katalog schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "id": "3d114ad3-68ad-5393-9531-62b3cd7fc546",
+      "name": "Renderer abgleichen lassen",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        100
+      ],
+      "webhookId": "b10d881f-f061-532b-8543-e3a0074eb9c9",
+      "notes": "Der Renderer schaut alle 30 s nach und schreibt auftraege.json"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/auftraege.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "baece1d5-2382-5246-a9cd-4e6eea3114ca",
+      "name": "Aufträge lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "20f96a3c-4702-5e37-b236-12cee2fbfd78",
+      "name": "Aufträge auspacken",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Abgleich: auftraege.json des Renderers prüfen und die ersten \"anzahl\" Aufträge als Items ausgeben.\n// Eingabe: ein Item mit json.data = Inhalt von auftraege.json (aus \"Aufträge auspacken\").\nconst e = $('Einstellungen').first().json;\nconst a = $input.first().json.data || {};\nconst start = new Date(e.start).getTime();\n// katalog_zeit ist auf Sekunden gekürzt, deshalb 2 s Toleranz\nif (!a.katalog_zeit || new Date(a.katalog_zeit).getTime() < start - 2000) {\n  throw new Error('auftraege.json passt nicht zum gerade geschriebenen Katalog: läuft der Renderer (Stack shop-video)?');\n}\nconst katalog = {};\nfor (const p of $('Katalog laden').all()) katalog[p.json.id] = p.json;\nconst auftraege = (a.auftraege || []).slice(0, Number(e.anzahl) || 0);\nreturn auftraege\n  .filter(x => katalog[x.id])\n  .map(x => ({ json: { id: x.id, slug: x.slug, ordner: `${e.jobs}/eingang/${x.slug}`, bilder: x.bilder, produkt: katalog[x.id] } }));\n"
+      },
+      "id": "321c337c-69de-57e4-b045-26a1ab2ce26d",
+      "name": "Aufträge prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Abgleich: ein Item je Bild. Der Renderer erkennt das Format selbst, die Endung ist egal.\nconst out = [];\nfor (const item of $input.all()) {\n  for (const b of item.json.bilder || []) {\n    out.push({ json: { slug: item.json.slug, url: b.url, pfad: `${item.json.ordner}/bilder/${b.datei}.bild` } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "8b8a8f4b-2763-5927-bfb9-7ca2e092c1ca",
+      "name": "Bilder auflisten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "image/webp,image/*;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "3ed37209-4a81-5970-8c5c-fef0921756d4",
+      "name": "Bild laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        100
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Fehlt ein Bild, rendert der Renderer mit den übrigen"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Bilder auflisten').item.json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "67e99eca-adb4-53ef-afec-250acb764a63",
+      "name": "Bild schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Abgleich: produkt.json je Auftrag (unverändert aus der Store API) als Datei.\nreturn $('Aufträge prüfen').all().map(item => ({\n  json: { slug: item.json.slug, pfad: `${item.json.ordner}/produkt.json` },\n  binary: { data: {\n    data: Buffer.from(JSON.stringify(item.json.produkt)).toString('base64'),\n    mimeType: 'application/json', fileName: 'produkt.json',\n  } },\n}));\n"
+      },
+      "id": "5941f062-bcb7-5bf7-b0ff-2c892013518d",
+      "name": "produkt.json bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "1b974629-0729-548e-a602-c6a65cdf6b16",
+      "name": "produkt.json schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Abgleich: zuletzt die Datei \"bereit\" je Auftrag; erst dann fängt der Renderer an.\nreturn $('Aufträge prüfen').all().map(item => ({\n  json: { slug: item.json.slug, pfad: `${item.json.ordner}/bereit` },\n  binary: { data: { data: Buffer.from('n8n\\n').toString('base64'), mimeType: 'text/plain', fileName: 'bereit' } },\n}));\n"
+      },
+      "id": "41962016-5980-56cc-b3e1-a044e85295f5",
+      "name": "bereit bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "b35ff9cd-079f-5371-97f6-89d5c2c0a49c",
+      "name": "bereit schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Zeitplan": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Von Hand starten": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Einstellungen": {
+      "main": [
+        [
+          {
+            "node": "Katalog laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Katalog laden": {
+      "main": [
+        [
+          {
+            "node": "Katalog als Datei",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Katalog als Datei": {
+      "main": [
+        [
+          {
+            "node": "Katalog schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Katalog schreiben": {
+      "main": [
+        [
+          {
+            "node": "Renderer abgleichen lassen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Renderer abgleichen lassen": {
+      "main": [
+        [
+          {
+            "node": "Aufträge lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aufträge lesen": {
+      "main": [
+        [
+          {
+            "node": "Aufträge auspacken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aufträge auspacken": {
+      "main": [
+        [
+          {
+            "node": "Aufträge prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aufträge prüfen": {
+      "main": [
+        [
+          {
+            "node": "Bilder auflisten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bilder auflisten": {
+      "main": [
+        [
+          {
+            "node": "Bild laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bild laden": {
+      "main": [
+        [
+          {
+            "node": "Bild schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bild schreiben": {
+      "main": [
+        [
+          {
+            "node": "produkt.json bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "produkt.json bauen": {
+      "main": [
+        [
+          {
+            "node": "produkt.json schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "produkt.json schreiben": {
+      "main": [
+        [
+          {
+            "node": "bereit bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bereit bauen": {
+      "main": [
+        [
+          {
+            "node": "bereit schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "saveManualExecutions": true
+  },
+  "tags": []
+}
