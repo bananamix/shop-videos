@@ -95,11 +95,15 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class SkuVorZugabeTest(unittest.TestCase):
-    def test_datei_mit_sku_vor_zugabe(self):
+class NummerVorZugabeTest(unittest.TestCase):
+    def test_nummerierte_datei_vor_zugabe(self):
         from renderer.downloads import datei_waehlen
         e = {"sku": "5120", "typ": "simple", "dateien": ["5120-LagodiGarda1318.zip", "Urlaubsmotive-Mini.zip"]}
         self.assertEqual(datei_waehlen(e)[0], "5120-LagodiGarda1318.zip")
+        fussball = {"sku": "5306", "dateien": ["5306-Kritzelvogel-Jubel1318.zip", "5305-Kritzelvogel-Jubel1010.zip"]}
+        self.assertEqual(datei_waehlen(fussball)[0], "5305-Kritzelvogel-Jubel1010.zip")
+        gleich = {"sku": "5321", "dateien": ["5318-Meerschnecke-Art1010.zip", "5321-Seestern-Art1010.zip"]}
+        self.assertEqual(datei_waehlen(gleich)[0], "5318-Meerschnecke-Art1010.zip")   # gleiche Größe: erste wie bisher
         ohne = {"sku": "", "dateien": ["a-1318.zip", "b-1010.zip"]}
         self.assertEqual(datei_waehlen(ohne)[0], "b-1010.zip")
 
