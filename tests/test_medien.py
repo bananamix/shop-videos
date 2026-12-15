@@ -345,16 +345,28 @@ class VerarbeitenTest(Basis):
             render.verarbeiten(self.art, "elvesideas", dt.date(2026, 12, 12), ausgabe, ("galerie",), medien_ordner)
         return neu, alt
 
-    def test_mit_stickdatei_neuer_stil_sonst_bisheriger_schnitt(self):
+    def test_mit_stickdatei_grundform_e_sonst_bisheriger_schnitt(self):
+        """stil.yml galerie_grundform: kamerafahrt (15.12.2026): mit Stickdatei immer Grundform E (clip mit Sticksimulation),
+        ohne Medienordner der bisherige Clip ohne Simulation; galerie_ton: false → kein Ton."""
         medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        (self.ziel / "chick" / "ton.m4a").write_bytes(b"x")
         neu, alt = self.lauf(self.ziel / "chick")
-        self.assertEqual((neu.call_count, alt.call_count), (1, 0))
-        m = neu.call_args.args[5]
-        self.assertEqual((m["stick"].name, m["drehen"], len(m["zusatz"])), ("stick.pes", 90, 2))
+        self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+        kw = alt.call_args.kwargs
+        self.assertEqual((kw["stickdatei"].name, kw["drehen"]), ("stick.pes", 90))
+        self.assertIsNone(kw["tonquelle"])
+        self.assertIsNone(kw["naehvideo"])
         neu, alt = self.lauf(None)
         self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+        self.assertNotIn("stickdatei", alt.call_args.kwargs)
         neu, alt = self.lauf(self.tmp / "gibt-es-nicht")
         self.assertEqual((neu.call_count, alt.call_count), (0, 1))
+
+    def test_grundform_e_mit_naehvideo(self):
+        medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
+        (self.ziel / "chick" / "video.mp4").write_bytes(b"x")
+        neu, alt = self.lauf(self.ziel / "chick")
+        self.assertEqual(alt.call_args.kwargs["naehvideo"], self.ziel / "chick" / "video.mp4")
 
     def test_medienordner_ohne_stickdatei_zaehlt_nicht(self):
         (self.ziel / "chick" / "zusatz").mkdir(parents=True)

@@ -286,3 +286,16 @@ Alle 107 Artikel von elvesideas laufen im neuen Stil (Dienst-Image `6bbb50d`, `R
 - **Zitatkarte in der Kamerafahrt:** 3,0 s vor dem Abschluss, das Video ist dann 25,5 s lang (`clip.ZITAT_DAUER`).
 - **Mediathek:** alte Videos und Poster wurden beim Zuordnen automatisch gelöscht; `medien-bot` hat 214 Anhänge (2 je Artikel), keine alte ID mehr vorhanden.
 - **Gelernt:** Der Abgleich nimmt immer die ersten veralteten Artikel in fester Reihenfolge; ein erhöhter `RENDER_STAND` rendert deshalb zuerst die schon fertigen noch einmal. Wegen der Zitatkarte war ein zweiter Durchgang über die ersten 30 nötig.
+
+## Entscheidung 15.12.2026: Grundform E für alle Galerie-Videos, ohne Ton, mit Nähvideo
+
+Clemens: Grundform E (Kamerafahrt mit Sticksimulation) passt am besten in den Shop: großflächig, ruhig, auf jeder
+Produktseite gleich. Karten und Stickrahmen bleiben für Social Media, dafür kommen eigene Regeln (Phase 6).
+
+- `stil.yml` beider Shops: `galerie_grundform: kamerafahrt` gilt vor `artikel_grundformen.yml` und vor der Grundform im
+  Medienordner (`renderer/render.py`). Die Medienordner müssen dafür nicht neu erstellt werden.
+- `galerie_ton: false`: Galerie-Videos ohne Ton (stille Tonspur), in beiden Shops; `TON_PEGEL` gilt nur noch, wo Ton an ist.
+- **Nähvideo:** Hat der Artikel ein Originalvideo (`medien/<slug>/video.mp4`), folgen nach der Sticksimulation 4 s davon im
+  Zeitraffer (Tempo 4, aus der Mitte; `clip.NAEHVIDEO_DAUER`). Das Video wird dafür 4 s länger, die übrigen Szenen bleiben.
+- Weil sich `stil/` ändert, werden alle Artikel neu beauftragt (Fingerabdruck); für elvesideas ersetzt das den Neuaufbau
+  vom 15.12. (Workflows bis zum neuen Image nicht veröffentlicht).

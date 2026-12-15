@@ -201,6 +201,10 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     if stick is not None and not stick.get("grundform"):     # Auftrag (stick.yml) gilt vor artikel_grundformen.yml
         from .varianten import grundform_fest
         stick["grundform"] = grundform_fest(stil_ordner, produkt.slug)
+    if stick is not None and stil.get("galerie_grundform"):  # stil.yml: eine Grundform für alle Galerie-Videos des Shops
+        stick["grundform"] = stil["galerie_grundform"]
+    if stick is not None and stil.get("galerie_ton") is False:   # Galerie-Videos ohne Ton (Clemens, 15.12.2026)
+        stick["ton"] = None
     stick_zeile = None
     if stick is not None:           # Stiche und Farben aus der Stickdatei statt aus dem Shop-Text
         from .sticksim import kennzahlen, kennzahlen_text
@@ -229,15 +233,16 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
         else:
             extra = {}
             clip_bilder = bilder
-            if kamerafahrt:         # Grundform E: Sticksimulation, Zusatzfotos unter den Detailbildern, Nähmaschinenton
+            if kamerafahrt:         # Grundform E: Sticksimulation, Nähvideo, Zusatzfotos unter den Detailbildern, Ton
                 from .prototyp import mit_zusatz
                 clip_bilder = mit_zusatz(bilder, stick["zusatz"])
                 extra = {"tonquelle": stick.get("ton"), "stickdatei": stick["stick"], "drehen": stick["drehen"],
-                         "bewertung": stick.get("bewertung")}
+                         "bewertung": stick.get("bewertung"), "naehvideo": stick.get("video")}
             plan = clip.rendern(clip_bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
                                 seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info), **extra)
             if kamerafahrt:
-                plan = [f"Grundform kamerafahrt, Sticksimulation {stick['stick'].suffix}, {len(stick['zusatz'])} Zusatzfotos, "
+                plan = [f"Grundform kamerafahrt, Sticksimulation {stick['stick'].suffix}, "
+                        f"{'mit' if stick.get('video') else 'ohne'} Nähvideo, {len(stick['zusatz'])} Zusatzfotos, "
                         f"{'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}, "
                         f"{'mit' if stick.get('bewertung') else 'ohne'} Bewertung"] + plan
         groesse = (ziel / f"{basis}.mp4").stat().st_size / 1e6
