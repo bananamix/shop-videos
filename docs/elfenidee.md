@@ -63,5 +63,6 @@ Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolg
 
 - Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).
 - Deutsche Texte je Vorlage (Entwurf von Claude, Freigabe durch Clemens), auch für „Free download“ bei Gratisartikeln (deutsche Fassung?).
+- Pinterest (Phase 6, zuerst nur das elfenidee-Konto, 15.12.2026): deutsche Pin-Texte in `seo.json` (`renderer.seo.pinterest_de`), Entwurf, Freigabe durch Clemens offen. Offen auch: ob Gratis-Artikel eine Anmeldung brauchen (dann `pin_gratis_hinweis` in `stil/elfenidee/stil.yml` setzen; in Pinterest-Kommentaren wurde die Anmeldung für Freebies kritisiert), Boards, API-Zugang, Workflow.
 - Der Artikel ohne SKU und Artikel mit mehreren Nummern (Sets) wie bei elvesideas einzeln prüfen.
 - Reihenfolge zum Rollout für elvesideas: erst Nachlauf und Abnahme, dann elfenidee.
