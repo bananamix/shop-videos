@@ -65,7 +65,8 @@ Ohne Docker: `python3 -m renderer.dienst <jobs-ordner> --einmal`.
 
 ## Betrieb auf dem Server (Stand 08.12.2026)
 
-- **Image:** `shop-video-renderer:073fc0e` (Tag in `/opt/stack/shop-video/docker-compose.yml`, Sicherung der Vorgängerfassung `docker-compose.yml.bak-20261208`). Quellcode des Images: `/opt/stack/shop-video/src` (Kopie aus dem Repo, gehört `root`).
+- **Image:** `shop-video-renderer:8b063e0` seit 15.12.2026 (Merge von PR 71: Spruch, 3 s Lesezeit, Ton 15 %, ohne Saisonvorlagen; vorher `6bbb50d`, Sicherung `docker-compose.yml.bak-20261215`), Tag in `/opt/stack/shop-video/docker-compose.yml`. Gebaut aus dem Checkout `~/zusatzbilder-lauf/repo` bei `adm-cab` (auf dem Merge-Commit); `/opt/stack/shop-video/src` ist seit 06.12.2026 nicht mehr aktuell und wird nicht mehr benutzt.
+- **Neuaufbau 15.12.2026:** Stil und Vorlagen von elvesideas haben sich geändert, deshalb sind alle 107 Artikel veraltet. Sie laufen über die normalen Zeitpläne, 30 je Nacht ab 16.12. (vier Nächte, Entscheidung Clemens).
 - **Image aktualisieren:** Geänderte Dateien nach `src/` übernehmen (bei wenigen Zeilen als Patch mit Prüfsumme vorher und nachher), `docker build -t shop-video-renderer:<commit> src`, Tag in der Compose-Datei ändern, `docker compose up -d`. Ein Neustart verändert `jobs/` nicht und beauftragt nichts neu, solange sich Vorlagen, Stil und `RENDER_STAND` nicht ändern.
 - **Zeitpläne:** Abgleich täglich 03:40, Galerie täglich 04:40 (Europe/Berlin), `anzahl` 30. Dazwischen liegt eine Stunde zum Rendern (rund 25 s je Artikel, höchstens 30 je Abgleich). Im Normalbetrieb sind es nur wenige Artikel pro Nacht.
 - **Zeiten lesen:** n8n zeigt Ortszeit (UTC+1), Renderer-Log und Serverbefehle UTC.
