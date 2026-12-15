@@ -27,10 +27,17 @@ WELTEN = {
     "walnuss": ((84, 62, 46), (38, 27, 20), (246, 238, 226)),
 }
 HOLZ = (206, 162, 112)
-STICHZEILE_GEWICHT = 1.5      # die Zeile mit den Stichen steht 50 % länger als die anderen Infozeilen
+STICHZEILE_GEWICHT = 1.5      # Anteil der Stichzeile, wenn für STICHZEILE_SEKUNDEN kein Platz ist (und für text_min_sek)
+STICHZEILE_SEKUNDEN = 2.6     # Die Zeile mit den Stichen bekommt diesen Zeitabschnitt (davon ~2 s voll lesbar: Einblenden 0,4 s, Ausblenden 0,2 s)
+INFOZEILE_MIN = 0.9           # so kurz darf eine andere Infozeile höchstens werden, damit die Stichzeile Platz bekommt
 FOTO_HALTEN = 0.7             # s, die das fertige Foto nach der Sticksimulation länger steht
 TEXT_EIN_AUS = 0.6            # Text unter dem Rahmen: voll ab 0,4 s nach Beginn, bis 0,2 s vor Ende
 UHRZEIGER = 0.6               # Dauer des Wechsels im Rahmen (Zitat-Stoff ist danach lesbar)
+
+
+def _ist_stichzeile(zeile: str) -> bool:
+    """Infozeile mit der Stichzahl (elvesideas „stitches“, elfenidee „Stiche“)."""
+    return "stitches" in zeile or "Stiche" in zeile
 
 
 def _kreismaske(d: int) -> Image.Image:
@@ -141,20 +148,30 @@ class Stickrahmen(Prototyp):
         n = len(self.info)
         self.ende_info = self.t_info1 - (self.zitat_dauer if self.zitat_stoff is not None else 0.0)
         self.je = (self.ende_info - self.t_info0) / max(n, 1)
-        # Die Zeile mit den Stichen steht 50 % länger (Clemens, 13.12.2026): Gewicht 1,5, der Rest teilt sich die Zeit
-        gewicht = [STICHZEILE_GEWICHT if ("stitches" in z or "Stiche" in z) else 1.0 for z in self.info]
+        # Die Zeile mit den Stichen steht rund 2 s voll lesbar (Clemens, 14.12.2026; vorher 50 % länger, ~1 s): fester Zeitabschnitt,
+        # die übrigen Zeilen teilen sich den Rest, mindestens INFOZEILE_MIN je Zeile. Bleibt dafür zu wenig Zeit (Zitatkarte), gilt der Anteil wie bisher (Gewicht 1,5).
+        gesamt = self.ende_info - self.t_info0
+        stich = [k for k, z in enumerate(self.info) if _ist_stichzeile(z)]
+        gewicht = [STICHZEILE_GEWICHT if _ist_stichzeile(z) else 1.0 for z in self.info]
         summe = sum(gewicht) or 1.0
+        dauern = [gesamt * g / summe for g in gewicht]
+        rest = len(self.info) - len(stich)
+        if stich and rest:
+            platz = (gesamt - INFOZEILE_MIN * rest) / len(stich)
+            ziel = min(STICHZEILE_SEKUNDEN, platz)
+            if ziel > dauern[stich[0]]:
+                dauern = [ziel if k in stich else (gesamt - ziel * len(stich)) / rest for k in range(len(self.info))]
         self.dauern, self.grenzen, t = [], [], self.t_info0
-        for g in gewicht:
+        for d in dauern:
             self.grenzen.append(t)
-            self.dauern.append((self.ende_info - self.t_info0) * g / summe)
-            t += self.dauern[-1]
+            self.dauern.append(d)
+            t += d
         self.schluss: Image.Image | None = None
 
     def _info_bedarf(self, m: float, mit_zitat: bool) -> float:
         """Mit Mindestzeit m (stil.yml text_min_sek): jede Infozeile m Sekunden voll sichtbar, die Stichzeile im
         Verhältnis länger; dazu das stehende Foto nach der Simulation und der Zitat-Stoff."""
-        gewicht = sum(STICHZEILE_GEWICHT if ("stitches" in z or "Stiche" in z) else 1.0 for z in self.info)
+        gewicht = sum(STICHZEILE_GEWICHT if _ist_stichzeile(z) else 1.0 for z in self.info)
         return FOTO_HALTEN + gewicht * (m + TEXT_EIN_AUS) + (self.zitat_dauer if mit_zitat else 0.0)
 
     # --- Bausteine ---

@@ -232,12 +232,14 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
             if kamerafahrt:         # Grundform E: Sticksimulation, Zusatzfotos unter den Detailbildern, Nähmaschinenton
                 from .prototyp import mit_zusatz
                 clip_bilder = mit_zusatz(bilder, stick["zusatz"])
-                extra = {"tonquelle": stick.get("ton"), "stickdatei": stick["stick"], "drehen": stick["drehen"]}
+                extra = {"tonquelle": stick.get("ton"), "stickdatei": stick["stick"], "drehen": stick["drehen"],
+                         "bewertung": stick.get("bewertung")}
             plan = clip.rendern(clip_bilder, t, fmt, stil, stil_ordner, ziel / f"{basis}.mp4", ziel / f"{basis}-poster.jpg",
                                 seed=produkt.id, metadaten=seo.mp4_metadaten(seo_info), **extra)
             if kamerafahrt:
                 plan = [f"Grundform kamerafahrt, Sticksimulation {stick['stick'].suffix}, {len(stick['zusatz'])} Zusatzfotos, "
-                        f"{'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}"] + plan
+                        f"{'Nähmaschinenton' if stick.get('ton') else 'ohne Ton'}, "
+                        f"{'mit' if stick.get('bewertung') else 'ohne'} Bewertung"] + plan
         groesse = (ziel / f"{basis}.mp4").stat().st_size / 1e6
         meldungen.append(f"{produkt.slug}: {basis}.mp4 mit Vorlage '{vorlage.name}', "
                          f"{time.time() - start:.0f} s, {groesse:.1f} MB | " + " ".join(plan))

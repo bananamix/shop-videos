@@ -100,7 +100,7 @@ Fünf Läufe (10, 30, 30, 30 und 9 Artikel, der erste zur Probe) an einem Vormit
 3. **Erst bei voller Zahl** Galerie starten. Der Galerie-Workflow überspringt nichts: Er nimmt alles, was in `fertig/` liegt, und lädt es hoch. Läuft er zu früh, lädt er nur den Teilstand hoch (harmlos, der Rest bleibt liegen); ein zweiter Lauf, bevor der Renderer verbucht hat (`HOCH` im Log), würde Videos doppelt in die Mediathek laden.
 4. Prüfen: `fertig` leer und `stand.json` um die hochgeladenen Artikel gewachsen (`python3 -c "import json; print(len(json.load(open('jobs/stand.json'))))"`).
 
-Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, z. B. Artikel im Shop bearbeitet), wächst der Stand um einen weniger als hochgeladen wurde. Die alte Videodatei bleibt dann in der Mediathek liegen, hängt aber nicht mehr am Produkt. Im Abgleich steht dann eine offene Zahl, die um eins höher ist als erwartet.
+Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, z. B. Artikel im Shop bearbeitet), wächst der Stand um einen weniger als hochgeladen wurde. Das Plugin löscht beim Zuordnen des neuen Videos das vorige Video des Bots samt Poster (`elvesideas-produktvideo.php`); geprüft am 14.12.2026: nach dem Rollout hat `medien-bot` genau 2 Anhänge je Artikel (214 bei 107 Artikeln), keine ID aus der Sicherung vor dem Rollout existiert noch. Im Abgleich steht dann eine offene Zahl, die um eins höher ist als erwartet.
 
 ### Fehler, die beim ersten Lauf auftraten
 
@@ -110,6 +110,8 @@ Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, 
 | „Poster hochladen“: *Authorization failed*, `curl` gegen `/wp-json/wp/v2/users/me` liefert 401 (`rest_not_logged_in`) | Für `medien-bot` existierte kein Anwendungspasswort | Als adm-cab `wp-elves user application-password create medien-bot n8n --porcelain`, Passwort einmal in das n8n-Credential kopieren (nicht in Chat oder Logs), Terminal leeren. Vorher Liste prüfen: `wp-elves user application-password list medien-bot` |
 | 401 trotz Passwort | Credential-Feld „Allowed Domains“ mit Tippfehler (`elveideas.com`): n8n sendet dann keine Zugangsdaten | `elvesideas.com` eintragen |
 | Abgleich meldet jede Nacht `1 offen, 1 beauftragt`, immer derselbe Artikel (`halloween-hippy-bat`), `HOCH` jede Nacht | Die Beschreibung enthält Editor-HTML (UX Builder) mit Zufalls-IDs (`id="banner-725760437"`, `#text-box-963850955`), die bei jedem Abruf wechseln. Der Fingerabdruck war nie stabil, der Stand passte nie | `renderer/dienst.py` ersetzt solche IDs vor dem Hashen durch `-#` (Test `test_zufalls_ids_im_editor_html_aendern_nichts`). Nach dem Einspielen wird der Artikel noch einmal gerendert, dann ist der Abgleich `0 offen` |
+
+**Zählbefehl `fertig ohne Upload`:** Ist `fertig/` leer, bleibt `fertig/*/` ohne `shopt -s nullglob` als Text stehen und zählt als 1. Deshalb mit `nullglob` zählen. Ein Abgleich darf erst starten, wenn der Dienst leer ist und der Galerie-Lauf des vorigen Stapels durch ist; sonst bricht „Aufträge prüfen“ ab (`auftraege.json passt nicht zum gerade geschriebenen Katalog`), ohne etwas zu beauftragen.
 
 ## Download-Dateien (Stickdatei-ZIP aus dem Shop, 14.12.2026)
 
