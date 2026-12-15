@@ -20,6 +20,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+# Lautstärke des Tons nach dem Angleichen (loudnorm), Anteil 0–1; 30 % laut Clemens, 15.12.2026 (beide Shops)
+TON_PEGEL = 0.3
+
 FPS = 30
 GESAMT_DAUER = 22.5    # Sekunden
 UEBERGANG = 0.5        # Sekunden
@@ -438,7 +441,7 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
     if tonquelle is not None:
         ton = ["-stream_loop", "-1", "-t", f"{gesamt:.2f}", "-i", str(tonquelle),
                "-filter_complex",
-               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
+               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,volume={TON_PEGEL},afade=t=in:d=0.25,"
                f"afade=t=out:st={gesamt - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                "-map", "0:v", "-map", "[a]"]
     else:

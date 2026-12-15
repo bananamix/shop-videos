@@ -32,7 +32,7 @@ import numpy as np
 import yaml
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from .clip import FORMATE, FPS, Zeichner, farbe, fokus_ziel, quadrat, weich
+from .clip import FORMATE, FPS, TON_PEGEL, Zeichner, farbe, fokus_ziel, quadrat, weich
 from .varianten import fuer_artikel as variante_fuer_artikel
 from .varianten import LAYOUTS, TINTEN, Variante, bewertung_waehlen, laden as varianten_laden, waehlen as variante_waehlen
 
@@ -838,7 +838,7 @@ class Prototyp:
             ton = [
                 "-stream_loop", "-1", "-t", str(self.gesamt), "-i", str(quelle),
                 "-filter_complex",
-                f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
+                f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,volume={TON_PEGEL},afade=t=in:d=0.25,"
                 f"afade=t=out:st={self.gesamt - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                 "-map", "0:v", "-map", "[a]",
             ]
