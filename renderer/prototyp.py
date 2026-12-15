@@ -32,7 +32,7 @@ import numpy as np
 import yaml
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from .clip import FORMATE, FPS, Zeichner, farbe, fokus_ziel, quadrat, weich
+from .clip import FORMATE, FPS, TON_PEGEL, Zeichner, farbe, fokus_ziel, quadrat, weich
 from .varianten import fuer_artikel as variante_fuer_artikel
 from .varianten import LAYOUTS, TINTEN, Variante, bewertung_waehlen, laden as varianten_laden, waehlen as variante_waehlen
 
@@ -43,6 +43,12 @@ T_VIDEO = 2.6 * DAUER                       # Dauer des Videoausschnitts bzw. de
 ENDE_DAUER = 3.0 * DAUER                    # Abschluss
 WISCHER = 0.8                               # Dauer des Übergangs in den Abschluss
 SCHLEIFE = 0.9                              # Überblendung der letzten Sekunde in das erste Bild (nahtlose Endlosschleife)
+TITEL_FERTIG = 2.0                          # der Titel ist ganz getippt (ab 0,5 s, 1,5 s lang)
+# Mindestzeit für Text (stil.yml: text_min_sek, elfenidee 3 s, Clemens 14.12.2026): jeder Text steht so lange voll
+# sichtbar; Hook, Collage und Abschluss werden dafür länger, das Video insgesamt auch. Ohne Angabe gilt der feste
+# Zeitplan von 22,5 s. Ein-/Ausblenden zählt nicht mit:
+BAND_EIN_AUS = 0.8                          # Textband der Collage: voll ab 0,5 s nach Beginn, bis 0,3 s vor Ende
+ZITAT_EIN = 0.6                             # Zitat-Karte: lesbar etwa 0,6 s nach dem Aufpoppen
 CREME = (246, 243, 238)
 
 
@@ -120,7 +126,7 @@ def umbrechen_frei(text: str, font: ImageFont.FreeTypeFont, max_breite: float) -
 
 
 def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_pfad: str, herz: Image.Image | None,
-                inter_pfad: str, petrol: tuple, vorname: str = "") -> Image.Image:
+                inter_pfad: str, petrol: tuple, vorname: str = "", verifiziert_text: str = "Verified buyer") -> Image.Image:
     """Karte mit Herzen als Sternen, dem Zitat (höchstens 4 kurze Zeilen), Vorname und „Verified buyer“."""
     r = int(breite * 0.07)
     hoehe = int(breite * 1.12)
@@ -149,7 +155,7 @@ def zitat_karte(text: str, rating: int, verifiziert: bool, breite: int, schrift_
     klein = ImageFont.truetype(inter_pfad, max(20, int(breite * 0.058)))
     y_unten = hoehe - r
     if verifiziert:
-        t = "Verified buyer"
+        t = verifiziert_text
         y_unten -= klein.size * 1.1
         d.text(((breite - klein.getlength(t)) / 2, y_unten), t, font=klein, fill=(110, 110, 110, 255))
     if vorname:
@@ -418,13 +424,19 @@ class Prototyp:
 
         # Zeitplan: Hook, Nahaufnahme, Collage, Videoausschnitt/Kamerafahrt, Abschluss
         self.video = video
-        self.t_nah0, self.t_info0 = T_NAH0, T_INFO0
-        self.t_ende = GESAMT - ENDE_DAUER
-        self.t_info1 = self.t_ende - T_VIDEO
         info = texte.get("info", [])
+        self.info = info
+        self.text_min = m = float(stil.get("text_min_sek") or 0)
+        plus = max(0.0, TITEL_FERTIG + m - T_NAH0) if m else 0.0      # Titel steht m Sekunden fertig da
+        self.t_nah0, self.t_info0 = T_NAH0 + plus, T_INFO0 + plus
+        spanne = GESAMT - ENDE_DAUER - T_VIDEO - T_INFO0
+        self.zitat_dauer = max(1.9, m + ZITAT_EIN) if m else 1.9
+        if m:
+            spanne = max(spanne, self._info_bedarf(m, bewertung is not None))
+        self.t_info1 = self.t_info0 + spanne
+        self.t_ende = self.t_info1 + T_VIDEO
         self.n = max(len(info), 2)
         self.je = (self.t_info1 - self.t_info0) / self.n
-        self.info = info
         if self.reel:
             self.mitte_x = 490
             self.hero = {"karte": (490, 680, -3.0, 700), "karte_gross": (490, 700, 4.0, 780),
@@ -459,11 +471,16 @@ class Prototyp:
             slot = self.slots[4]
             ebene = zitat_karte(bewertung["text"], bewertung["rating"], bewertung["verified"], int(slot[3] * 1.12),
                                 self.schreib_pfad, self.herz, self.z.pfad_halb, self.petrol,
-                                bewertung.get("vorname", ""))
-            self.zitat = {"ebene": ebene, "slot": slot, "t0": self.t_info1 - 1.9, "phase": 4.1}
+                                bewertung.get("vorname", ""),
+                                "Verifizierter Kauf" if self.stil.get("sprache") == "de" else "Verified buyer")
+            self.zitat = {"ebene": ebene, "slot": slot, "t0": self.t_info1 - self.zitat_dauer, "phase": 4.1}
         self.titel_zeilen, self.titel_font = self._titel()
         self.baender: dict[int, Image.Image] = {}
         self.ende_ebenen = self.z.abschluss_ebenen((self.b, self.h), texte.get("ende", []))
+        ende_dauer = ENDE_DAUER
+        if m:       # die letzte Ebene (Domain) ist ganz eingeblendet, dann m Sekunden lesbar vor der Schleifenblende
+            ende_dauer = max(ende_dauer, self._ende_fertig() + m + SCHLEIFE)
+        self.gesamt = self.t_ende + ende_dauer
         self.info_schluss: Image.Image | None = None
         # Nahaufnahme: quadratische Basis und Ziel (Bereich mit den meisten Kanten)
         self.nah_basis = quadrat(bilder[0].convert("RGB"), 1500)
@@ -499,6 +516,14 @@ class Prototyp:
             if math.dist(a, b) <= 0.3:
                 b = (1 - a[0], 1 - a[1])
             self.kam_pfad = (a, b)
+
+    def _info_bedarf(self, m: float, mit_zitat: bool) -> float:
+        """Zeit für die Collage, damit jedes Textband m Sekunden voll sichtbar ist (die Zitat-Karte liegt darin)."""
+        return max(len(self.info), 1) * (m + BAND_EIN_AUS)
+
+    def _ende_fertig(self) -> float:
+        """Sekunde im Abschluss, ab der alle Ebenen (Logo, Spruch, Knopf, Domain) ganz eingeblendet sind."""
+        return max(1.5, 1.6 + 0.25 * max(len(self.ende_ebenen) - 2, 0) + 0.4)
 
     def _video_vorbereiten(self, video: Path, tempo: float) -> None:
         gesamt, self.video_ton = video_info(video)
@@ -791,7 +816,7 @@ class Prototyp:
     def schleifenbild(self, i: int) -> Image.Image:
         """Bild i des Videos; die letzten SCHLEIFE Sekunden blenden in das erste Bild über,
         damit das Video beim Wiederholen ohne Sprung von vorn beginnt."""
-        gesamt = int(round(GESAMT * FPS))
+        gesamt = int(round(self.gesamt * FPS))
         n = max(1, int(round(SCHLEIFE * FPS)))
         bild = self.frame(i / FPS)
         if i < gesamt - n:
@@ -811,22 +836,22 @@ class Prototyp:
         if quelle is not None:
             # Originalton des Videos über die ganze Länge (kürzere Aufnahmen laufen in Schleife)
             ton = [
-                "-stream_loop", "-1", "-t", str(GESAMT), "-i", str(quelle),
+                "-stream_loop", "-1", "-t", str(self.gesamt), "-i", str(quelle),
                 "-filter_complex",
-                f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
-                f"afade=t=out:st={GESAMT - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
+                f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,volume={TON_PEGEL},afade=t=in:d=0.25,"
+                f"afade=t=out:st={self.gesamt - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                 "-map", "0:v", "-map", "[a]",
             ]
         else:
             ton = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
         befehl = [
             "ffmpeg", "-y", "-loglevel", "error", *eingang, *ton,
-            "-t", str(GESAMT), "-c:v", "libx264", "-preset", "medium", "-crf", "23",
+            "-t", str(self.gesamt), "-c:v", "libx264", "-preset", "medium", "-crf", "23",
             "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "96k",
             *meta, "-movflags", "+faststart", str(ziel),
         ]
         prozess = subprocess.Popen(befehl, stdin=subprocess.PIPE)
-        for i in range(int(round(GESAMT * FPS))):
+        for i in range(int(round(self.gesamt * FPS))):
             prozess.stdin.write(self.schleifenbild(i).tobytes())
         prozess.stdin.close()
         if prozess.wait() != 0:
@@ -841,7 +866,7 @@ def bogen(varianten: list[Variante], ziel: Path, bauen) -> None:
     for v in varianten:
         c = bauen(v)
         zeiten = [c.t_nah0 - 0.4, (c.t_nah0 + c.t_info0) / 2 + 0.2, c.t_info1 - 0.3,
-                  (c.t_info1 + c.t_ende) / 2 + 0.3, c.t_ende + WISCHER * 0.45, GESAMT - 0.3]
+                  (c.t_info1 + c.t_ende) / 2 + 0.3, c.t_ende + WISCHER * 0.45, c.gesamt - 0.3]
         zeilen.append((v, [c.frame(t) for t in zeiten]))
     breite = 240 if zeilen[0][1][0].width == zeilen[0][1][0].height else 135
     hoehe = int(breite * zeilen[0][1][0].height / zeilen[0][1][0].width)

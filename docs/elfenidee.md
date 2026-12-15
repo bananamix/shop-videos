@@ -19,13 +19,33 @@ Entscheidung Clemens, 13.12.2026: Die Videos gibt es auch für den Shop **elfeni
 
 1. **Fehlende Ordner ermitteln und nachladen.** `scripts/shop_luecken.py` holt Produkte und Varianten von elfenidee, vergleicht die SKUs mit den lokalen Ordnern in `~/eingang-medien/onedrive-originale` und sucht die fehlenden im OneDrive (`~/zuordnung-elfenidee/fehlend.txt`). Nachladen nur mit `rclone copy` (nie `sync`) und nur für diese Ordner, danach `rclone check` (0 Unterschiede), wie bei elvesideas. Läuft auf `adm-cab`.
 2. **Zuordnung** für elfenidee (`renderer.zuordnung` mit den elfenidee-Produkten und -Varianten), Ergebnis neben `~/zuordnung-lauf3/`.
-3. **Struktur im Repo** anlegen: `stil/elfenidee/` (zunächst Kopie von elvesideas, Domain und Logo anpassen), `vorlagen/elfenidee/` (deutsche Fassung von `standard`, Saisonvorlagen nur für Reels), `auftraege/elfenidee/`, `artikel_grundformen.yml` und `artikel_varianten.yml` je Shop.
+3. **Struktur im Repo** anlegen: `stil/elfenidee/` (zunächst Kopie von elvesideas, Domain und Logo anpassen), `vorlagen/elfenidee/` (deutsche Fassung von `standard`, keine Saisonvorlagen (Entscheidung 14.12.2026)), `auftraege/elfenidee/`, `artikel_grundformen.yml` und `artikel_varianten.yml` je Shop.
 4. **Proben** (ein Dutzend Artikel, Galerie-Video und Reel) in `~/sv-probe`, noch ohne Dienst und ohne Upload; Clemens prüft Bögen und Videos.
 5. **Dienst und n8n** für elfenidee (eigene Schleife, Workflows „Shop elfenidee – Video Abgleich/Galerie“, MU-Plugin `produktvideo` im Shop elfenidee): erst nach den Proben, nur über Befehlsblöcke für `adm-cab`.
 
+## Stand Schritt 3 (14.12.2026)
+
+- `stil/elfenidee/` (Kopie von elvesideas mit `sprache: de`, Domain elfenidee.com; Logo mit ® und Herz von Clemens, 14.12.2026; Formate dst, exp, hus, jef, pes, sew, vip, vp3, xxx), `vorlagen/elfenidee/` (nur `standard`: **keine Saisonvorlagen**, Entscheidung Clemens 14.12.2026, die Videos handeln nur vom Artikel), `auftraege/elfenidee/` (leer).
+- `renderer/daten.py`: bei `sprache: de` liefert `platzhalter_de()` deutsche Texte aus der **Langbeschreibung** (Motivgröße, Farben, Stiche nur bei eindeutigen Werten), Rahmengrößen aus dem Attribut „Stickrahmengröße“, Gratis über die Kategorie „Kostenlose Stickdateien - Kostproben“, Hashtags aus Kategorien.
+- Prüfung gegen alle 465 Artikel (`renderer.pruefen --shop elfenidee`): 1 Fehler, `ith-gotteslob-einband_blanko` (Name zu lang, Auftrag nötig). `artikel_grundformen.yml`/`artikel_varianten.yml` fehlen noch; ohne Eintrag wählt der Renderer aus der Produkt-ID bzw. Variante.
+- Abschlussknopf erst „Jetzt herunterladen“, nach der Probe „Zum Shop“ (Clemens, 14.12.2026); „Gratis-Download“ und die übrigen deutschen Texte sind Entwurf, Freigabe Clemens offen.
+
+## Rückmeldung zur Probe (14.12.2026)
+
+Zwölf Probeartikel (Galerie, drei Grundformen) bei adm-cab gerendert. Rückmeldungen von Clemens und Umsetzung:
+
+- Abschluss: Knopf „Zum Shop“ statt „Jetzt herunterladen“; unter dem Logo der Spruch „Maschinensticken mit Genuss“ (`slogan` in `stil/elfenidee/stil.yml`, `Zeichner.abschluss_ebenen`).
+- Stiche und Farben deutsch („11.800 Stiche · 10 Farben · keine Sprungstiche“), Zitat-Karte „Verifizierter Kauf“.
+- Jeder Text (Titel, Infozeilen, Bewertung, Abschluss) steht **mindestens 3 Sekunden voll sichtbar** (`text_min_sek: 3`); die Videos werden dafür länger: Karten etwa 34 s, Rahmen 36 bis 39 s, Kamerafahrt etwa 28 s. Gilt seit 14.12.2026 auch für elvesideas (Clemens); erst nach dem Merge, neuem Image und neuem Rendern. `seo.json` nennt die echte Länge.
+- Drehungen: Vogelturm und Regenwurm 270°, Christbaumkugel und Buch offen 180° (`stick_drehen_plus`).
+- Falsche Animation und Fotos bei „Buch offen“: Nummer 5249 doppelt vergeben (Bitcoin-Set). Allgemein abgesichert mit der **Herkunftsprobe** (`renderer/namen.py`): Pfade aus einem Ordner mit fremder Artikelnummer, deren Name auch nicht zum Slug passt (6044-SA-Bitcoin1010), und als „ALT“ markierte Ordner fallen weg (ZIP, Fotos, Videos, Motivwahl). Für elfenidee bricht `renderer.medien --namen-streng` ab, wenn die ZIP aus so einem Ordner kommt und kein `stick_zip` im Auftrag steht. Ein abweichender ZIP-Name ist nur ein Hinweis: Die erste Fassung (nach dem Namen) hätte bei 32 Artikeln kein Video erzeugt und bei 14 eigene Fotos weggelassen („Happy-WoWa“, „catset“, „meinTee“). Übersicht für alle Artikel: `python3 -m renderer.namen <liste.json> <originale>`.
+- Zweite Runde Entscheidungen (14.12.2026): Formate wie elvesideas (dst · exp · hus · jef · pes · vp3); Nähmaschinenton `ton/probe-02.mp3` für Artikel ohne eigenes Video wie elvesideas (`scripts/probe-shop.sh`); SEO-Texte „… machine embroidery design von Elfenidee“ (`marke`, `von` in `stil.yml`); feste Hashtags `#stickdatei #stickmaschine` in der Caption (doppelte fallen weg); feste Stilvariante je Artikel für alle 465 Artikel (`stil/elfenidee/artikel_varianten.yml`, erzeugt mit `scripts/varianten_verteilen.py`, jede der 25 Varianten 18- bis 19-mal, Serien verschieden). Für beide Shops: keine Saisonvorlagen mehr (die elvesideas-Vorlagen liegen nur noch als Testdaten in `tests/vorlagen-saison/`); elvesideas bekommt den Spruch „the pure pleasure“.
+- Private Artikel: Die Store API liefert sie nicht, sie kommen deshalb nicht in den Eingang (Rückfrage an Clemens, welcher Artikel gemeint war).
+- Bewertungen: nur bei Artikeln mit passender 5-Sterne-Bewertung und nicht in der Grundform Kamerafahrt.
+
 ## Offen
 
-- Logo, Farben und Schriften für elfenidee (zunächst unverändert von elvesideas).
+- Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).
 - Deutsche Texte je Vorlage (Entwurf von Claude, Freigabe durch Clemens), auch für „Free download“ bei Gratisartikeln (deutsche Fassung?).
 - Der Artikel ohne SKU und Artikel mit mehreren Nummern (Sets) wie bei elvesideas einzeln prüfen.
 - Reihenfolge zum Rollout für elvesideas: erst Nachlauf und Abnahme, dann elfenidee.

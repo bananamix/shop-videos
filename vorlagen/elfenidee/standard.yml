@@ -1,0 +1,31 @@
+# Standardvorlage elfenidee (deutsch): zeitlos, passt zu jedem Artikel. Für Galerie (1:1) und Reels (9:16).
+# Entwurf Claude, Freigabe durch Clemens offen. Platzhalter: renderer/daten.py → platzhalter_de().
+name: standard
+prioritaet: 0
+verwendung: [galerie, reel]
+regeln:
+  max_zeichen_zeile: 28
+  max_info_zeilen: 4
+szenen:
+  hook:
+    - text: ["{name_satz}", "{name_haupt}"]
+      pflicht: true
+  info:
+    - text: "{gratis}"
+    - text: "{art}"
+    - text: "{varianten}"
+    - text: "{masse}"
+    - text: "{formate_zeile}"
+    - text: "{stiche}"
+  ende:
+    - text: "Zum Shop"         # Clemens, 14.12.2026 (statt „Jetzt herunterladen“)
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  {name_satz} – Stickdatei für deine Stickmaschine von Elfenidee 🧵
+  {beschreibung_kurz}
+
+  {download}: {link}
+
+  #stickdatei #stickmaschine {tag_hashtags}   # feste Hashtags: Clemens, 14.12.2026

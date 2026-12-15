@@ -112,3 +112,24 @@ Wird ein bereits verbuchter Artikel erneut beauftragt (Fingerabdruck geändert, 
 | Abgleich meldet jede Nacht `1 offen, 1 beauftragt`, immer derselbe Artikel (`halloween-hippy-bat`), `HOCH` jede Nacht | Die Beschreibung enthält Editor-HTML (UX Builder) mit Zufalls-IDs (`id="banner-725760437"`, `#text-box-963850955`), die bei jedem Abruf wechseln. Der Fingerabdruck war nie stabil, der Stand passte nie | `renderer/dienst.py` ersetzt solche IDs vor dem Hashen durch `-#` (Test `test_zufalls_ids_im_editor_html_aendern_nichts`). Nach dem Einspielen wird der Artikel noch einmal gerendert, dann ist der Abgleich `0 offen` |
 
 **Zählbefehl `fertig ohne Upload`:** Ist `fertig/` leer, bleibt `fertig/*/` ohne `shopt -s nullglob` als Text stehen und zählt als 1. Deshalb mit `nullglob` zählen. Ein Abgleich darf erst starten, wenn der Dienst leer ist und der Galerie-Lauf des vorigen Stapels durch ist; sonst bricht „Aufträge prüfen“ ab (`auftraege.json passt nicht zum gerade geschriebenen Katalog`), ohne etwas zu beauftragen.
+
+## Download-Dateien (Stickdatei-ZIP aus dem Shop, 14.12.2026)
+
+Die richtige ZIP je Artikel steht in WooCommerce unter „Herunterladbare Dateien“, bei Variantenartikeln bei den
+Varianten. Für Sticksimulation und Stichzahl gilt die kleinste Variante (Clemens, 14.12.2026, beide Shops).
+Export nur der Dateinamen (keine Links), nur veröffentlichte Artikel und Varianten, lesend über WP-CLI bei adm-cab
+(`wp-elves` für elvesideas):
+
+```bash
+wp-elfen eval '$out=[]; foreach (wc_get_products(["limit"=>-1,"status"=>"publish"]) as $p) { $e=["id"=>$p->get_id(),"slug"=>$p->get_slug(),"sku"=>$p->get_sku(),"typ"=>$p->get_type(),"dateien"=>[],"varianten"=>[]]; foreach ($p->get_downloads() as $d) { $e["dateien"][]=basename((string) parse_url($d->get_file(), PHP_URL_PATH)); } if ($p->is_type("variable")) { foreach ($p->get_children() as $vid) { $v=wc_get_product($vid); if (!$v || $v->get_status()!=="publish") continue; $f=[]; foreach ($v->get_downloads() as $d) { $f[]=basename((string) parse_url($d->get_file(), PHP_URL_PATH)); } $e["varianten"][]=["id"=>$vid,"sku"=>$v->get_sku(),"attribute"=>$v->get_attributes(),"dateien"=>$f]; } } $out[]=$e; } echo json_encode($out, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), PHP_EOL;' > ~/downloads-elfenidee.json
+```
+
+Zuordnung zu den Originalen und Bericht: `python3 -I renderer/downloads.py <export> <originale> --liste <liste.json>
+--wahl <download-wahl.json>` (nur Standardbibliothek, läuft auch ohne Image).
+Liegt `download-wahl.json` neben `liste.json` (`~/zuordnung-<shop>-neu/`), nehmen Motivwahl, Medien und Namensprobe
+diese ZIP vor der bisherigen Regel (Reihenfolge: `stick_zip` im Auftrag → Download-Datei → Regel). Eine ZIP aus den
+Download-Dateien gilt in der Herkunftsprobe als richtig. Namen mit WordPress-Zusatz („-1“, „-jzwpdj“) werden ohne
+diesen Zusatz gesucht; liegt dieselbe Datei an mehreren Orten, gilt die Kopie außerhalb von ALT-/alt-Ordnern im
+Ordner mit der Nummer der Datei.
+Ist der Download keine ZIP (`herz-schnittmuster`: PDF), steht der Artikel mit `null` in `download-wahl.json` und
+bekommt kein Video (Clemens, 14.12.2026); `renderer.medien` meldet ihn als „AUSGELASSEN“.

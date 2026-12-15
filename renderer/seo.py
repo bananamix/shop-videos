@@ -28,6 +28,11 @@ def dateiname(produkt: Produkt) -> str:
     return "-".join(t for t in teile if t)
 
 
+def von_marke(stil: dict) -> str:
+    """„by Elvesideas“ bzw. „von Elfenidee“ (stil.yml: marke, von; Clemens 14.12.2026)."""
+    return f"{stil.get('von', 'by')} {stil.get('marke', 'Elvesideas')}"
+
+
 PIN_TITEL_MAX = 100          # Pinterest zeigt etwa 40 Zeichen, erlaubt sind 100: Suchbegriff nach vorn
 PIN_BESCHREIBUNG_MAX = 500
 PIN_HASHTAGS_MAX = 4         # Pinterest empfiehlt wenige Hashtags; sie stehen am Ende der Beschreibung
@@ -58,14 +63,14 @@ def pinterest(produkt: Produkt, stil: dict) -> dict:
         teile.append(f"Formats: {formate.replace(' · ', ', ')}.")
     domain = stil.get("domain", "")
     if domain:
-        teile.append(f"By Elvesideas – {domain}")
+        teile.append(f"{satzanfang(von_marke(stil))} – {domain}")
     basis = " ".join(t for t in teile if t)
     tags = " ".join(produkt.hashtags().split()[:PIN_HASHTAGS_MAX])
     beschreibung = _kuerzen(basis, PIN_BESCHREIBUNG_MAX - len(tags) - 2) + (f"\n\n{tags}" if tags else "")
     return {
         "titel": titel,
         "beschreibung": beschreibung,
-        "alt_text": f"{name} {art.lower()} by Elvesideas",
+        "alt_text": f"{name} {art.lower()} {von_marke(stil)}",
         "link": produkt.permalink,
     }
 
@@ -80,14 +85,15 @@ def angaben(produkt: Produkt, stil: dict) -> dict:
         "dateiname": dateiname(produkt),
         "titel": f"{name} – Machine Embroidery Design",
         "beschreibung": beschreibung,
-        "alt_poster": f"{name} machine embroidery design by Elvesideas",
+        "alt_poster": f"{name} machine embroidery design {von_marke(stil)}",
         "produkt_url": produkt.permalink,
         "pinterest": pinterest(produkt, stil),
+        "marke": stil.get("marke", "Elvesideas"),
     }
 
 
 def mp4_metadaten(a: dict) -> dict[str, str]:
-    return {"title": a["titel"], "comment": a["beschreibung"], "artist": "Elvesideas"}
+    return {"title": a["titel"], "comment": a["beschreibung"], "artist": a.get("marke", "Elvesideas")}
 
 
 def schreiben(pfad: Path, a: dict, dateien: dict) -> None:
@@ -103,7 +109,7 @@ def schreiben(pfad: Path, a: dict, dateien: dict) -> None:
             "thumbnailUrl": f"<URL von {video_galerie.get('poster', '…')} nach Upload>",
             "contentUrl": f"<URL von {video_galerie.get('video', '…')} nach Upload>",
             "uploadDate": "<Datum des Uploads, ISO 8601>",
-            "duration": "PT22.5S",
+            "duration": f"PT{video_galerie.get('sekunden', 22.5):g}S",   # Länge des Galerie-Videos (elfenidee länger)
         },
     }
     Path(pfad).write_text(json.dumps(daten, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

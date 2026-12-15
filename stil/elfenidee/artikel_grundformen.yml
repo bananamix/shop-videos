@@ -1,0 +1,16 @@
+# Grundform des Galerie-Videos je Artikel für elfenidee (Probeverteilung 14.12.2026, nur die zwölf Probeartikel).
+# Regel wie bei elvesideas (docs/grundformen-verteilung.md): Sets und Ecken -> karten, Einzelmotive wechseln zwischen rahmen und kamerafahrt.
+# Artikel ohne Eintrag: Rückfall rahmen (scripts/probe-shop.sh). Ein `grundform:` in auftraege/elfenidee/<slug>.yml gilt vor dieser Datei.
+# Noch nicht von Clemens abgenommen; die Verteilung auf alle Artikel folgt nach der Probe.
+christbaum-kugeln-set-10-dateien: karten
+appli-baby-set-1318: karten
+elfenkritzeleien-vogelturm: karten
+christbaumkugel-kostprobe: karten
+apfelbluete-1318: rahmen
+engel-mit-kerze-redwork: rahmen
+bodensee: rahmen
+3d-drachentriquetra: rahmen
+buch-offen-1010: kamerafahrt
+batik-mandala-13x13: kamerafahrt
+elfenkritzeleien-eddi-der-regenwurm-stickdatei: kamerafahrt
+elfenkritzeleien-wohnmobil: kamerafahrt

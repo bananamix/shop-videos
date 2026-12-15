@@ -112,6 +112,15 @@ def caption(vorlage: Vorlage, werte: dict[str, str]) -> str:
     text = fuelle(vorlage.caption, werte)
     for h in vorlage.regeln.get("ohne_hashtags", []):
         text = re.sub(r"[ \t]*#" + re.escape(h.lstrip("#").lower()) + r"\b", "", text, flags=re.I)
+    gesehen: set[str] = set()                   # doppelte Hashtags (feste und aus Kategorien) nur einmal
+
+    def einmal(m: re.Match) -> str:
+        tag = m.group(2).lower()
+        if tag in gesehen:
+            return ""
+        gesehen.add(tag)
+        return m.group(0)
+    text = re.sub(r"([ \t]*)#(\w+)", einmal, text)
     caption_pruefen(text)
     return text
 

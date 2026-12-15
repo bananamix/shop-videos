@@ -20,6 +20,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+# Lautstärke des Tons nach dem Angleichen (loudnorm), Anteil 0–1; 15 % laut Clemens, 15.12.2026 (beide Shops; 30 % war zu laut)
+TON_PEGEL = 0.15
+
 FPS = 30
 GESAMT_DAUER = 22.5    # Sekunden
 UEBERGANG = 0.5        # Sekunden
@@ -158,6 +161,13 @@ class Zeichner:
             logo.thumbnail((nutzbar, int(h * 0.22)), Image.LANCZOS)
             ebenen.append((logo, int((b - logo.width) / 2), int(mitte_y - logo.height / 2)))
             unter = mitte_y + logo.height / 2
+            spruch = self.stil.get("slogan")       # Spruch unter dem Logo (elfenidee, Clemens 14.12.2026)
+            if spruch:
+                font = self.font(50, fett=False)
+                e = Image.new("RGBA", (int(font.getlength(spruch)) + 4, int(font.size * 1.3)), (0, 0, 0, 0))
+                ImageDraw.Draw(e).text((2, 0), spruch, font=font, fill=farbe(self.stil["farben"]["petrol"]))
+                ebenen.append((e, int((b - e.width) / 2), int(unter + 18)))
+                unter += 18 + e.height
         else:
             font = self.font(96)
             text = self.stil.get("domain", "")
@@ -277,22 +287,31 @@ def fokus_ziel(bild: Image.Image, zoom: float, rng: random.Random, raster: int =
 
 STICK_DAUER = 3.9      # Sekunden der Sticksimulation (Grundform E); der Hook ist dann 3,0 s statt 3,75 s
 STICK_HOOK = 3.0
+TEXT_VOLL_AB = 0.3 + TEXT_EIN  # Sekunde in der Szene, ab der der Text ganz eingeblendet ist
 ZITAT_DAUER = 3.0     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; sie verlängert das Video (22,5 s → 25,5 s)
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
-                dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None) -> list[Szene]:
+                dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None,
+                text_min: float = 0.0) -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
     zum Foto wechselt; die Infoszenen werden dafür kürzer (Gesamtdauer bleibt 22,5 s).
     Mit `zitat` (Bewertung: text, rating, verified, vorname) folgt nach den Infoszenen eine Szene mit der Zitatkarte;
-    sie verlängert das Video um ZITAT_DAUER (Clemens, 14.12.2026: Infoszenen nicht kürzen), `dauer` ist die Länge ohne Karte."""
+    sie verlängert das Video um ZITAT_DAUER (Clemens, 14.12.2026: Infoszenen nicht kürzen), `dauer` ist die Länge ohne Karte.
+
+    `text_min` (stil.yml text_min_sek, elfenidee 3 s): jede Szene mit Text steht mindestens so lange voll lesbar;
+    Hook und Infoszenen werden dafür länger, die Gesamtdauer auch."""
     rng = random.Random(seed)
     hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
     n = 4  # = vorlagen.MAX_INFO_ZEILEN
     je = (dauer - hook_d - ende_d - (STICK_DAUER if sim is not None else 0.0)) / n
+    if text_min:
+        hook_d = max(hook_d, TEXT_VOLL_AB + text_min)
+        je = max(je, TEXT_VOLL_AB + text_min)
+        ende_d = max(ende_d, 0.25 + 0.2 * 3 + TEXT_EIN + text_min)     # bis zu 4 Ebenen (Logo, Spruch, Knopf, Domain)
     # Detailbilder: alle außer dem Hauptbild, bei zu wenigen Bildern wiederverwenden
     weitere = bilder[1:] or bilder[:1]
     info_bilder = [weitere[i % len(weitere)] for i in range(n)]
@@ -444,8 +463,9 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
         from .prototyp import leinen
         from .sticksim import Sticksimulation
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
-    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung)
-    gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s
+    szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
+                         text_min=float(stil.get("text_min_sek") or 0))
+    gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
     meta = []
@@ -454,7 +474,7 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
     if tonquelle is not None:
         ton = ["-stream_loop", "-1", "-t", f"{gesamt:.2f}", "-i", str(tonquelle),
                "-filter_complex",
-               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,afade=t=in:d=0.25,"
+               f"[1:a]loudnorm=I=-20:TP=-2:LRA=11,volume={TON_PEGEL},afade=t=in:d=0.25,"
                f"afade=t=out:st={gesamt - 0.8:.2f}:d=0.8,aformat=sample_rates=44100:channel_layouts=stereo[a]",
                "-map", "0:v", "-map", "[a]"]
     else:

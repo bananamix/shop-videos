@@ -1,0 +1,636 @@
+# Jeder Artikel hat ein festes Template (Name aus varianten.yml): 465 Artikel von elfenidee, 25 Templates, jedes höchstens 19-mal.
+# Erzeugt mit scripts/varianten_verteilen.py (Regel wie elvesideas, 12.12.2026); Artikel einer Serie haben
+# verschiedene Templates (Gruppen nur zur Übersicht). Neue Artikel ohne Eintrag: Wahl aus der Produkt-ID.
+
+# Serie 3d
+3d-drachentriquetra: kaushan-creme
+fsl-3d-stern-blume-triqueta-set-1318: caveat-rose
+fsl-3d-sternblumetriqueta-set-1010: kaushan-nebel-2
+
+# Serie adventsgesteck
+stickdatei-adventsgesteck-1010-2: satisfy-rose
+stickdatei-adventsgesteck-1318: satisfy-salbei
+
+# Serie anhaenger
+ith-anhaenger-bollenhut: caveat-rose
+ith-anhaenger-cartoon-katze-1010: tanz-rose
+
+# Serie apfelbluete
+apfelbluete-1010: tanz-creme
+apfelbluete-1318: kaushan-sand
+
+# Serie appli
+appli-baby-set-1318: klassik
+appli-baby-set1010: satisfy-sand
+appli-fledermaus-mond1010: kaushan-nebel
+
+# Serie batik
+batik-mandala-13x13: kaushan-rose
+batik-mandala-20x20: satisfy-nebel
+
+# Serie becherteppich
+ith-becherteppich-bier: satisfy-sand
+ith-becherteppich-cappuccino: kaushan-sand
+ith-becherteppich-cola: satisfy-rose
+ith-becherteppich-frohes-fest: kaushan-rose
+ith-becherteppich-gluehwein: kaushan-salbei
+ith-becherteppich-hase: klassik
+ith-becherteppich-kakao: tanz-salbei-2
+ith-becherteppich-kritzelvogel: satisfy-salbei
+ith-becherteppich-metal-kritzelvogel: caveat-sand
+ith-becherteppich-tee: tanz-nebel
+ith-becherteppich-wasser: caveat-salbei
+ith-becherteppich-wein: satisfy-creme
+ith-stickdatei-becherteppich-blanko: kaushan-nebel
+
+# Serie brot
+stickdatei-brot-croissant-1318: caveat-salbei
+stickdatei-brot-croissant-set-1010: tanz-sand
+
+# Serie christbaum
+christbaum-elf-10x10: tanz-sand
+christbaum-elfe-10x10: satisfy-rose
+christbaum-kugeln-set-10-dateien: kaushan-nebel
+fsl-christbaum-schmuck-gesamtpaket: caveat-salbei
+
+# Serie christbaumkerze
+christbaumkerze-gross: satisfy-creme
+stickdatei-christbaumkerze-klein: caveat-nebel
+
+# Serie drei
+drei-katzen-cartoon-1318: satisfy-nebel
+drei-katzen-cartoon-2030: caveat-salbei
+
+# Serie einsteckhuelle
+ith-einsteckhuelle-klein-set: kaushan-sand
+ith-einsteckhuelle-kritzelvogel: satisfy-creme
+ith-einsteckhuelle-schokolade: satisfy-nebel
+
+# Serie elefant
+elefant-junge-1010: kaushan-nebel-2
+elefant-maedchen-10x10: tanz-salbei-2
+
+# Serie elfenkritzeleien
+elfenkritzeleien-christbaeumchen: caveat-nebel
+elfenkritzeleien-eckengucker-hase-stickdatei: kaushan-nebel-2
+elfenkritzeleien-eddi-der-regenwurm-stickdatei: kaushan-creme
+elfenkritzeleien-elch-mit-geschenk-stickdatei: tanz-sand
+elfenkritzeleien-herzchen: kaushan-sand
+elfenkritzeleien-huhn-mit-kueken: tanz-rose
+elfenkritzeleien-lebkuchenmaennchen: satisfy-creme
+elfenkritzeleien-vogelturm: caveat-sand-2
+elfenkritzeleien-wohnmobil: tanz-salbei
+elfenkritzeleien-wohnwagen: satisfy-nebel
+
+# Serie engel
+engel-mit-kerze-redwork: tanz-sand
+engel-teddy-13x18: tanz-salbei
+
+# Serie fantasie
+fantasie-stickdatei-schneeflocke: tanz-creme
+stickdatei-fantasie-blumen-set-1010: kaushan-sand
+
+# Serie flieder
+flieder-10x10: caveat-sand
+flieder-13x18: caveat-sand-2
+
+# Serie flockentanz
+stickdatei-flockentanz-1010: satisfy-rose
+stickdatei-flockentanz-1318: tanz-nebel
+stickdatei-flockentanz-2030: caveat-sand-2
+
+# Serie fruehlingsgnom
+fruehlingsgnom-mini-set-10x10: kaushan-creme
+fruehlingsgnom-mini-set-13x18: caveat-nebel
+
+# Serie fuer
+mini-set-stickdateien-fuer-socken: satisfy-salbei
+set-fuer-stickanfaenger: tanz-rose
+
+# Serie gemuese
+gemuese-set-01: satisfy-creme
+gemuese-set-02: satisfy-sand
+
+# Serie gnom
+gnom-maedchen-mini-set: klassik
+gnom-set-4-stickdateien: kaushan-salbei
+
+# Serie halloween
+fsl-halloween-set: caveat-creme
+stickdatei-halloween-geister-1010: kaushan-salbei
+stickdatei-halloween-geister-1318: caveat-sand
+
+# Serie happy
+happy-blumen-set: tanz-rose
+happy-pilze: caveat-nebel
+happy-winddrachen: kaushan-rose
+
+# Serie hase
+stickdatei-hase-konrad-1010: kaushan-rose
+stickdatei-hase-konrad-1318: satisfy-rose-2
+
+# Serie hasen
+hasen-wiese1830: tanz-nebel
+stickdatei-hasen-wiese: kaushan-nebel
+
+# Serie heissluftballon
+heissluftballon-1010: satisfy-rose-2
+heissluftballon-1318: tanz-salbei
+heissluftballon-1626: caveat-salbei
+
+# Serie herbst
+herbst-ecke: satisfy-creme
+herbst-set-1010-9-dateien: kaushan-creme
+herbst-set-1318-9-dateien: kaushan-nebel-2
+stickdatei-herbst-graffiti-set: klassik
+
+# Serie herbstfreude
+herbstfreude-1010: satisfy-rose
+herbstfreude-1318: caveat-creme
+
+# Serie herbstfruechte
+stickdatei-herbstfruechte-mega-set: tanz-creme
+stickdatei-set-herbstfruechte-1010: tanz-rose
+stickdatei-set-herbstfruechte-2-1010: satisfy-rose
+
+# Serie herbstgnom
+herbstgnom-fliegenpilz-10x10: caveat-rose
+herbstgnom-fliegenpilz-13x18: satisfy-nebel
+
+# Serie herz
+herz-in-flammen-1010: caveat-salbei
+herz-in-flammen-1318: tanz-rose
+herz-schnittmuster: tanz-nebel
+herz-schnoerkel: satisfy-sand
+ith-herz-beste-mama: caveat-creme
+ith-herz-gluecksklee-lilly: kaushan-salbei
+ith-herz-hase: kaushan-nebel
+ith-herz-hase-1830: tanz-creme
+ith-herz-set: tanz-salbei-2
+ith-herz-voegel-183: tanz-sand
+ith-herz-vogelpaar: caveat-sand
+
+# Serie herzkritzelei
+stickdatei-herzkritzelei-1010: tanz-rose
+stickdatei-herzkritzelei-1318: satisfy-sand
+
+# Serie herzlilly
+herzlilly-hat-ein-grosses-herz: satisfy-rose-2
+herzlilly-herzblumen: kaushan-nebel-2
+herzlilly-im-herbstwind: kaushan-nebel
+herzlilly-mit-herzballon-1010: caveat-rose
+herzlilly-mit-herzballon-1318: caveat-sand
+herzlilly-ostern: caveat-salbei
+herzlilly-schaukelt: caveat-nebel
+herzlilly-st-martin: kaushan-rose
+stickdatei-herzlilly-naeht: kaushan-salbei
+stickdatei-herzlilly-set-2017: tanz-salbei-2
+
+# Serie herzranke
+5005-herzranke: caveat-salbei
+herzranke: satisfy-rose
+
+# Serie herzspiel
+stickdatei-herzspiel-1010: klassik
+stickdatei-herzspiel-1318: kaushan-rose
+stickdatei-herzspiel-2020: caveat-rose
+
+# Serie hippie
+hippie-engelchen-stickdatei: tanz-rose
+hippie-faultier: satisfy-rose
+hippie-fledermaus: kaushan-nebel-2
+hippie-frosch: caveat-sand-2
+hippie-haeschen: kaushan-creme
+hippie-huhn: tanz-sand
+hippie-hund: tanz-salbei
+hippie-katze: tanz-creme
+hippie-lama-13x18: caveat-creme
+hippie-schaf: caveat-rose
+stickdatei-hippie-erdmaennchen: satisfy-nebel
+stickdatei-hippie-fisch: satisfy-rose-2
+stickdatei-hippie-fuchs: tanz-salbei-2
+stickdatei-hippie-kueken: caveat-sand
+stickdatei-hippie-marienkaefer: klassik
+stickdatei-hippie-naehmaschine-20x30-cm: satisfy-sand
+stickdatei-hippie-nashorn: satisfy-salbei
+stickdatei-hippie-pferdchen: caveat-nebel
+stickdatei-hippie-schnecke: caveat-salbei
+stickdatei-hippie-schweinchen: kaushan-nebel
+stickdatei-hippie-teddybaer: tanz-nebel
+
+# Serie hund
+stickdatei-hund-im-socken-kostprobe: satisfy-nebel
+stickdatei-hund-muetze-kawaii-stil-10x10-cm: caveat-creme
+stickdatei-hund-weihnachtskringel: tanz-salbei-2
+
+# Serie igel
+igel-knuffel-1010: satisfy-rose-2
+igel-knuffel-1313: satisfy-creme
+
+# Serie katze
+ith-katze-anhaenger-cartoon-1010: satisfy-sand
+stickdatei-katze-muetze-kawaii-stil-10x10-cm: kaushan-sand
+stickdatei-katze-weihnachtskringel: tanz-salbei
+
+# Serie kawaii
+stickdatei-set-kawaii-tiere-weihnachtlich-10x10-cm: caveat-sand-2
+stickdatei-set-kawaii-tiere-weihnachtskringel: tanz-creme
+
+# Serie keltischer
+keltischer-knoten-01: tanz-creme
+keltischer-knoten-01-redwork: kaushan-salbei
+keltischer-knoten-baum: caveat-nebel
+keltischer-knoten-schmetterling: tanz-rose
+
+# Serie kirschblueten
+kirschblueten-1010: kaushan-salbei
+kirschblueten-1318: kaushan-rose
+
+# Serie kritzel
+kritzel-ranken-set-10x10: kaushan-nebel-2
+kritzel-ranken-set-13x18: caveat-sand
+
+# Serie kritzelhund
+ith-kritzelhund-anhaenger-1010: satisfy-rose
+ith-kritzelhund-schlafen-anhaenger-1010-kopie: tanz-salbei
+ith-kritzelhund-spielen-anhaenger-1010: caveat-rose
+kritzelhund-mit-schrift1318: satisfy-creme
+kritzelhund-schlafen-1010: satisfy-nebel
+kritzelhund-schlafen-impfpass: kaushan-sand
+kritzelhund-sitzen-1010: klassik
+kritzelhund-sitzen-2020: satisfy-salbei
+kritzelhund-sitzen-impfpass: kaushan-rose
+kritzelhund-spielen-1010: caveat-sand-2
+kritzelhund-spielen-impfpass: satisfy-rose-2
+
+# Serie kritzelkatze
+kritzelkatze-frech-1010: caveat-nebel
+kritzelkatze-sitzend-front-1010: tanz-creme
+stickdatei-kritzelkatze-schlafen-1010: kaushan-creme
+
+# Serie kritzelrahmen
+kritzelrahmen-set-13x13: tanz-creme
+set-kritzelrahmen-ecken-10x10: caveat-sand-2
+set-kritzelrahmen-ecken-13x13: satisfy-rose-2
+stickdatei-kritzelrahmen-set-10x10: kaushan-sand
+
+# Serie kritzelvogel
+kritzelvogel-chill-bert-1010: tanz-creme
+kritzelvogel-chill-bert-1318: kaushan-sand
+kritzelvogel-chor-mini-set: satisfy-rose
+kritzelvogel-e-gitarre: caveat-nebel
+kritzelvogel-fussball: kaushan-nebel-2
+kritzelvogel-kopf-mini: tanz-salbei
+kritzelvogel-mit-muetze: klassik
+kritzelvogel-singen: tanz-rose
+kritzelvogel-singen-1318: satisfy-salbei
+stickdatei-kritzelvogel-brief-1010: caveat-sand
+stickdatei-kritzelvogel-herzballon: satisfy-rose-2
+stickdatei-kritzelvogel-set-1010: tanz-salbei-2
+stickdatei-kritzelvogel-winter: kaushan-nebel
+
+# Serie krokus
+krokus-heimische-botanik: caveat-sand-2
+krokus-ostern-1318: kaushan-nebel-2
+stickdatei-krokus-mit-osterei: tanz-nebel
+
+# Serie lace
+fsl-lace-christbaumhaenger-set05: kaushan-rose
+fsl-lace-christbaumhaenger-set4: kaushan-salbei
+lace-christbaumhaenger-set3: satisfy-creme
+lace-herbstlaub-set-02: kaushan-sand
+lace-herzen-set: caveat-creme
+lace-kastanienblatt-13x13: caveat-rose
+lace-oster-set: satisfy-nebel
+lace-ostereier-set: satisfy-rose-2
+lace-osterkoerbchen: tanz-salbei
+lace-schmetterling-set-2018: kaushan-creme
+stickdatei-lace-christbaumhaenger: tanz-rose
+stickdatei-lace-christbaumhaenger2: caveat-sand-2
+stickdatei-lace-herbstlaub-mega-set: caveat-nebel
+stickdatei-lace-herbstlaubset: tanz-sand
+stickdatei-lace-xmas-mega-set: kaushan-nebel-2
+
+# Serie lago
+lago-di-como: caveat-sand
+lago-di-garda-set: tanz-sand
+lago-maggiore: caveat-salbei
+
+# Serie lesezeichen
+ith-lesezeichen-lilly: caveat-nebel
+ith-lesezeichen-wolly-1010: tanz-salbei-2
+
+# Serie lichtbeutel
+ith-lichtbeutel-16x26-oder-15x25: tanz-sand
+ith-lichtbeutel-mit-schmucksaum-blanko: kaushan-creme
+
+# Serie lilly
+lilly-blumen: tanz-creme
+lilly-fussball: satisfy-nebel
+lilly-herzregen: caveat-salbei
+lilly-im-regen-13-x-18-stickrahmen: caveat-rose
+lilly-regenbogen: tanz-nebel
+lilly-set-blumen-u-regenbogen: kaushan-rose
+lilly-wm-2018: kaushan-salbei
+lilly-wolly-mit-schultuete: satisfy-sand
+lilly-wolly-weihnacht1318: caveat-sand-2
+stickdatei-lilly-eislaufen1010: tanz-sand
+stickdatei-lilly-geschenk1010: satisfy-creme
+stickdatei-lilly-tannenbaum1010: kaushan-creme
+stickdatei-lilly-weihnacht-set1010: caveat-creme
+
+# Serie magisches
+stickdatei-magisches-leuchten-kuerbis: caveat-rose
+stickdatei-magisches-leuchten-pilze: tanz-salbei
+
+# Serie meeresbewohner
+meeresbewohner-ergaenzungs-set-1010: satisfy-rose-2
+meeresbewohner-ergaenzungs-set2-10x10: kaushan-salbei
+meeresbewohner-set-1010: satisfy-salbei
+
+# Serie meister
+meister-griller-1010: satisfy-salbei
+meister-griller1318: kaushan-nebel
+
+# Serie narzissen
+narzissen-13x18: kaushan-rose
+narzissen-linien-1010: satisfy-salbei
+narzissen-linien-1318: klassik
+stickdatei-narzissen-10x10: tanz-sand
+
+# Serie obst
+obst-kritzelkringel-21-motive-einzeln-waehlen: kaushan-nebel
+obst-kritzelkringel-set-1: satisfy-creme
+obst-kritzelkringel-set-2-10-dateien: tanz-nebel
+
+# Serie oster
+fsl-oster-set-02: tanz-nebel
+oster-kueken-10x10: caveat-rose
+stickdatei-fsl-oster-set-03: tanz-salbei-2
+stickdatei-oster-gnom-mit-pinsel: caveat-sand
+
+# Serie petroglyph
+petroglyph-mckee-springs: satisfy-sand
+stickdatei-petroglyph-fischer-1010: satisfy-nebel
+stickdatei-petroglyph-namibia: kaushan-salbei
+stickdatei-petroglyph-set: tanz-rose
+
+# Serie pummelengel
+pummelengel-harfe-1010: tanz-salbei
+pummelengel-set: caveat-salbei
+pummelengel-singen-1010: kaushan-nebel
+pummelengel-trompete-1010: kaushan-nebel-2
+
+# Serie rosenspiel
+rosenspiel-1010: tanz-salbei-2
+rosenspiel-1318: kaushan-salbei
+rosenspiel-1626: tanz-salbei
+
+# Serie rosenstiefel
+rosenstiefel-10x10-nadelmalerei: satisfy-sand
+rosenstiefel-13x18-nadelmalerei: caveat-sand
+rosenstiefel-18x30-nadelmalerei: kaushan-nebel-2
+
+# Serie rosenvoegel
+rosenvoegel-1010-farbig: caveat-creme
+rosenvoegel-1318-farbig: kaushan-creme
+rosenvoegel-art-1010: caveat-nebel
+rosenvoegel-art-1318: satisfy-creme
+
+# Serie schmetterling
+ith-schmetterling-untersetzer: caveat-creme
+schmetterling-set-9-dateien: kaushan-sand
+
+# Serie schweiz
+schweiz-karte-set-10-dateien: klassik
+schweiz-spezial-set: tanz-nebel
+
+# Serie seerose
+seerose-10x10: caveat-sand-2
+seerose-13x18: tanz-salbei-2
+
+# Serie ski
+ski-berge-1010: kaushan-rose
+ski-berge-13x18: kaushan-sand
+
+# Serie sonnenblumen
+sonnenblumen-1010: kaushan-nebel
+sonnenblumen-1318-1414: kaushan-creme
+sonnenblumen-1830-2020: klassik
+
+# Serie stiefmuetterchen
+stiefmuetterchen-1010: kaushan-nebel
+stiefmuetterchen-1318: kaushan-creme
+
+# Serie tannenbaum
+ith-tannenbaum-kostprobe: satisfy-sand
+tannenbaum-freebie-aus-dem-stickstoff-magazin: kaushan-salbei
+
+# Serie taschenbaumler
+ith-taschenbaumler-apfelbluete: satisfy-rose-2
+ith-taschenbaumler-kirschbluete: caveat-sand-2
+taschenbaumler-keltenminis-set-ith-oese: caveat-creme
+
+# Serie tribal
+tribal-fledermaus-1010: kaushan-nebel-2
+tribal-fledermaus-1318: caveat-nebel
+
+# Serie urlaub
+urlaub-minis-set-8-stickdateien: tanz-salbei
+urlaub-minis-set-wasser: klassik
+
+# Serie urlaubsmodus
+urlaubsmodus-on-13x18: satisfy-rose-2
+urlaubsmodus-on-set-10x10: tanz-sand
+
+# Serie vampir
+stickdatei-ith-vampir-untersetzer: satisfy-rose
+stickdatei-ith-vampir-untersetzer2: tanz-salbei-2
+stickdatei-vampir-kuss-1010: tanz-sand
+stickdatei-vampir-kuss-1318: satisfy-salbei
+
+# Serie vogel
+stickdatei-vogel-junge-1010: satisfy-salbei
+stickdatei-vogel-liebe-1010: satisfy-rose-2
+stickdatei-vogel-maedchen-1010: kaushan-rose
+stickdatei-vogel-muetze-kawaii-stil-10x10-cm: tanz-nebel
+stickdatei-vogel-weihnachtskringel: caveat-rose
+vogel-liebe-1318: caveat-creme
+
+# Serie weihnachtsecke
+weihnachtsecke-glocken: caveat-rose
+weihnachtsecke-kugeln: caveat-sand
+
+# Serie weihnachtselfen
+weihnachtselfen-set-1010: satisfy-rose
+weihnachtselfen-set-1313: caveat-salbei
+
+# Serie weihnachtsranke
+weihnachtsranke-glocken: tanz-nebel
+weihnachtsranke-kugeln: satisfy-salbei
+
+# Serie winter
+winter-liebe-1010: caveat-sand-2
+winter-liebe-1318: tanz-salbei
+winter-muetze-kritzelvogel: satisfy-nebel
+winter-muetzen-tiere-set: satisfy-sand
+winter-teddy-13x18: tanz-salbei-2
+
+# Serie wolly
+stickdatei-wolly-eislaufen1010: satisfy-salbei
+stickdatei-wolly-fussball-1010: kaushan-creme
+stickdatei-wolly-lesen-1010: caveat-creme
+stickdatei-wolly-naeht: satisfy-rose
+stickdatei-wolly-schiffchen-1010: tanz-nebel
+stickdatei-wolly-set-1010: satisfy-sand
+stickdatei-wolly-tannenbaum1010: klassik
+wolly-ostern: tanz-creme
+wolly-pfuetzenspass: caveat-sand
+wolly-schaukelt: kaushan-sand
+
+# Einzelne Artikel
+adventskalender-zahlen-set: caveat-creme
+stickdatei-adventskerzen-1318: tanz-creme
+stickdatei-akelei-heimische-botanik: satisfy-creme
+stickdatei-alberne-ostereier: tanz-rose
+apfel-1010: satisfy-nebel
+applikation-kritzelhund: kaushan-sand
+ith-stickdatei-atg-einsteckhuellen: kaushan-nebel
+stickdatei-ith-aufhaenger-osterei: satisfy-nebel
+stickdatei-augenblick: caveat-creme
+badewannenkoenig-1318: caveat-sand
+badewannenkoenigin-1318: kaushan-creme
+berge1010: caveat-nebel
+blaettersegen-set-9-einzeldateien: satisfy-salbei
+stickdatei-blumenmaedchen-01: tanz-salbei-2
+blumenranke: satisfy-rose-2
+bodensee: tanz-nebel
+bollenhut-solo: tanz-creme
+buch-offen-1010: tanz-salbei
+ith-cartoon-katze-anhaenger-1010: tanz-sand
+fsl-christbaumhaenger-riesen-set-17-motive: tanz-rose
+christbaumkugel-kostprobe: kaushan-rose
+christliche-symbole-set: satisfy-sand
+christrose-13x18: caveat-sand-2
+coole-oma-coole-mama-set: satisfy-rose
+daenemark-karte-set-10-dateien: klassik
+deutschland-karte-set-10-dateien: caveat-rose
+eckengucker-teddy: caveat-salbei
+stickdatei-eicheln-1010: kaushan-nebel-2
+ith-einsteckhuellen-weihnachten-set: kaushan-salbei
+stickdatei-eiskristalle-set: satisfy-creme
+ith-filz-kaffeebecherteppich-osterei-1318: kaushan-nebel
+fisch-set-christliches-symbol: satisfy-sand
+stickdatei-flocke-klein-kostprobe: tanz-salbei
+frankreich-karte-set-10-dateien: caveat-salbei
+stickdatei-frisch-geschluepftes-kueken: tanz-nebel
+frohes-fest-stickdatei-kostprobe: tanz-salbei-2
+set-fruehlings-illusion-10x10: satisfy-rose
+fruehlingswiese-1318: kaushan-rose
+stickdatei-gaensebluemchen-heimische-botanik: satisfy-nebel
+giesskanne-fruehlingsblumen: klassik
+ith-glas-untersetzer-bluete: caveat-sand-2
+ith-glueckssymbole-schluesselanhaenger: caveat-creme
+goldfisch-spiralstich: satisfy-salbei
+ith-gotteslob-einband_blanko: tanz-sand
+stickdatei-hagebutten-1010: kaushan-salbei
+stickdatei-haselnuss-1010: caveat-nebel
+heftrahmen-stickdateien-4-stueck: kaushan-nebel-2
+herbstgluehen: caveat-sand
+stickdatei-herbstimpression: satisfy-creme
+herbstliche-kritzelrahmen-set-7-dateien: kaushan-creme
+ith-herzen-set-blanko: kaushan-sand
+stickdatei-holunder-1010: satisfy-rose-2
+stickdatei-iris-heimische-botanik: tanz-creme
+irland-karte-set-10-dateien: tanz-rose
+island-karte-set-10-dateien: caveat-rose
+italien-karte-set-10-dateien: caveat-creme
+jimmys-geometrie: satisfy-sand
+kaffeebecherteppich-seele: tanz-sand
+kamera-kunst: satisfy-salbei
+stickdatei-kastanie-1010: caveat-rose
+katzen-stilisiert-1318: satisfy-rose
+stickdatei-keltische-knoten: klassik
+keltisches-knoten-herz: kaushan-sand
+kirschen-1010: kaushan-nebel
+klatschmohn-heimische-botanik: caveat-salbei
+kleeblatt-lace: tanz-salbei
+stickdatei-koala-baby: satisfy-nebel
+kornblume-heimische-botanik: tanz-rose
+krebs-illusionsstickerei-13x18: tanz-nebel
+fsl-krippe-set: satisfy-rose-2
+kritzelhunde1318: caveat-nebel
+kritzelvogelchor-weihnacht: kaushan-rose
+stickdatei-kuerbis-mit-sonnenblumen: kaushan-creme
+libelle-set-rippled-stitch: tanz-creme
+lillys-pfuetzenspass: tanz-salbei-2
+stickdatei-lillywolly-eislaufen-1318: caveat-sand
+loewenzahn-heimische-botanik: caveat-sand-2
+maigloeckchen-heimische-botanik: satisfy-creme
+mallorca-karte-set-10-dateien: kaushan-nebel-2
+meerschnecke-1318: kaushan-salbei
+murphy-die-coole-socke: tanz-sand
+mutter-kind-knoten: satisfy-salbei
+ith-mutterpass-huelle-blanko: satisfy-nebel
+muttertag-set-3-dateien: kaushan-salbei
+niederlande-karte-set-10-dateien: tanz-creme
+obstsorten-fruechte-set-01: kaushan-sand
+oesterreich-karte-set-10-dateien: kaushan-creme
+fsl-ostereier-bunt: tanz-salbei
+pilotente-otto-1318: kaushan-nebel
+pilze-set-3-dateien: tanz-rose
+pinguine-set-10x10: tanz-nebel
+ith-platzdeckchen-osterei-2030: caveat-salbei
+portugal-karte-set-10-dateien: tanz-salbei-2
+punk-hoernchen: satisfy-sand
+qualle-1318: satisfy-rose
+rabenmond: caveat-nebel
+sanfter-engel-1010: satisfy-creme
+ith-schluesselanhaenger-kritzelhunde-1010: klassik
+schluesselblume-heimische-botanik: satisfy-rose-2
+stickdatei-fsl-schmetterlinge: caveat-creme
+schneegloeckchen-heimische-botanik: caveat-sand-2
+schneegloeckchen1318: kaushan-rose
+schneekristalle-set-klein: caveat-sand
+schriftzug-love: kaushan-nebel-2
+schwarzwald-impression: caveat-rose
+stickdatei-schwarzwaldliebe-kuckucksuhr: satisfy-salbei
+schweden-karte-set-10-dateien: kaushan-sand
+seepferdchen-1318: tanz-salbei-2
+seestern-1318: caveat-creme
+sitzender-kritzelhund: caveat-rose
+sommerfruechte-set-1010: kaushan-salbei
+stickdatei-sonnenblumenkunst-1318: caveat-sand
+ith-stern-anhaenger-kostprobe: satisfy-nebel
+stickdatei-sternenbaum: tanz-creme
+stickdatei-set-sternensegen: klassik
+sternranke: satisfy-rose-2
+stickmuster-set-baby-1010: tanz-nebel
+stickdatei-strubbeliger-kritzelvogel: caveat-sand-2
+ith-stickdatei-tabakfreund: kaushan-nebel-2
+teddy-engel-10x10: satisfy-creme
+tintenfisch-13x18: tanz-sand
+toskana-liebe: caveat-nebel
+mini-tribals-stickdateien-fuer-socken: kaushan-nebel
+triquetra-set: caveat-salbei
+tulpenstrauss-fruehling: satisfy-rose
+ith-untersetzer-lilly-fussball: kaushan-creme
+urlauber-mit-schwimmring-stickdatei: tanz-rose
+veilchen-heimische-botanik: kaushan-rose
+vollmond-kapelle: satisfy-sand
+stickdatei-walnuss-1010: tanz-salbei
+stickdatei-wanderschuhe: tanz-salbei-2
+wasserschildkroete-13x18: tanz-creme
+mini-set-weihnachtlich-stickdateien-fuer-socken: kaushan-rose
+weihnachtliche-grusskarten-ith-klappkarten: satisfy-rose-2
+weihnachtsgebaeck-linie: kaushan-sand
+weihnachtsvogel-eckengucker: satisfy-rose
+weinachtskringel-2-dateien: caveat-salbei
+wiesenklee-heimische-botanik: satisfy-salbei
+wildrose-heimische-botanik: tanz-rose
+wintergnom: kaushan-nebel
+fsl-wintervogel-1010: satisfy-sand
+stickdatei-wortblumen-liebevolle-botschaften: caveat-sand-2
+zelten-und-camping: caveat-rose
+zuerisee-1318: tanz-salbei
+zwetschgen-1010: caveat-creme

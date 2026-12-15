@@ -63,6 +63,28 @@ class MedienTest(Basis):
         from renderer import sticksim
         self.assertEqual(len(sticksim.stiche(ordner / "stick.pes")), len(sticksim.stiche(self.zip, "5432-Test/Nest")))
 
+    def test_herkunftsprobe_streng_und_fremde_fotos(self):
+        r = medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb, namen_streng=True)
+        self.assertTrue(r["zip_passt"])
+        # ZIP liegt unter einem Ordner mit fremder Nummer (760 gehört nicht zum Artikel mit 5249)
+        liste = {"stickdatei_wahl": {"buch-offen": "2024/760-Chick/5432-Test.zip"},
+                 "artikel": {"buch-offen": {"nummern": ["5249"]}}}
+        with self.assertRaises(ValueError):
+            medien.vorbereiten("buch-offen", liste, self.orig, self.ziel, namen_streng=True)
+        self.assertFalse((self.ziel / "buch-offen").exists())
+        r = medien.vorbereiten("buch-offen", liste, self.orig, self.ziel, namen_streng=True,
+                               auftrag={"stick_zip": "2024/760-Chick/5432-Test.zip"})     # fest im Auftrag: gilt
+        self.assertTrue(r["zip_passt"])
+        # Fotos aus einem Ordner mit fremder Nummer fallen weg
+        fremd = self.orig / "2024" / "6044-Bitcoin" / "760-Set"
+        fremd.mkdir(parents=True)
+        tz.foto(8).save(fremd / "hase.jpg")
+        liste = dict(self.liste, artikel={"chick": {"nummern": ["760"],
+                                                    "bilder": ["2024/760-Chick/extra.jpg", "2024/6044-Bitcoin/760-Set/hase.jpg"]}})
+        zb = {"chick": {"zusatz": ["2024/6044-Bitcoin/760-Set/hase.jpg", "2024/760-Chick/extra.jpg"]}}
+        r = medien.vorbereiten("chick", liste, self.orig, self.ziel, self.mw, zb)
+        self.assertEqual((r["zusatzfotos"], r["fremd"]), (1, 1))
+
     def test_zusatzfotos_im_uhrzeigersinn_drehen(self):
         medien.vorbereiten("chick", self.liste, self.orig, self.ziel, self.mw, self.zb)
         with Image.open(self.ziel / "chick" / "zusatz" / "02.jpg") as vorher:

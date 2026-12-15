@@ -1,0 +1,32 @@
+# Kopie von vorlagen/elvesideas/standard.yml (14.12.2026) für die Tests der Saisonauswahl
+# Standardvorlage: zeitlos, passt zu jedem Artikel. Für Galerie (1:1) und Reels (9:16).
+# Platzhalter: renderer/daten.py → platzhalter(). Ein Text als Liste = Alternativen, die erste passende gilt.
+name: standard
+prioritaet: 0
+verwendung: [galerie, reel]
+regeln:
+  max_zeichen_zeile: 28      # pro Bildschirmzeile; erlaubt sind höchstens 2 Zeilen
+  max_info_zeilen: 4         # so viele Detail-Einstellungen hat der Clip
+szenen:
+  hook:                      # 0–3,75 s, erstes Bild
+    - text: ["{name_satz}", "{name_haupt}"]   # zu langer Name -> Teil vor dem Gedankenstrich
+      pflicht: true
+  info:                      # 3,75–17,25 s, eine Zeile je Detail-Einstellung; Reihenfolge = Vorrang, leere fallen weg
+    - text: "{gratis}"         # nur Kategorie "free embroidery" (Entscheidung Clemens, 06.12.2026)
+    - text: "{art}"
+    - text: "{varianten}"
+    - text: "{masse}"
+    - text: "Formats: {formate}"
+    - text: "{stiche}"
+  ende:                      # 17,25–22,5 s, Abschluss mit Logo
+    - text: "Download now"
+      pflicht: true
+    - text: "{domain}"
+      pflicht: true
+caption: |
+  {name_satz} – machine embroidery design by Elvesideas 🧵
+  {beschreibung_kurz}
+
+  {download}: {link}
+
+  #machineembroidery #embroiderydesign #embroideryfile {tag_hashtags}

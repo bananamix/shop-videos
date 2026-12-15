@@ -319,19 +319,25 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nur", help="nur diese Artikel (Slugs, mit Komma getrennt)")
     p.add_argument("--ohne-bogen", action="store_true")
     a = p.parse_args(argv)
-    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    from .zuordnung import liste_laden
+    liste = liste_laden(a.liste)
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
     from .zuordnung import gewaehlte_zip
-    auswahl = [s for s in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {})))
+    auswahl = [s for s in sorted(set(liste.get("stickdatei_wahl", {})) | set(liste.get("stickdateien", {}))
+                                     | set(liste.get("download_wahl", {})))
                if not nur or s in nur]
     for nr, slug in enumerate(auswahl, 1):
         print(f"[{nr}/{len(auswahl)}] {slug} …", file=sys.stderr, flush=True)
         fest = _fest(a.auftraege, slug)
         zip_rel = gewaehlte_zip(liste, slug, a.originale, fest.get("stick_zip"))
+        if not zip_rel:                                          # kein_video oder keine ZIP: nichts zu wählen
+            continue
         zip_pfad = a.originale / zip_rel
         ohne = set(fest.get("ohne_zusatz") or [])                # Ordner oder Dateien, die nicht zum Artikel gehören
         bilder = [b for b in liste.get("artikel", {}).get(slug, {}).get("bilder", []) if not ohne & set(Path(b).parts)]
+        from .namen import eigene_pfade                          # Fotos aus Ordnern mit fremder Nummer oder ALT fallen weg
+        bilder = eigene_pfade(bilder, liste.get("artikel", {}).get(slug, {}).get("nummern", []), slug)
         fotos = [a.originale / b for b in fotos_waehlen(bilder)]
         try:
             v = vorschlagen(zip_pfad, fotos, fest)

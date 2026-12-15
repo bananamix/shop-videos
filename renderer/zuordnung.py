@@ -124,12 +124,14 @@ def hat_farben(pfad: Path) -> bool:
         return False
 
 
-def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
+def waehle_zip(zips: list[str], nummern: list[str], originale: Path, slug: str | None = None) -> str:
     """Wählt die ZIP, aus der die Sticksimulation das Motiv nimmt (Regel von Clemens, 11.12.2026).
 
     0. Sammelpakete, die nur ZIPs enthalten, zählen nicht; ZIPs ohne Farbformat (nur DST/EXP) nur, wenn es
        keine andere gibt.
-    1. Nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
+    1. Mit `slug` nur ZIPs, deren Pfad zum Namen passt (passt keine, alle); dann ohne ZIPs aus Ordnern mit fremder
+       Artikelnummer oder ALT-Markierung (renderer.namen, Clemens 14.12.2026: doppelt vergebene Nummern).
+       Dann nur ZIPs, deren Dateiname eine Artikelnummer des Artikels trägt (`nummern`); gibt es keine, alle.
     2. Ohne Kopien („… (2).zip“, „… Kopie.zip“, „… copy.zip“); bleibt nichts übrig, mit Kopien.
     3. Davon die größte Datei (die vollständigste Fassung, meist die größte Größe oder das Set);
        bei gleicher Größe der Pfad, der alphabetisch zuerst kommt (reproduzierbar)."""
@@ -137,6 +139,10 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
         raise ValueError("keine ZIP zur Auswahl")
     kandidaten = [z for z in zips if not ist_sammel_zip(originale / z)] or list(zips)
     kandidaten = [z for z in kandidaten if hat_farben(originale / z)] or kandidaten
+    from .namen import eigene_pfade, passt
+    if slug:
+        kandidaten = [z for z in kandidaten if passt(z, slug)] or kandidaten
+    kandidaten = eigene_pfade(kandidaten, nummern, slug) or kandidaten
     mit_nummer = [z for z in kandidaten if _treffer(Path(z).stem, {n: n for n in nummern})]
     kandidaten = mit_nummer or kandidaten
     ohne_kopie = [z for z in kandidaten if not KOPIE.search(Path(z).stem)]
@@ -144,21 +150,44 @@ def waehle_zip(zips: list[str], nummern: list[str], originale: Path) -> str:
     return min(kandidaten, key=lambda z: (-(originale / z).stat().st_size, z))
 
 
+def liste_laden(pfad: Path) -> dict:
+    """liste.json lesen; liegt `download-wahl.json` (renderer.downloads --wahl) daneben, kommt sie als
+    `download_wahl` dazu: die ZIP aus den Download-Dateien des Shops (kleinste Variante)."""
+    liste = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    dl = Path(pfad).with_name("download-wahl.json")
+    if dl.is_file():
+        liste["download_wahl"] = json.loads(dl.read_text(encoding="utf-8"))
+    return liste
+
+
+def kein_video(liste: dict, slug: str) -> bool:
+    """Artikel, deren Download keine Stickdatei ist (in download-wahl.json mit null): bekommen kein Video
+    (Clemens, 14.12.2026: das Schnittmuster ist keine Stickdatei)."""
+    dw = liste.get("download_wahl", {})
+    return slug in dw and dw[slug] is None
+
+
 def gewaehlte_zip(liste: dict, slug: str, originale: Path, fest: str | None = None) -> str | None:
     """Die ZIP für die Sticksimulation, nach der aktuellen Regel aus der Liste aller ZIPs berechnet (nicht aus
     `stickdatei_wahl` gelesen: so wirken Regeländerungen ohne neuen Zuordnungslauf).
 
+    Reihenfolge: `fest` (`stick_zip` im Auftrag), dann `download_wahl` (renderer.downloads), dann die Regel.
     `fest` (`stick_zip` in auftraege/<shop>/<slug>.yml) gilt vor der Regel: nötig, wenn Artikelnummern in der
     OneDrive-Ablage doppelt vergeben sind (freshly-hatched-chick: Variante 5732 ist auch die Nummer des Osterhasen)."""
     if fest:
         if not (originale / fest).is_file():
             raise ValueError(f"stick_zip nicht gefunden: {fest}")
         return fest
+    if kein_video(liste, slug):                       # Download ist keine Stickdatei (z. B. Schnittmuster-PDF)
+        return None
+    dl = liste.get("download_wahl", {}).get(slug)      # Download-Datei des Shops, kleinste Variante (14.12.2026)
+    if dl and (originale / dl).is_file():
+        return dl
     zips = liste.get("stickdateien", {}).get(slug)
     if not zips:
         return liste.get("stickdatei_wahl", {}).get(slug)
     nummern = liste.get("artikel", {}).get(slug, {}).get("nummern", [])
-    return waehle_zip(zips, nummern, originale)
+    return waehle_zip(zips, nummern, originale, slug)
 
 
 def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
@@ -216,7 +245,7 @@ def zuordnen(originale: Path, nummern: dict[str, str]) -> dict:
     ergebnis["artikel_ohne_originale"] = sorted(set(nummern.values()) - set(artikel))
     ergebnis["stickdateien"] = _zips(originale, nummern)
     ergebnis["stickdatei_wahl"] = {
-        slug: waehle_zip(zips, sorted(n for n, sl in nummern.items() if sl == slug), originale)
+        slug: waehle_zip(zips, sorted(n for n, sl in nummern.items() if sl == slug), originale, slug)
         for slug, zips in ergebnis["stickdateien"].items()}
     return ergebnis
 

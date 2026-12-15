@@ -59,9 +59,12 @@ class TestZuordnung(unittest.TestCase):
                 z.writestr("a.vp3", inhalt)
         liste = {"stickdateien": {"chick": ["2024/5731-Kueken/5732-chick-medium.zip", "2024/5732-Hase/5732-Hase.zip"]},
                  "artikel": {"chick": {"nummern": ["5728", "5732"]}}}
-        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w), "2024/5732-Hase/5732-Hase.zip")   # die Regel nimmt die größere
-        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w, "2024/5731-Kueken/5732-chick-medium.zip"),
-                         "2024/5731-Kueken/5732-chick-medium.zip")
+        # die Namensprobe (seit 14.12.2026) nimmt die ZIP, deren Pfad zum Slug passt, nicht die größere des Hasen
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w), "2024/5731-Kueken/5732-chick-medium.zip")
+        self.assertEqual(zuordnung.waehle_zip(liste["stickdateien"]["chick"], ["5728", "5732"], self.w),
+                         "2024/5732-Hase/5732-Hase.zip")                       # ohne Slug: die größere
+        self.assertEqual(zuordnung.gewaehlte_zip(liste, "chick", self.w, "2024/5732-Hase/5732-Hase.zip"),
+                         "2024/5732-Hase/5732-Hase.zip")                       # stick_zip gilt vor allem
         with self.assertRaises(ValueError):
             zuordnung.gewaehlte_zip(liste, "chick", self.w, "2024/gibt-es-nicht.zip")
 

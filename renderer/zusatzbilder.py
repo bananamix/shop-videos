@@ -310,7 +310,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nur", help="nur diese Artikel (Slugs, mit Komma getrennt)")
     p.add_argument("--ohne-bogen", action="store_true")
     a = p.parse_args(argv)
-    liste = json.loads(a.liste.read_text(encoding="utf-8"))
+    from .zuordnung import liste_laden
+    liste = liste_laden(a.liste)
     nur = set(a.nur.split(",")) if a.nur else None
     ergebnis: dict[str, dict] = {}
     auswahl = [(s, i) for s, i in sorted(liste.get("artikel", {}).items()) if not nur or s in nur]
@@ -321,7 +322,8 @@ def main(argv: list[str] | None = None) -> int:
             if not shop:
                 raise ValueError("keine Shopbilder")
             originale = {}
-            for rel in info.get("bilder", []):
+            from .namen import eigene_pfade      # Fotos aus Ordnern mit fremder Nummer oder ALT fallen weg
+            for rel in eigene_pfade(info.get("bilder", []), info.get("nummern", []), slug):
                 b = _laden(a.originale / rel)
                 if b is not None:
                     originale[rel] = b
