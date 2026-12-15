@@ -20,8 +20,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-# Lautstärke des Tons nach dem Angleichen (loudnorm), Anteil 0–1; 30 % laut Clemens, 15.12.2026 (beide Shops)
-TON_PEGEL = 0.3
+# Lautstärke des Tons nach dem Angleichen (loudnorm), Anteil 0–1; 15 % laut Clemens, 15.12.2026 (beide Shops; 30 % war zu laut)
+TON_PEGEL = 0.15
 
 FPS = 30
 GESAMT_DAUER = 22.5    # Sekunden
