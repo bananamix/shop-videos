@@ -72,8 +72,12 @@ def datei_waehlen(eintrag: dict) -> tuple[str | None, str]:
     dateien = [d for d in eintrag.get("dateien", []) if d.lower().endswith(".zip")] or eintrag.get("dateien", [])
     if not dateien:
         return None, "keine Download-Datei"
-    if len(dateien) > 1:                   # mehrere Downloads: die kleinste erkennbare Größe, sonst die erste
-        dateien = sorted(dateien, key=lambda d: (flaeche([d]) is None, flaeche([d]) or 0))
+    if len(dateien) > 1:
+        # mehrere Downloads: zuerst die Dateien mit der Artikelnummer (SKU) im Namen; eine Zugabe wie
+        # „Urlaubsmotive-Mini.zip“ bei den Lago-Artikeln ist nicht das Produkt. Dann die kleinste erkennbare Größe.
+        sku = str(eintrag.get("sku") or "").strip()
+        mit_sku = [d for d in dateien if sku and re.search(rf"(?<!\d){re.escape(sku)}(?!\d)", d)]
+        dateien = sorted(mit_sku or dateien, key=lambda d: (flaeche([d]) is None, flaeche([d]) or 0))
     return dateien[0], "Artikel"
 
 

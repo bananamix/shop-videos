@@ -93,3 +93,13 @@ class TestDownloads(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SkuVorZugabeTest(unittest.TestCase):
+    def test_datei_mit_sku_vor_zugabe(self):
+        from renderer.downloads import datei_waehlen
+        e = {"sku": "5120", "typ": "simple", "dateien": ["5120-LagodiGarda1318.zip", "Urlaubsmotive-Mini.zip"]}
+        self.assertEqual(datei_waehlen(e)[0], "5120-LagodiGarda1318.zip")
+        ohne = {"sku": "", "dateien": ["a-1318.zip", "b-1010.zip"]}
+        self.assertEqual(datei_waehlen(ohne)[0], "b-1010.zip")
+
