@@ -43,12 +43,14 @@ Zwölf Probeartikel (Galerie, drei Grundformen) bei adm-cab gerendert. Rückmeld
 - Private Artikel: Die Store API liefert sie nicht, sie kommen deshalb nicht in den Eingang (Rückfrage an Clemens, welcher Artikel gemeint war).
 - Bewertungen: nur bei Artikeln mit passender 5-Sterne-Bewertung und nicht in der Grundform Kamerafahrt.
 
-## Schritt 5: Dienst und n8n (15.12.2026, in Arbeit)
+## Schritt 5: Dienst und n8n (15./16.12.2026)
 
 Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolge, jeder Teil als Befehlsblock für `adm-cab`:
 
 1. **Medienordner** für alle 444 öffentlichen Artikel mit Originalen: `scripts/medien-shop.sh elfenidee` nach `~/sv-medien-elfenidee`
-   (Zusatzbilder, Motivwahl, Bewertungen, Medienordner, Bericht `bericht.txt`; kein Rendern). Gestartet 15.12.2026 16:39 MEZ.
+   (Zusatzbilder, Motivwahl, Bewertungen, Medienordner, Bericht `bericht.txt`; kein Rendern). Gestartet 15.12.2026 16:39 MEZ;
+   nach abgerissener SSH-Verbindung Motivwahl und Medienordner in tmux nachgeholt, fertig 23:38 MEZ: 444 Medienordner,
+   alle mit Stickdatei, 38 mit Video, 304 mit Bewertung, keine Fehler. Am 16.12. nach `/opt/stack/shop-video/medien-elfenidee` kopiert.
 2. **Dienst:** zweiter Dienst `renderer-elfenidee` im Stack `shop-video` (`docker-compose.yml`): `--shop elfenidee`,
    `jobs/` als Unterordner `/opt/stack/shop-video/jobs/elfenidee` (n8n sieht ihn ohne neuen Mount unter
    `/home/node/.n8n-files/shop-video/elfenidee`), Medienordner `/opt/stack/shop-video/medien-elfenidee`.
@@ -58,6 +60,12 @@ Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolg
 4. **n8n:** „Shop elfenidee – Video Abgleich“ (00:40) und „… Galerie“ (01:40), vor dem Backup (02:30) und ohne
    Überschneidung mit elvesideas (03:40/04:40). Zugangsdaten „Shop elfenidee – medien-bot“, Allowed Domains `elfenidee.com`.
 5. **Erster Lauf** von Hand mit 10 Artikeln wie bei elvesideas (`n8n/README.md`), dann 30 je Nacht: rund 15 Nächte.
+
+**Stand 16.12.2026:** Dienst (Image `5d45093`), Plugin, `medien-bot` und beide Workflows eingerichtet (Error-Workflow „VPS – Fehlermeldung“).
+Galerie in Grundform E und ohne Ton (Entscheidung Clemens 15.12.2026, siehe `docs/qualitaet-phase5.md`), geprüft mit Probe 8.
+Erster Abgleich von Hand 05:32 MEZ: 10 Videos ohne Fehler, von Clemens angesehen und freigegeben. Galerie von Hand 05:58 MEZ (Succeeded, 10 Videos
+in der Mediathek und an den Produkten) als erster Produktivtest; die Workflows bleiben **unveröffentlicht** und `anzahl` auf 10.
+Die übrigen 434 Artikel folgen erst nach der **Freigabe durch Beate von elfenidee** (Clemens, 16.12.2026).
 
 ## Offen
 
