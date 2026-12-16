@@ -2,6 +2,8 @@
 # Probe für einen Shop (zuerst elfenidee, 14.12.2026): wenige Artikel im Galerie-Video rendern, nur in Prüfordnern bei adm-cab.
 # Nichts wird veröffentlicht: kein Upload, kein n8n. Zweig von scripts/rollout-probe.sh, aber mit Shop-Parameter und eigenem Ordner.
 # Aufruf (nach "sudo -v", aus dem Checkout):  bash scripts/probe-shop.sh <shop> <slug,slug,…>
+# Lange Läufe in tmux starten (übersteht einen Abbruch der SSH-Verbindung), z. B.:
+#   tmux new -s lauf "bash scripts/probe-shop.sh … 2>&1 | tee ~/probe-shop.sh.log; read"   (dort sudo-Passwort eingeben, Strg+B D zum Verlassen)
 # Voraussetzungen:
 #   - Image shop-video-renderer:<commit des Checkouts> gebaut
 #   - Zuordnung vorhanden: ~/zuordnung-<shop>-neu/liste.json und ~/zuordnung-<shop>-neu/artikel/<slug>/produkt.json (renderer.zuordnung)
@@ -17,6 +19,9 @@ ORIG=~/eingang-medien/onedrive-originale
 [ -f "$ZO/liste.json" ] || { echo "fehlt: $ZO/liste.json"; exit 1; }
 sudo docker image inspect shop-video-renderer:$C >/dev/null 2>&1 || { echo "Image shop-video-renderer:$C fehlt (docker build)"; exit 1; }
 sudo -n true 2>/dev/null || { echo "sudo: Passwort nötig, erst sudo -v ausführen"; exit 1; }
+# sudo gilt nur für das Terminal, in dem "sudo -v" lief: reißt die SSH-Verbindung ab, scheitert jeder weitere
+# docker-Schritt mit "A terminal is required" (15.12.2026). Deshalb vor jedem Schritt prüfen und sauber abbrechen.
+sudo_da() { sudo -n true 2>/dev/null || { echo "$(date +%T) ABBRUCH: sudo-Freigabe weg (SSH-Verbindung abgerissen?). In tmux neu starten, siehe Kopf."; exit 1; }; }
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
 trap 'kill $KA 2>/dev/null' EXIT
 mkdir -p "$P" && cd "$P" || exit 1
@@ -39,6 +44,7 @@ echo "$(date +%T) == Zusatzbilder =="
 (cd "$REPO" && nice -n 10 ~/zusatzbilder-lauf/venv/bin/python -m renderer.zusatzbilder "$ZO/liste.json" "$ORIG" "$ZO/artikel" --ausgabe "$P/zusatz" --cache "$P/shopbilder" --auftraege "auftraege/$SHOP" --nur "$S" 2>&1 | grep --line-buffered -v RuntimeWarning > "$P/zusatz.log")
 tail -3 zusatz.log; chmod -R a+rwX zusatz
 echo "$(date +%T) == Motivwahl =="
+sudo_da
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/auftraege":/auf:ro -v "$P/motivwahl":/aus shop-video-renderer:$C \
   python3 -m renderer.motivwahl /zo/liste.json /orig --ausgabe /aus --auftraege /auf --nur $S 2>&1 | tail -5
@@ -63,6 +69,7 @@ STRENG=""; [ "$SHOP" = elfenidee ] && STRENG=--namen-streng      # ZIP mit fremd
 # Nähmaschinenton für Artikel ohne eigenes Video, wie bei elvesideas (Clemens, 14.12.2026); TON=<datei> für eine andere Aufnahme
 TON=${TON:-$REPO/ton/probe-02.mp3}
 [ -f "$TON" ] || { echo "Ton fehlt: $TON"; exit 1; }
+sudo_da
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/motivwahl":/mw:ro -v "$P/zusatz":/zu:ro \
   -v "$P/auftraege":/auf:ro -v "$P/medien":/medien -v "$P/bewertungen.json":/bew.json:ro -v "$TON":/ton.mp3:ro shop-video-renderer:$C \
@@ -97,6 +104,7 @@ done
 chmod -R a+rwX jobs
 echo "Im Eingang: $(ls jobs/eingang | wc -l)"
 echo "$(date +%T) == Rendern (Shop $SHOP) =="
+sudo_da
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v "$P/jobs":/jobs -v "$P/medien":/medien:ro shop-video-renderer:$C \
   python3 -m renderer.dienst /jobs --shop $SHOP --medien /medien --einmal 2>&1 | tail -150 > render.log
 echo "fertig: $(ls jobs/fertig 2>/dev/null | wc -l), fehler: $(ls jobs/fehler 2>/dev/null | wc -l)"
@@ -105,6 +113,7 @@ for v in videos/*.mp4; do
   [ -f "$v" ] || continue
   f=$(basename "$v" .mp4); s=$(awk -F'\t' -v f="$f.mp4" '$1==f{print $2}' videos/slugs.tsv); s=${s:-$f}
   mkdir -p standbilder/$s; chmod a+rwx standbilder/$s
+  sudo_da
   sudo docker run --rm --network none -u 1000:1000 --entrypoint ffmpeg -v "$P/videos":/v:ro -v "$P/standbilder/$s":/o shop-video-renderer:$C \
     -y -loglevel error -i /v/$f.mp4 -vf "fps=1/3.75,scale=480:-1" /o/%d.jpg
 done

@@ -63,12 +63,14 @@ docker run --rm --network none -u 1000:1000 -v /tmp/sv/jobs:/jobs shop-video-ren
 
 Ohne Docker: `python3 -m renderer.dienst <jobs-ordner> --einmal`.
 
-## Betrieb auf dem Server (Stand 08.12.2026)
+## Betrieb auf dem Server (Stand 16.12.2026)
 
-- **Image:** `shop-video-renderer:8b063e0` seit 15.12.2026 (Merge von PR 71: Spruch, 3 s Lesezeit, Ton 15 %, ohne Saisonvorlagen; vorher `6bbb50d`, Sicherung `docker-compose.yml.bak-20261215`), Tag in `/opt/stack/shop-video/docker-compose.yml`. Gebaut aus dem Checkout `~/zusatzbilder-lauf/repo` bei `adm-cab` (auf dem Merge-Commit); `/opt/stack/shop-video/src` ist seit 06.12.2026 nicht mehr aktuell und wird nicht mehr benutzt.
-- **Neuaufbau 15.12.2026:** Stil und Vorlagen von elvesideas haben sich geändert, deshalb sind alle 107 Artikel veraltet. Sie laufen über die normalen Zeitpläne, 30 je Nacht ab 16.12. (vier Nächte, Entscheidung Clemens).
+- **Image:** `shop-video-renderer:5d45093` seit 15.12.2026 22:59 MEZ in beiden Diensten (Merge von PR 75: Galerie überall in Grundform E, ohne Ton, 4 s Nähvideo, wo vorhanden; vorher `8b063e0`, Sicherung `docker-compose.yml.bak-20261215c`), Tag in `/opt/stack/shop-video/docker-compose.yml`. Gebaut aus dem Checkout `~/zusatzbilder-lauf/repo` bei `adm-cab` (auf dem Merge-Commit); `/opt/stack/shop-video/src` ist seit 06.12.2026 nicht mehr aktuell und wird nicht mehr benutzt.
+- **Zwei Dienste** (seit 15.12.2026): `renderer` (elvesideas, `jobs/`, `medien/`) und `renderer-elfenidee` (`--shop elfenidee`, `jobs/elfenidee/`, `medien-elfenidee/` mit 444 Medienordnern, 605 MB). Die Compose-Datei auf dem Server weicht von der im Repo ab (Kopfkommentar, kein `build:`); der elfenidee-Dienst wurde deshalb angehängt, nicht ersetzt.
+- **Neuaufbau 16.12.2026:** Durch `galerie_grundform` und `galerie_ton` in `stil/<shop>/stil.yml` sind alle Videos veraltet. elvesideas: 107 Artikel über die normalen Zeitpläne, 30 je Nacht ab 16.12. (erste Nacht ohne Fehler). elfenidee: erster Lauf von Hand mit 10 Artikeln am 16.12. (rund 50 s je Video in Grundform E); Workflows noch nicht veröffentlicht.
+- **Lange Läufe von Hand in tmux** (`medien-shop.sh`, `probe-shop.sh`): Am 15.12.2026 riss zweimal die SSH-Verbindung ab, danach scheiterten alle `sudo docker`-Schritte mit „A terminal is required“ (die sudo-Freigabe hängt am Terminal). Die Skripte brechen seitdem an dieser Stelle mit einer klaren Meldung ab; `NUR_NEU=1` holt bei `medien-shop.sh` eine fehlende Motivwahl nach.
 - **Image aktualisieren:** Geänderte Dateien nach `src/` übernehmen (bei wenigen Zeilen als Patch mit Prüfsumme vorher und nachher), `docker build -t shop-video-renderer:<commit> src`, Tag in der Compose-Datei ändern, `docker compose up -d`. Ein Neustart verändert `jobs/` nicht und beauftragt nichts neu, solange sich Vorlagen, Stil und `RENDER_STAND` nicht ändern.
-- **Zeitpläne:** Abgleich täglich 03:40, Galerie täglich 04:40 (Europe/Berlin), `anzahl` 30. Dazwischen liegt eine Stunde zum Rendern (rund 25 s je Artikel, höchstens 30 je Abgleich). Im Normalbetrieb sind es nur wenige Artikel pro Nacht.
+- **Zeitpläne:** Abgleich täglich 03:40, Galerie täglich 04:40 (Europe/Berlin), `anzahl` 30. Dazwischen liegt eine Stunde zum Rendern (in Grundform E rund 50 s je Artikel, höchstens 30 je Abgleich: rund 25 Minuten). elfenidee: Abgleich 00:40, Galerie 01:40. Im Normalbetrieb sind es nur wenige Artikel pro Nacht.
 - **Zeiten lesen:** n8n zeigt Ortszeit (UTC+1), Renderer-Log und Serverbefehle UTC.
 
 ### Sticksimulation und Zusatzfotos im Dienst (neu, 12.12.2026)

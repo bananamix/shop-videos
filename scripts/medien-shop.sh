@@ -3,8 +3,11 @@
 # Wie scripts/probe-shop.sh, aber für alle Artikel mit Originalen und ohne Rendern. Nichts wird veröffentlicht,
 # kein Dienst und kein n8n werden angefasst; alles bleibt in ~/sv-medien-<shop> bei adm-cab.
 # Aufruf (nach "sudo -v", aus dem Checkout):  IMAGE=shop-video-renderer:<tag> nohup bash scripts/medien-shop.sh <shop> > ~/medien-<shop>.log 2>&1 &
+# Lange Läufe in tmux starten (übersteht einen Abbruch der SSH-Verbindung), z. B.:
+#   tmux new -s lauf "bash scripts/medien-shop.sh … 2>&1 | tee ~/medien-shop.sh.log; read"   (dort sudo-Passwort eingeben, Strg+B D zum Verlassen)
 # Voraussetzungen wie probe-shop.sh: ~/zuordnung-<shop>-neu/liste.json und artikel/<slug>/produkt.json, venv ~/zusatzbilder-lauf/venv.
 # NUR_NEU=1: Zusatzbilder und Motivwahl aus dem letzten Lauf behalten, nur Auftraege, Bewertungen und Medienordner neu.
+#   Fehlt die Motivwahl (Lauf nach den Zusatzbildern abgebrochen), wird nur sie nachgeholt (15.12.2026).
 # Ergebnis: ~/sv-medien-<shop>/medien/<slug>/ (für /opt/stack/shop-video…/medien), medien.log, bericht.txt
 SHOP=$1
 [ -n "$SHOP" ] || { echo "Aufruf: bash scripts/medien-shop.sh <shop>"; exit 1; }
@@ -17,6 +20,9 @@ ORIG=~/eingang-medien/onedrive-originale
 [ -f "$ZO/liste.json" ] || { echo "fehlt: $ZO/liste.json"; exit 1; }
 sudo docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "Image $IMAGE fehlt"; exit 1; }
 sudo -n true 2>/dev/null || { echo "sudo: Passwort nötig, erst sudo -v ausführen"; exit 1; }
+# sudo gilt nur für das Terminal, in dem "sudo -v" lief: reißt die SSH-Verbindung ab, scheitert jeder weitere
+# docker-Schritt mit "A terminal is required" (15.12.2026). Deshalb vor jedem Schritt prüfen und sauber abbrechen.
+sudo_da() { sudo -n true 2>/dev/null || { echo "$(date +%T) ABBRUCH: sudo-Freigabe weg (SSH-Verbindung abgerissen?). In tmux neu starten, siehe Kopf."; exit 1; }; }
 ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) & KA=$!
 trap 'kill $KA 2>/dev/null' EXIT
 mkdir -p "$P" && cd "$P" || exit 1
@@ -31,7 +37,7 @@ PY
 N=$(echo "$S" | tr ',' '\n' | grep -c .)
 echo "$(date +%T) Start $SHOP, Image $IMAGE, $N Artikel"
 if [ -n "$NUR_NEU" ]; then
-  [ -f zusatz/zusatzbilder.json ] && [ -f motivwahl/motivwahl.json ] || { echo "NUR_NEU: zusatz oder motivwahl fehlt"; exit 1; }
+  [ -f zusatz/zusatzbilder.json ] || { echo "NUR_NEU: zusatz/zusatzbilder.json fehlt"; exit 1; }
   rm -rf auftraege medien
 else
   rm -rf auftraege zusatz motivwahl medien
@@ -46,7 +52,10 @@ if [ -z "$NUR_NEU" ]; then
   echo "$(date +%T) == Zusatzbilder (dauert am längsten) =="
   (cd "$REPO" && nice -n 10 ~/zusatzbilder-lauf/venv/bin/python -m renderer.zusatzbilder "$ZO/liste.json" "$ORIG" "$ZO/artikel" --ausgabe "$P/zusatz" --cache "$P/shopbilder" --auftraege "$P/auftraege" --nur "$S" --ohne-bogen 2>&1 | grep --line-buffered -v RuntimeWarning > "$P/zusatz.log")
   tail -3 zusatz.log; chmod -R a+rwX zusatz
+fi
+if [ -z "$NUR_NEU" ] || [ ! -f motivwahl/motivwahl.json ]; then
   echo "$(date +%T) == Motivwahl =="
+  sudo_da
   sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
     -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/auftraege":/auf:ro -v "$P/motivwahl":/aus "$IMAGE" \
     python3 -m renderer.motivwahl /zo/liste.json /orig --ausgabe /aus --auftraege /auf --nur "$S" --ohne-bogen > motivwahl.log 2>&1
@@ -71,6 +80,7 @@ echo "$(date +%T) == Medienordner =="
 STRENG=""; [ "$SHOP" = elfenidee ] && STRENG=--namen-streng      # ZIP mit fremdem Namen: Fehler statt falscher Animation
 TON=${TON:-$REPO/ton/probe-02.mp3}
 [ -f "$TON" ] || { echo "Ton fehlt: $TON"; exit 1; }
+sudo_da
 sudo docker run --rm --network none -u 1000:1000 --cpus 3 \
   -v "$ORIG":/orig:ro -v "$ZO":/zo:ro -v "$P/motivwahl":/mw:ro -v "$P/zusatz":/zu:ro \
   -v "$P/auftraege":/auf:ro -v "$P/medien":/medien -v "$P/bewertungen.json":/bew.json:ro -v "$TON":/ton.mp3:ro "$IMAGE" \
