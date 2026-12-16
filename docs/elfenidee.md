@@ -64,7 +64,8 @@ Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolg
 **Stand 16.12.2026:** Dienst (Image `5d45093`), Plugin, `medien-bot` und beide Workflows eingerichtet (Error-Workflow „VPS – Fehlermeldung“).
 Galerie in Grundform E und ohne Ton (Entscheidung Clemens 15.12.2026, siehe `docs/qualitaet-phase5.md`), geprüft mit Probe 8.
 Erster Abgleich von Hand 05:32 MEZ: 10 Videos ohne Fehler, von Clemens angesehen und freigegeben. Galerie von Hand 05:58 MEZ (Succeeded, 10 Videos
-in der Mediathek und an den Produkten) als erster Produktivtest; die Workflows bleiben **unveröffentlicht** und `anzahl` auf 10, bis Clemens den Test abnimmt.
+in der Mediathek und an den Produkten) als erster Produktivtest; die Workflows bleiben **unveröffentlicht** und `anzahl` auf 10.
+Die übrigen 434 Artikel folgen erst nach der **Freigabe durch Beate von elfenidee** (Clemens, 16.12.2026).
 
 ## Offen
 
