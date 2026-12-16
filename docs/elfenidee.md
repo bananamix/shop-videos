@@ -43,7 +43,7 @@ Zwölf Probeartikel (Galerie, drei Grundformen) bei adm-cab gerendert. Rückmeld
 - Private Artikel: Die Store API liefert sie nicht, sie kommen deshalb nicht in den Eingang (Rückfrage an Clemens, welcher Artikel gemeint war).
 - Bewertungen: nur bei Artikeln mit passender 5-Sterne-Bewertung und nicht in der Grundform Kamerafahrt.
 
-## Schritt 5: Dienst und n8n (15./16.12.2026)
+## Schritt 5: Dienst und n8n (15./16.12.2026, Hochladen aller Videos läuft)
 
 Probe von Clemens freigegeben (PR 71, Ton 15 %, alle Drehungen fest). Reihenfolge, jeder Teil als Befehlsblock für `adm-cab`:
 
@@ -66,6 +66,24 @@ Galerie in Grundform E und ohne Ton (Entscheidung Clemens 15.12.2026, siehe `doc
 Erster Abgleich von Hand 05:32 MEZ: 10 Videos ohne Fehler, von Clemens angesehen und freigegeben. Galerie von Hand 05:58 MEZ (Succeeded, 10 Videos
 in der Mediathek und an den Produkten) als erster Produktivtest; die Workflows bleiben **unveröffentlicht** und `anzahl` auf 10.
 Die übrigen 434 Artikel folgen erst nach der **Freigabe durch Beate von elfenidee** (Clemens, 16.12.2026).
+
+**Freigabe 16.12.2026:** Beate hat die 10 Videos freigegeben; alle übrigen Videos werden hochgeladen (Clemens).
+Vorgehen wie beim elvesideas-Neuaufbau (`docs/server.md`, „Großer Stapel von Hand“), aber in Stapeln zu **100**:
+
+| Stapel | Artikel | Rendern (≈ 50 s je Video) | Galerie in n8n |
+|---|---|---|---|
+| 1–4 | je 100 | ≈ 85 min | ≈ 6 min, ≈ 800 MB |
+| 5 | 34 | ≈ 30 min | ≈ 2 min |
+
+1. Dienst `renderer-elfenidee` einmalig mit `--stapel 100` (Sicherung `docker-compose.yml.bak-20261216b`).
+2. Je Stapel: Abgleich mit `anzahl` 100 von Hand (im Editor gespeichert, nicht veröffentlicht), warten bis `fertig` die Zahl
+   „beauftragt“ erreicht, ohne Einträge in `fehler/`; dann Galerie mit `anzahl` 100 **einmal** von Hand; nach „Succeeded“ warten,
+   bis `fertig` wieder 0 ist (Renderer hat verbucht), erst dann der nächste Stapel.
+3. Zum Schluss: Stapel im Dienst zurück (ohne `--stapel`), `anzahl` 30 in beiden Workflows, beide **veröffentlichen**
+   (00:40/01:40 MEZ, danach nur noch geänderte Artikel).
+
+Größere Stapel nicht: Die Galerie hält alle Videos eines Laufs im Speicher von n8n (77 Videos: 606 MB).
+Alternative ohne Aufsicht: Workflows mit `anzahl` 30 veröffentlichen, rund 15 Nächte.
 
 ## Offen
 
