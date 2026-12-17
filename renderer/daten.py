@@ -116,6 +116,7 @@ class Produkt:
     attribute: dict[str, list[str]]
     bild_ids: list[int]
     roh: dict = field(repr=False, default_factory=dict)
+    name_video: str = ""   # auftrag.yml: name_video – kürzerer Name für die Texte im Video, wenn der Shopname nicht auf 2 Zeilen passt
 
     @classmethod
     def aus_store_api(cls, daten: dict) -> "Produkt":
@@ -278,7 +279,7 @@ class Produkt:
         return " ".join("#" + h for h in tags)
 
     def platzhalter_de(self, stil: dict) -> dict[str, str]:
-        kurz = kurzname_de(self.name)
+        kurz = kurzname_de(self.name_video or self.name)
         gratis = self.ist_gratis_de()
         return {
             "name": self.name,
@@ -301,7 +302,7 @@ class Produkt:
     def platzhalter(self, stil: dict) -> dict[str, str]:
         if stil.get("sprache") == "de":
             return self.platzhalter_de(stil)
-        kurz = kurzname(self.name)
+        kurz = kurzname(self.name_video or self.name)
         return {
             "name": self.name,
             "name_satz": satzanfang(kurz),

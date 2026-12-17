@@ -6,6 +6,7 @@ Der Artikelordner enthält produkt.json (Store API) und bilder/. Optional auftra
   ohne_bilder: [856]            # Bild-IDs nicht verwenden
   mit_bilder: [870]             # Bild trotz Datenblatt-Erkennung verwenden
   video: false                  # Artikel überspringen
+  name_video: ITH Gotteslob Einband   # kürzerer Name in den Videotexten (nur dort; Titel, Dateiname und SEO bleiben)
 
 Mit `medien` (Ordner <slug> aus renderer.medien: stick.<endung>, stick.yml, zusatz/NN.jpg) entsteht das Galerie-Video
 im neuen Stil (renderer.prototyp) mit Sticksimulation und Zusatzfotos; ohne bleibt es beim bisherigen Schnitt (clip.py).
@@ -193,6 +194,8 @@ def verarbeiten(ordner: Path, shop: str, datum: dt.date, ausgabe: Path,
     auftrag = yaml.safe_load(auftrag_datei.read_text(encoding="utf-8")) if auftrag_datei.exists() else {}
     if auftrag.get("video") is False:
         return [f"{produkt.slug}: übersprungen (video: false)"]
+    if auftrag.get("name_video"):
+        produkt.name_video = str(auftrag["name_video"])
     werte = produkt.platzhalter(stil)
     meldungen: list[str] = []
     bilder = bilder_laden(ordner, produkt, set(auftrag.get("ohne_bilder", [])),
