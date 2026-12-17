@@ -146,13 +146,13 @@ class TestShopdaten(unittest.TestCase):
         p = api_produkt(short_description="<p>Size in cm: 9,70 x 16,63<br>Size in inch: 3,8 x 6,5<br>"
                                           "Colours: 11<br>Stitches: 22500</p>")
         self.assertEqual(p.masse_text(), "Size: 9.7 × 16.6 cm (3.8 × 6.5 in)")
-        self.assertEqual(p.stiche_text(), "11 colours · 22500 stitches")
+        self.assertEqual(p.stiche_text(), "11 colours · approx. 22500 stitches")
 
     def test_zoll_aus_cm_berechnet(self):
         # im Shop steht hier "Size in inch: 8,92 x 5,00" – passt nicht zu den cm
         p = api_produkt(short_description="Size in cm: 19,99 x 25,12 Size in inch: 8,92 x 5,00 Colors: 18 Stitches: 33.120")
         self.assertEqual(p.masse_text(), "Size: 20 × 25.1 cm (7.9 × 9.9 in)")
-        self.assertEqual(p.stiche_text(), "18 colours · 33120 stitches")
+        self.assertEqual(p.stiche_text(), "18 colours · approx. 33120 stitches")
 
     def test_spannen_und_sets_ohne_masse(self):
         for kurz in ("Size in cm: 8,43 x 6,30 – 8,54 x 6,52 Size in inch: 3,3 x 2,5 – 3,4 x 2,6 Colors: 2 – 6 "

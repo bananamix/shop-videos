@@ -331,29 +331,29 @@ class KennzahlenTest(unittest.TestCase):
         self.assertEqual(sticksim.spruenge(muster(150)), (1, 0))   # 15 mm: Sprungstich
 
     def test_zeile_fuer_die_collage(self):
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "11800 stitches · 10 colours")
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "49300 stitches · 13 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784}), "approx. 11800 stitches · 10 colours")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303}), "approx. 49300 stitches · 13 colours")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}),
-                         "11800 stitches · 10 colours · no jump stitches")
+                         "approx. 11800 stitches · 10 colours · no jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 13, "stiche": 49303, "spruenge": 0, "schnitte": 7}),
-                         "49300 stitches · 13 colours · 7 jump stitches")  # Wege mit Fadenschnitt zählen als Sprungstich, „trims“ steht nicht da
+                         "approx. 49300 stitches · 13 colours · 7 jump stitches")  # Wege mit Fadenschnitt zählen als Sprungstich, „trims“ steht nicht da
         self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 900, "spruenge": 2, "schnitte": 1}),
-                         "900 stitches · 3 colours · 3 jump stitches")
+                         "approx. 900 stitches · 3 colours · 3 jump stitches")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 2, "stiche": 500, "spruenge": 1}),
-                         "500 stitches · 2 colours · 1 jump stitch")
-        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "900 stitches · 1 colour")
+                         "approx. 500 stitches · 2 colours · 1 jump stitch")
+        self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900}), "approx. 900 stitches · 1 colour")
 
     def test_zeile_deutsch(self):   # elfenidee (stil.yml: sprache: de)
         self.assertEqual(sticksim.kennzahlen_text({"farben": 10, "stiche": 11784, "spruenge": 0}, "de"),
-                         "11.800 Stiche · 10 Farben · keine Sprungstiche")
+                         "ca. 11.800 Stiche · 10 Farben · keine Sprungstiche")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 1, "stiche": 900, "spruenge": 1}, "de"),
-                         "900 Stiche · 1 Farbe · 1 Sprungstich")
+                         "ca. 900 Stiche · 1 Farbe · 1 Sprungstich")
         self.assertEqual(sticksim.kennzahlen_text({"farben": 3, "stiche": 49303, "spruenge": 2, "schnitte": 1}, "de"),
-                         "49.300 Stiche · 3 Farben · 3 Sprungstiche")
+                         "ca. 49.300 Stiche · 3 Farben · 3 Sprungstiche")
 
     def test_zeile_kommt_immer_in_die_collage(self):
         from renderer.render import mit_stickzeile
-        z = "11830 stitches · 9 colours"
+        z = "approx. 11830 stitches · 9 colours"
         voll = {"hook": ["X"], "info": ["Machine embroidery design", "Size: 9.7 × 9.4 cm", "Formats: dst · pes"]}
         self.assertEqual(mit_stickzeile(voll, z, 4)["info"][-1], z)
         voll["info"].append("4 sizes")

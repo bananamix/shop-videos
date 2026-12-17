@@ -203,7 +203,7 @@ class Produkt:
         if farben:
             teile.append(f"{farben} colour" + ("s" if farben > 1 else ""))
         if stiche:
-            teile.append(f"{stiche} stitches")
+            teile.append(f"approx. {stiche} stitches")
         return " · ".join(teile)
 
     def hashtags(self) -> str:
