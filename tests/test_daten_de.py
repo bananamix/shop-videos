@@ -21,6 +21,21 @@ class DatenDe(unittest.TestCase):
         self.assertEqual(kurzname_de("Rabenmond – Stickdatei"), "Rabenmond")
         self.assertEqual(kurzname_de("ITH Stickdatei Stern Anhänger"), "Stern Anhänger")
 
+    def test_name_video_kuerzt_nur_die_videotexte(self):
+        """auftrag.yml name_video (ith-gotteslob-einband_blanko, 17.12.2026): sonst passt der Name nicht auf 2 Zeilen."""
+        from pathlib import Path
+        from renderer.vorlagen import VorlagenFehler, alle_vorlagen, texte
+        wurzel = Path(__file__).resolve().parent.parent
+        vorlage = next(v for v in alle_vorlagen(wurzel / "vorlagen" / "elfenidee") if v.name == "standard")
+        p = produkt("ITH Stickdatei Gotteslob/ev.Gesangsbuch-Einband blanko")
+        with self.assertRaises(VorlagenFehler):
+            texte(vorlage, p.platzhalter(self.STIL))
+        p.name_video = "ITH Gotteslob Einband"
+        w = p.platzhalter(self.STIL)
+        self.assertEqual(w["name_satz"], "ITH Gotteslob Einband")
+        self.assertEqual(w["name"], "ITH Stickdatei Gotteslob/ev.Gesangsbuch-Einband blanko")  # Shopname bleibt
+        texte(vorlage, w)  # wirft nicht mehr
+
     def test_einzelmotiv(self):
         p = produkt("Stickdatei Katze 10 x 10 cm", beschreibung="Motivgröße: 8,42 x 9,69 cm Farben: 6 Stiche: ca. 9865")
         w = p.platzhalter(self.STIL)
