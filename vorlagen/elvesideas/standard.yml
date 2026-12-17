@@ -15,7 +15,7 @@ szenen:
     - text: "{art}"
     - text: "{varianten}"
     - text: "{masse}"
-    - text: "Formats: {formate}"
+    - text: ["Formats: {formate}", "{formate}"]   # neun Formate passen nur ohne Beschriftung auf 2 Zeilen
     - text: "{stiche}"
   ende:                      # 17,25–22,5 s, Abschluss mit Logo
     - text: "Download now"
