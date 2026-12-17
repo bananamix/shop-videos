@@ -94,6 +94,20 @@ schreibgeschützt `./medien` als `/medien` (Compose) und startet mit `--medien /
   32 s je Video, 411 MB Spitzenspeicher (Limit 1 GB).
 - **Hochladen** wie bisher durch n8n; der neue Stil ändert das Protokoll nicht.
 
+### Großer Stapel von Hand (16.12.2026)
+
+Wenn viele Artikel auf einmal neu sollen (z. B. nach einer Stiländerung), statt vieler Nächte:
+
+1. Im Dienst `--stapel <n>` an den `command` hängen (nur dieser Dienst, Compose-Datei vorher sichern), `docker compose up -d <dienst>`.
+   Ohne die Option nimmt der Dienst höchstens 30 Aufträge je Abgleich an.
+2. In n8n `anzahl` = n in Abgleich und Galerie, **nur speichern, nicht veröffentlichen**: ein Start von Hand nimmt den Stand im Editor,
+   die Nachtläufe die veröffentlichte Fassung (gelber Punkt an „Publish“ = Editor weicht ab).
+3. Abgleich von Hand, warten bis `fertig` = „beauftragt“ (ABGLEICH-Zeile im Log), Galerie einmal von Hand, warten bis `fertig` = 0.
+4. Zurück: Option entfernen, Dienst neu starten, `anzahl` 30 speichern (bei gelbem Punkt veröffentlichen).
+
+Grenze ist der Speicher von n8n: Die Galerie hält alle Videos eines Laufs (77 Videos: 606 MB, 4 min 40 s). Höchstens etwa 100 je Stapel.
+Nach `docker compose up -d` beginnt das Log des Containers neu: `HOCH`-Zeilen davor zählt `docker logs` nicht mehr.
+
 ### Massenlauf von Hand (08.12.2026)
 
 Fünf Läufe (10, 30, 30, 30 und 9 Artikel, der erste zur Probe) an einem Vormittag, 107 Artikel, 0 Fehler. Je Lauf:
