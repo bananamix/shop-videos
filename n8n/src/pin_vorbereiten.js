@@ -8,7 +8,7 @@ if (!e.slug) fehler.push('in „Einstellungen“ den Artikelordner (slug) eintra
 if (!p.titel || p.titel.length > 100) fehler.push('Titel fehlt oder ist zu lang');
 if (!p.beschreibung || p.beschreibung.length > 800) fehler.push('Beschreibung fehlt oder ist zu lang');
 if ((p.alt_text || '').length > 500) fehler.push('Alt-Text zu lang');
-if (!/^https:\/\//.test(p.link || '')) fehler.push('Link zur Produktseite fehlt');
+if (e.mit_link && !/^https:\/\//.test(p.link || '')) fehler.push('Link zur Produktseite fehlt');
 if (!video) fehler.push('kein Video in seo.json');
 if (fehler.length) throw new Error(`Pin ${e.slug}: ${fehler.join('; ')}`);
 return [{ json: {

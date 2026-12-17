@@ -46,6 +46,12 @@
               "name": "titelbild_sekunde",
               "value": 3,
               "type": "number"
+            },
+            {
+              "id": "d68cf76b-fe4b-58bc-afc9-95ddc74e30f0",
+              "name": "mit_link",
+              "value": false,
+              "type": "boolean"
             }
           ]
         },
@@ -59,7 +65,7 @@
         220,
         0
       ],
-      "notes": "slug: Ordner unter jobs/pinterest/ (Video + seo.json). board: Name; leer = erstes Board. api: Sandbox für Trial, nach dem Upgrade https://api.pinterest.com/v5"
+      "notes": "slug: Ordner unter jobs/pinterest/ (Video + seo.json). board: Name; leer = erstes Board. api: Sandbox für Trial, nach dem Upgrade https://api.pinterest.com/v5. mit_link: in der Sandbox lehnt Pinterest Pins mit Link ab (Test 17.12.2026), nach dem Upgrade auf true"
     },
     {
       "parameters": {
@@ -124,7 +130,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Pinterest: Pin-Angaben aus seo.json prüfen (Grenzen der Pinterest-API: Titel 100, Beschreibung 800, Alt-Text 500).\nconst e = $('Einstellungen').first().json;\nconst seo = $input.first().json.data || {};\nconst p = seo.pinterest || {};\nconst video = ((seo.dateien || {}).galerie || {}).video;\nconst fehler = [];\nif (!e.slug) fehler.push('in „Einstellungen“ den Artikelordner (slug) eintragen');\nif (!p.titel || p.titel.length > 100) fehler.push('Titel fehlt oder ist zu lang');\nif (!p.beschreibung || p.beschreibung.length > 800) fehler.push('Beschreibung fehlt oder ist zu lang');\nif ((p.alt_text || '').length > 500) fehler.push('Alt-Text zu lang');\nif (!/^https:\\/\\//.test(p.link || '')) fehler.push('Link zur Produktseite fehlt');\nif (!video) fehler.push('kein Video in seo.json');\nif (fehler.length) throw new Error(`Pin ${e.slug}: ${fehler.join('; ')}`);\nreturn [{ json: {\n  slug: e.slug, ordner: `${e.jobs}/pinterest/${e.slug}`, video,\n  titel: p.titel, beschreibung: p.beschreibung, alt_text: p.alt_text || '', link: p.link,\n} }];\n"
+        "jsCode": "// Pinterest: Pin-Angaben aus seo.json prüfen (Grenzen der Pinterest-API: Titel 100, Beschreibung 800, Alt-Text 500).\nconst e = $('Einstellungen').first().json;\nconst seo = $input.first().json.data || {};\nconst p = seo.pinterest || {};\nconst video = ((seo.dateien || {}).galerie || {}).video;\nconst fehler = [];\nif (!e.slug) fehler.push('in „Einstellungen“ den Artikelordner (slug) eintragen');\nif (!p.titel || p.titel.length > 100) fehler.push('Titel fehlt oder ist zu lang');\nif (!p.beschreibung || p.beschreibung.length > 800) fehler.push('Beschreibung fehlt oder ist zu lang');\nif ((p.alt_text || '').length > 500) fehler.push('Alt-Text zu lang');\nif (e.mit_link && !/^https:\\/\\//.test(p.link || '')) fehler.push('Link zur Produktseite fehlt');\nif (!video) fehler.push('kein Video in seo.json');\nif (fehler.length) throw new Error(`Pin ${e.slug}: ${fehler.join('; ')}`);\nreturn [{ json: {\n  slug: e.slug, ordner: `${e.jobs}/pinterest/${e.slug}`, video,\n  titel: p.titel, beschreibung: p.beschreibung, alt_text: p.alt_text || '', link: p.link,\n} }];\n"
       },
       "id": "33800ea3-e6c2-5251-aad9-6d4bf49389eb",
       "name": "Pin vorbereiten",
@@ -378,7 +384,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Pinterest: Verarbeitung des Videos. Höchstens 40 Abfragen (rund 7 Minuten), dann Fehler.\nconst s = $input.first().json;\nconst st = String(s.status || '');\nif (st === 'failed') throw new Error(`Pinterest hat das Video nicht angenommen (Status failed)`);\nconst fertig = st === 'succeeded';\nif (!fertig && $runIndex >= 40) throw new Error(`Pinterest verarbeitet das Video zu lange (Status ${st})`);\nreturn [{ json: { fertig, status: st, versuch: $runIndex + 1 } }];\n"
+        "jsCode": "// Pinterest: Verarbeitung des Videos. Höchstens 60 Abfragen (rund 10 Minuten; im Test dauerte es 20 Abfragen), dann Fehler.\nconst s = $input.first().json;\nconst st = String(s.status || '');\nif (st === 'failed') throw new Error(`Pinterest hat das Video nicht angenommen (Status failed)`);\nconst fertig = st === 'succeeded';\nif (!fertig && $runIndex >= 60) throw new Error(`Pinterest verarbeitet das Video zu lange (Status ${st})`);\nreturn [{ json: { fertig, status: st, versuch: $runIndex + 1 } }];\n"
       },
       "id": "4faf4d35-baa0-5d24-abcd-173479849301",
       "name": "Status prüfen",
@@ -431,7 +437,7 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Pin vorbereiten').first().json.titel, description: $('Pin vorbereiten').first().json.beschreibung, link: $('Pin vorbereiten').first().json.link, alt_text: $('Pin vorbereiten').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: Number($('Einstellungen').first().json.titelbild_sekunde) } }) }}"
+        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Pin vorbereiten').first().json.titel, description: $('Pin vorbereiten').first().json.beschreibung, ...($('Einstellungen').first().json.mit_link ? { link: $('Pin vorbereiten').first().json.link } : {}), alt_text: $('Pin vorbereiten').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: Number($('Einstellungen').first().json.titelbild_sekunde) } }) }}"
       },
       "id": "106b2e2a-8ec2-5bfe-a6f1-0b5aef8b224f",
       "name": "Pin anlegen",

@@ -54,3 +54,11 @@ Video-Pin in vier Schritten: Medien-Upload anmelden (`POST /v5/media`, Typ video
 ## Upgrade auf Standard (Formular, 17.12.2026)
 
 Das Formular verlangt ein **Demo-Video**: wie die App Pinterest-Nutzer anmeldet, die Hauptfunktionen, optional Sprachausgabe. Außerdem Name, Unternehmen, Website, Datenschutz-Link, Zweck, Anwendungsfälle und Zielgruppe. Ehrlich ausfüllen: Anwendungsfälle nur **Erstellung und Planung von Pins** (und ggf. Berichte), nicht Anzeigenkampagnen oder Nutzer-App; Zielgruppe nur das eigene Unternehmen, nicht „Werbetreibende“ oder „Content-Creators“. Zweck sinngemäß: „Automatisches Veröffentlichen eigener Produkt-Video-Pins im eigenen Konto, nach manueller Freigabe, höchstens ein Pin pro Tag.“ Demo-Video: Anmeldung/Token erzeugen, Workflow starten, Pin im Konto zeigen.
+
+## Ergebnis des Trial-Tests (17./18.12.2026)
+
+Von Hand in n8n, Sandbox, Artikel `3d-drachentriquetra`: Anmeldung mit dem Sandbox-Zugriffstoken (Header `Authorization: Bearer …`, in n8n als Credential), Board gefunden oder angelegt, Medien anmelden, Upload in den Speicher von Pinterest, Verarbeitung (Status `succeeded` nach 20 Abfragen à 10 s, rund 3,5 Minuten bei 5,6 MB), **Pin angelegt** (`is_standard: true`).
+
+- **Mit `link` lehnt Pinterest den Pin in der Sandbox ab:** HTTP 400, Code 1, „Sorry! This site doesn't allow you to save Pins.“ Die Produktseite ist erreichbar (200, auch für den Pinterest-Bot), `robots.txt` sperrt nichts, kein `nopin`. Ohne `link` klappt es. Ob es an der Sandbox liegt oder an der Domain, ist offen: nach dem Upgrade auf Standard mit `mit_link: true` erneut prüfen. Geht es auch dann nicht, Domain und Seitenmarkup (Pinterest-Tags, Sicherheits-Plugins) prüfen.
+- Der Workflow hat dafür die Einstellung `mit_link` (Standard `false`).
+- Fehler `Authorization failed` bei „Boards laden“ kam vom Wert des Credentials: `Bearer ` (mit Leerzeichen) plus Token.

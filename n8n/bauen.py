@@ -257,14 +257,15 @@ def pinterest_test(shop: Shop) -> dict:
     w = Workflow(f"Shop {shop.name} – Pinterest Test (Trial)")
     h = w.knoten("Von Hand starten", "n8n-nodes-base.manualTrigger", 1, (0, 0))
     felder = [("api", PIN_API, "string"), ("jobs", shop.jobs, "string"), ("slug", "", "string"),
-              ("board", "", "string"), ("titelbild_sekunde", 3, "number")]
+              ("board", "", "string"), ("titelbild_sekunde", 3, "number"), ("mit_link", False, "boolean")]
     e = w.knoten("Einstellungen", "n8n-nodes-base.set", 3.4, (220, 0), {
         "mode": "manual",
         "assignments": {"assignments": [
             {"id": str(uuid.uuid5(NS, f"{w.name}/feld/{n}")), "name": n, "value": v, "type": t} for n, v, t in felder]},
         "options": {},
     }, notes="slug: Ordner unter jobs/pinterest/ (Video + seo.json). board: Name; leer = erstes Board. "
-             "api: Sandbox für Trial, nach dem Upgrade https://api.pinterest.com/v5")
+             "api: Sandbox für Trial, nach dem Upgrade https://api.pinterest.com/v5. "
+             "mit_link: in der Sandbox lehnt Pinterest Pins mit Link ab (Test 17.12.2026), nach dem Upgrade auf true")
     gm = w.knoten("Gepostet-Marke lesen", "n8n-nodes-base.readWriteFile", 1, (440, 0), {
         "fileSelector": f"={JOBS_AUSDRUCK}/pinterest/{{{{ $json.slug }}}}/gepostet.json",
         "options": {"dataPropertyName": "data"}}, alwaysOutputData=True)
@@ -299,7 +300,7 @@ def pinterest_test(shop: Shop) -> dict:
                      "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, "
                      "title: $('Pin vorbereiten').first().json.titel, "
                      "description: $('Pin vorbereiten').first().json.beschreibung, "
-                     "link: $('Pin vorbereiten').first().json.link, "
+                     "...($('Einstellungen').first().json.mit_link ? { link: $('Pin vorbereiten').first().json.link } : {}), "
                      "alt_text: $('Pin vorbereiten').first().json.alt_text, "
                      "media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, "
                      "cover_image_key_frame_time: Number($('Einstellungen').first().json.titelbild_sekunde) } }) }}")

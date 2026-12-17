@@ -103,6 +103,9 @@ class TestPinterest(unittest.TestCase):
                  self.knoten["Einstellungen"]["parameters"]["assignments"]["assignments"]}
         self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5")
         self.assertEqual(werte["slug"], "")
+        self.assertIs(werte["mit_link"], False)
+        body = self.knoten["Pin anlegen"]["parameters"]["jsonBody"]
+        self.assertIn("mit_link ? { link:", body)
 
     def test_pinterest_ziele(self):
         """Anfragen nur an die eingestellte API (mit Zugangsdaten aus n8n) oder an die Upload-Adresse von Pinterest."""
@@ -194,7 +197,7 @@ class TestCode(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node fehlt")
 class TestPinterestCode(unittest.TestCase):
-    EIN = {"api": "https://api-sandbox.pinterest.com/v5", "jobs": "/j", "slug": "a", "board": ""}
+    EIN = {"api": "https://api-sandbox.pinterest.com/v5", "jobs": "/j", "slug": "a", "board": "", "mit_link": True}
     SEO = {"pinterest": {"titel": "Vogel – Stickdatei", "beschreibung": "Text", "alt_text": "Alt",
                          "link": "https://elfenidee.com/vogel/"},
            "dateien": {"galerie": {"video": "v.mp4"}}}
@@ -208,6 +211,9 @@ class TestPinterestCode(unittest.TestCase):
 
     def test_pin_vorbereiten_fehler(self):
         self.assertIn("slug", self.vorbereiten(ein=dict(self.EIN, slug=""))["fehler"])
+        ohne = dict(self.SEO, pinterest=dict(self.SEO["pinterest"], link=""))
+        self.assertIn("Link", self.vorbereiten(ohne)["fehler"])
+        self.assertIn("ok", self.vorbereiten(ohne, dict(self.EIN, mit_link=False)), "Sandbox: ohne Link erlaubt")
         schlecht = dict(self.SEO, pinterest=dict(self.SEO["pinterest"], titel="x" * 101, link="http://x"))
         f = self.vorbereiten(schlecht)["fehler"]
         self.assertIn("Titel", f)
