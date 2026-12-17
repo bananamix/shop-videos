@@ -12,14 +12,14 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis und **ungeprüft**; vor dem
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
-| Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; **E-Mail unbestätigt**, Boards offen |
+| Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | ❌ keine App, kein Token |
 | Workflow „Pinterest posten“ | ❌ |
 
 ## Reihenfolge
 
 1. **Clemens, ohne Code (jetzt):**
-   - E-Mail-Adresse des elfenidee-Kontos bestätigen.
+   - ~~E-Mail-Adresse bestätigen~~ erledigt (17.12.2026).
    - Boards festlegen (Vorschlag: ein Board je Motivgruppe wie Tiere, Weihnachten, Ostern, Blumen, Gratis-Stickdateien; je Artikel genau ein Board, Zuordnung über Kategorie oder Tag).
    - Deutsche Pin-Texte an 5 bis 10 Artikeln ansehen und freigeben (Liste kommt aus Schritt 3).
 2. **Clemens, Pinterest-Entwicklerportal:** App anlegen (Konto elfenidee), Zugriff beantragen. Vermutlich gilt zuerst „Trial“ (Pins nur im Sandbox-Modus sichtbar), echte Pins brauchen „Standard“ nach Prüfung durch Pinterest (meist mit Demo-Video). Das kann Tage dauern, deshalb früh beantragen. Token und App-Schlüssel nur in n8n eintragen, nirgends sonst (Regel 1).
