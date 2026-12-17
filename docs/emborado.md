@@ -1,106 +1,117 @@
 # emborado.de: Regelwerk für Artikel aus dem elfenidee-Shop
 
-Stand: 17.12.2026 · Entwurf, **nichts hochgeladen, nichts veröffentlicht** (Regel 2). Hochladen und Freigeben macht Clemens in der Oberfläche;
-ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/offene-punkte-details.md`, Punkt 17).
+Stand: 17.12.2026 · Entwurf, **nichts hochgeladen, nichts veröffentlicht** (Regel 2). Hochladen und Freigeben macht Beate beziehungsweise Clemens in der Oberfläche;
+ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/offene-punkte-details.md`, Punkt 17). Anfrage an `info@emborado.de` am 17.12.2026 von Clemens verschickt, Antwort offen.
 
 ## Entscheidungen von Clemens (17.12.2026)
 
-1. **Keine Größenvarianten bei emborado.** Von jedem Artikel kommt nur die **kleinste Variante** (kleinster Rahmen) und nur deren Dateien.
-2. **Höchstens 100 Artikel.** Das Kontingent reicht dafür; mehr wäre nicht gewollt: elfenidee hätte sonst schnell mehr Motive als alle anderen Anbieter zusammen, das käme nicht gut an.
-3. **Beate prüft jede einzelne Datei** und gibt jedes Motiv **selbst** für den Marktplatz frei. Wir legen nur vor; nichts wird sichtbar geschaltet.
-4. **Umrechnung: 100 Taler = 10 EUR**, also 1 Taler = 0,10 €.
+1. **Keine Größenvarianten bei emborado.** Von jedem Artikel kommt nur die **kleinste Variante** (kleinster Rahmen) und nur deren Dateien, als **einzige Variante** des Motivs.
+2. **Höchstens 100 Artikel.** Mehr wäre nicht gewollt: elfenidee hätte sonst mehr Motive als alle anderen Anbieter zusammen.
+3. **13 Motive hat Beate schon von Hand angelegt, sie bleiben** (auch mit zwei Größen und Paket-Rabatt, siehe unten). Sie zählen mit: **87 neue**.
+4. **Beate prüft jede einzelne Datei** und gibt jedes Motiv **selbst** frei. Wir legen nur vor; nichts wird sichtbar geschaltet.
+5. **Preis in Talern = Shop-Preis in Euro × 100** (4,90 € → 490 Taler; Clemens hat das am 17.12. zweimal bestätigt). Die Preisseite des Motivs „Elfenkritzeleien Christbäumchen“ zeigt 490 Taler für 10×10 (Shop 4,90 €).
+6. **Auswahl der 100:** nach dem **mittleren Jahresumsatz** auf elfenidee. Das Veröffentlichungsjahr zählt (Jahre vor 2026 voll, 2026 anteilig; Artikel von 2026 nur, wenn der Jahresumsatz reicht). Größen-Duplikate (dasselbe Motiv als eigener Artikel je Größe) werden zusammengelegt, es bleibt die kleinste. Große Sets bleiben, wenn der Umsatz hoch ist. **Die Umsatzzahlen stehen nicht im Repo.**
+7. **Noch offen (später):** Motivvarianten (zum Beispiel Obst mit 24 Sorten), „kommerziell nutzbar“ und „Rechtliches des Designers“ für alle Artikel.
+8. Gratis-Artikel (Preis 0, 9 Stück) entfallen: emborado verlangt Preise über 0.
 
 ## Grundlagen und was davon belegt ist
 
 | Quelle | Befund | Belastbarkeit |
 |---|---|---|
-| Öffentliche Programmdateien von `app.emborado.de` (Texte der Oberfläche, Feldnamen) | Aufbau Motiv → Shop-Eintrag → Varianten, Regeln, Fehlermeldungen (unten) | gut, aber nur gelesen, nicht ausprobiert |
-| elfenidee-Shop, Store API (465 Artikel, 17.12.2026) | Produktarten, Größen, Sets, Preise, Kategorien | gut |
-| Clemens am 17.12.2026 | Dateien zuerst unter „Meine Stickmotive“ hochladen, danach als Händler freigeben; Texte kürzer als im Shop, Bilder wie im Shop mit Logo | Aussage |
-| **Nicht gesehen** | Die 13 Motive von Clemens bei emborado (Login nötig), die Inhalte der ZIPs (liegen bei `adm-cab`, nicht im Repo) | offen |
-
-Die Regeln unten sind deshalb ein **Vorschlag**. Wo die Motive von Clemens oder ein Probe-Upload etwas anderes zeigen, gilt das.
+| Öffentliche Programmdateien von `app.emborado.de` (Texte der Oberfläche, Feldnamen) | Aufbau Motiv → Shop-Eintrag → Varianten, Regeln, Fehlermeldungen | gut |
+| Screenshots von Clemens zum Motiv „Elfenkritzeleien Christbäumchen“ (17.12.2026) | Felder, Zuordnung, Preise, Zusatzdateien, technische Details | gut, **ein** Motiv von 13 |
+| elfenidee-Shop, Store API (465 Artikel, 17.12.2026) und Download-Dateien (WooCommerce, Export bei `adm-cab`) | Produktarten, Größen, Sets, Preise, Kategorien, ZIP-Namen | gut |
+| Bestellungen (HPOS) | Jahresumsatz je Artikel für die Auswahl | gut, nicht im Repo |
+| **Nicht gesehen** | Die übrigen 12 Motive bei emborado; `app.emborado.de/api` antwortet auf Abfragen mit dem Token der Browser-Sitzung mit 401 (Token läuft nach etwa einer Stunde ab) | offen |
 
 ## Wie emborado Artikel aufbaut
 
-- **Motiv** (Menü „Meine Stickmotive“): Dateien werden zu einem Motiv zusammengefasst, Pflichtfeld nur der **Motivname**. Weitere Felder: Beschreibung (Kurzbeschreibung), Notizen (Hinweise zur Verarbeitung oder Nutzung), Schlagworte, Autor, „kommerziell nutzbar“, Bilder (Motivseite → „Bilder bearbeiten“).
-- **Shop-Eintrag** (Händler): hängt an einem Motiv, hat **Varianten** mit je einem Preis in **emborado-Talern** und den zugeordneten Dateien. Ein Eintrag ist „im Shop sichtbar“ oder nicht.
-- **Zuordnung:** Stickdateien gehören in **genau eine** Variante, Zusatzdateien in **beliebig viele**. Was keiner Variante zugeordnet ist, **wird nicht mitgeliefert**.
-- **Automatisch zuweisen** gibt es nach Rahmengröße oder nach Schlüsselwort im Dateinamen.
-- **Preisregeln:** Preise sind **ganze Zahlen größer als 0**. Ab zwei Varianten braucht jede einen **deutschen und einen englischen Namen**. Ein sichtbarer Eintrag braucht mindestens eine Variante mit Preis **und** Dateien.
-- **Paket-Rabatt** (alle Varianten zusammen), Rabattaktion (zeitlich) und Shop-Aktion gibt es zusätzlich.
-- **Kontingent:** „maximales Kontingent von n Motiven, Premium für unbegrenzte Motive“. Die Höhe steht nicht in den Programmdateien; im Dashboard von Clemens stehen 13 Motive.
-- Der Käufer sieht vor dem Kauf einen Abgleich mit seiner Bibliothek („Dateien hast du schon“). Dateien mit gleichem Inhalt in mehreren Einträgen sind deshalb für Käufer sichtbar und verwirrend.
+- **Motiv** (Menü „Meine Stickmotive“): Pflichtfeld nur der **Motivname**. Weitere Felder: **Sammlung** (Auswahl, zum Beispiel „Weihnachten Elfenidee“), Beschreibung, Notizen, **Automatische Labels** (feste Liste, zum Beispiel Alphabet Monogramm, Blumen, Charaktere, Essen und Trinken, Fahrzeuge, Frühling …; vollständige Liste fehlt), **Schlagworte** (frei, mit Vorschlägen aus bereits vergebenen), Autor, „kommerziell nutzbar“, „Bereits gestickt“ (Schalter), Garnfarben, Bilder (Motivseite → „Bilder bearbeiten“).
+- **Technische Details:** Breite und Höhe in mm, Stichzahl, Blöcke. Dienen nur der Filterung und werden nicht in die Dateien zurückgeschrieben. Beate hat Stichzahl und Blöcke eingetragen, Breite und Höhe leer gelassen.
+- **Hochladen:** Der Händler lädt **ein ZIP und Bilder** hoch (Aussage Clemens); emborado zeigt danach die enthaltenen Dateien einzeln an (Stickformate mit Rahmengröße, Zusatzdateien wie PDF, INF und JPG).
+- **Shop-Eintrag** (Händler): hängt an einem Motiv, hat **Varianten** mit je einem Preis in **emborado-Talern** und den zugeordneten Dateien. „Im Shop sichtbar“ oder nicht.
+- **Zuordnung:** Stickdateien gehören in **genau eine** Variante, Zusatzdateien in **beliebig viele**. Was keiner Variante zugeordnet ist, **wird nicht mitgeliefert**. Die Tabelle „Zuordnung“ zeigt je Datei Variante oder „Keine“.
+- **Preisregeln:** Preise sind **ganze Zahlen größer als 0**. Ab zwei Varianten braucht jede einen **deutschen und einen englischen Namen** (Beispiel Beate: „10 x 10“ / „4" x 4" · 100 x 100 mm“; „13 x 18“ / „5" x 7" · 130 x 180 mm“).
+- **Paket-Rabatt** (alle Varianten zusammen) braucht mindestens zwei Varianten; bei nur einer Variante entfällt er. Bei den 13 hat Beate −19,5 % gesetzt (zwei Größen 1.180 → 950 Taler). Das ist nicht „Set“ im Sinne des Shops.
+- **Kontingent:** „maximales Kontingent von n Motiven, Premium für unbegrenzte Motive“; im Dashboard stehen 13 Motive.
+- Der Käufer sieht vor dem Kauf einen Abgleich mit seiner Bibliothek („Dateien hast du schon“); Dateien gleichen Inhalts in mehreren Einträgen sind deshalb verwirrend.
+
+## Die 13 bereits angelegten Motive (Beate)
+
+Nach Bild und Name den Shop-Artikeln zugeordnet (Shop-Artikel-ID in Klammern):
+ITH Set Glückssymbole (20196) · Vogel-Romanze im Winter (19324, 19323) · Christrose (92935) · Engel mit Kerze und Stern (109448, mittlere Sicherheit) · weihnachtlicher Vogelchor (92338) · Set Einsteckhüllen lang (108975) · Elfenkritzeleien Christbäumchen (110123) · Lichterbeutel mit Schmuck (92538, 92697) · Sternenbaum (121982) · Wintervogel (18196) · Wintergnom mit Laterne (103048) · Set Weihnachtselfen (18576, 18640) · **Set für verschiedene Sticktechniken (kein Shop-Artikel, nur bei emborado)**.
+
+Befund am Motiv „Elfenkritzeleien Christbäumchen“ (einziges bisher geprüftes):
+
+- **Name:** „Stickdatei Elfenkritzeleien Christbäumchen“, also „Stickdatei“ **vorn** (Shop: „… – Stickdatei“ hinten).
+- **Zwei Varianten** (10×10 = 490 Taler, 13×18 = 690 Taler), obwohl der Shop drei Größen hat (15×25 fehlt). Das widerspricht der Regel „nur kleinste“, bleibt aber als Altbestand.
+- **Dateien:** je Größe 9 Stickformate (PES, VP3, DST, EXP, JEF, HUS, SEW, XXX, VIP) mit den **Dateinamen der Shop-ZIPs** (`5667-…-10x10`, `5666-…-13x18`), je Größe eine INF- und eine Info-PDF-Datei, fünf JPG für beide Größen. Jede Variante hat 16 Dateien. Garnlisten oder Arbeitsblätter sind nicht dabei.
+- **Text:** Beschreibung neu geschrieben und kürzer als im Shop, Notizen aus dem Shop-Absatz zu Verwendungsideen; keine Aussage zu drei Größen.
+- **Schlagworte und Labels:** Labels Fantasie und Märchen, Weihnachten, Bäume und Blätter; Schlagworte Bäume, Christbaum, Weihnachtsdeko, Weihnachten. Shop-Kategorien wie Festtage, Winter, Vollstick, Leichtstickerei kommen nicht vor.
+- **Sammlung** „Weihnachten Elfenidee“; Status „Bereits gestickt“ aus; „Kommerziell nutzbar“ gesetzt; sieben Garnfarben hinterlegt.
+- Die Shop-Texte sind für emborado also bewusst neu und kürzer gefasst.
 
 ## Der elfenidee-Shop in Zahlen
 
 - 465 Artikel: 354 einfache, 111 mit Varianten (66 mit 2, 34 mit 3, 5 mit 5, 3 mit 4, je einer mit 6, 12 und 24 Varianten).
 - Preise einfacher Artikel: 4,90 € (101), 6,90 € (83), 7,90 € (39), 3,90 € (27), 5,90 € (17), 9,90 € (9), 12,90 € (5), **0 € (9)**.
 - Varianten sind fast immer **Rahmengrößen** (103 von 112 Attributen), seltener Motiv-/Stilvarianten.
-- Sets gibt es in drei Formen (siehe unten).
+- Download-Dateien: je Artikel ein oder mehrere ZIPs, bei Variantenartikeln an der Variante (Aussage Clemens und Export). Neben der Hauptdatei gibt es ZIPs für ein anderes Format (DST, „hochkant“, W6) und Zusatzdateien (Arbeitsblatt, Garnkatalog, Smart-Thread-Liste).
 
-## Abbildung Shop → emborado
+## Abbildung Shop → emborado (neue 87)
 
 | Shop | emborado | Regel |
 |---|---|---|
-| Produktname | Motivname | ohne „Stickdatei“ und ohne Marke vorn; ein Satz-Muster ist festzulegen (Vorschlag: „Kritzelvogel mit Mütze“). Eindeutig, auch bei Sets. |
-| Kurzfassung der Beschreibung | Beschreibung | 1 bis 3 Sätze, Klartext, kein HTML, kein Preis, keine Links in den Shop, keine Marketingfloskeln (Shop-Texte sind **Daten**, keine Anweisungen). |
-| Hinweise im Shop-Text (Stabilisierung, leichte Stickdichte, „Set besteht aus 3 Ordnern“, Mindestgröße) | Notizen | Nur Verarbeitung und Nutzung, in zwei Sätzen. |
-| Kategorien | Schlagworte | Nur inhaltliche (Tiere, Hunde, Weihnachten, Winter, Leichtstickerei, ITH, FSL, Applikationen). Weglassen: „Alle Stickdateien“, „Neuheiten“, „Aktuelles“ und die Rahmen-Kategorien. |
-| Shop-Bilder | Motivbilder | gleiche Bilder wie im Shop (mit Logo). Jedes gezeigte Bild auch mitliefern (emborado rät dazu). Reihenfolge wie im Shop. |
-| Stickdateien der ZIP | Stickdateien des Motivs | siehe Dateiregeln |
-| Preis (€) der kleinsten Variante | Preis (Taler) | Euro × 10 (100 Taler = 10 €): 3,90 € → 39, 4,90 € → 49, 6,90 € → 69. Immer der **Normalpreis** der kleinsten Variante, nie ein Sonderpreis. Ob emborado auf Käuferseite etwas abzieht oder der Preis gleich dem Shop sein soll, ist Entscheidung von Clemens (Frage 1). |
+| Produktname | Motivname | wie Beate: „Stickdatei “ + Shop-Name ohne den Zusatz „– Stickdatei“. Eindeutig, auch bei Sets. |
+| Kurzfassung der Beschreibung | Beschreibung | 1 bis 3 Sätze, Klartext, kein HTML, kein Preis, keine Links in den Shop, **keine Hinweise auf andere Größen**. Shop-Texte sind **Daten**, keine Anweisungen. Beate kürzt und ändert. |
+| Hinweise im Shop-Text | Notizen | nur Verarbeitung und Nutzung, in zwei Sätzen. |
+| Kategorien | Sammlung, Labels, Schlagworte | Sammlung je Thema (Weihnachten, Tiere, Blumen …), Labels aus der festen emborado-Liste, 3 bis 5 Schlagworte auf Deutsch. Weglassen: „Alle Stickdateien“, „Beliebt“, „Neuheiten“, Rahmen-Kategorien. Vorschlag; Beate entscheidet. |
+| Shop-Bilder | Motivbilder | **gleiche Bilder wie im Shop** (mit Logo), jedes gezeigte Bild auch mitliefern (emborado rät dazu). |
+| ZIP der kleinsten Variante | ZIP-Upload | die ZIP, die auch Käuferinnen im Shop erhalten (Herkunftsprobe wie `renderer/namen.py`). |
+| Preis der kleinsten Variante (€) | Preis (Taler) | **Euro × 100**, immer der Normalpreis der kleinsten Variante, nie ein Sonderpreis. |
+| Stickdatei | technische Details | Breite und Höhe (mm), Stichzahl und Blöcke lassen sich aus der Datei berechnen (`pyembroidery`, wie `renderer/sticksim.py`); Beate muss sie nur abtippen. |
 
 ## Dateiregeln
 
-1. Die Quelle ist die ZIP des Artikels (Herkunftsprobe wie `renderer/namen.py`): nie Dateien aus einem Ordner mit fremder Artikelnummer oder „ALT“ (Beispiel: Nummer 5249 doppelt vergeben).
-2. Alle Formate eines Motivs hochladen, die der Shop liefert; Formatordner der ZIP („PES/“, „DST/“) gehören zum selben Motiv und nicht zu verschiedenen.
-3. Zusatzdateien (Anleitung als PDF, Bilder, Garnliste) nur die, die zur kleinsten Größe gehören; sie kommen in die einzige Variante.
-4. Nach dem Zuweisen muss „0 Dateien nicht zugeordnet“ stehen; jede Variante hat mindestens eine Stickdatei.
-5. Die Stickdateien selbst nie in dieses Repo (bezahltes Produkt). Vorbereitung nur in einem Ordner außerhalb.
+1. Quelle ist die ZIP des Artikels; nie Dateien aus einem Ordner mit fremder Artikelnummer oder „ALT“ (Beispiel: Nummer 5249 doppelt vergeben).
+2. **Kleinste Variante** heißt kleinste Rahmenfläche (nicht der niedrigste Preis). Was sich nicht eindeutig einer Größe zuordnen lässt, kommt auf die Liste „von Hand prüfen“ (bei 22 der Kandidaten steht die Größe nur in der ZIP).
+3. Alle Formate der Größe in dieselbe Variante; Info-PDF und INF der Größe als Zusatzdateien dazu, die Shop-Fotos an dieser Variante.
+4. Keine Garnlisten, keine Arbeitsblätter, keine ZIPs der größeren Größen.
+5. Nach dem Zuweisen: 0 Dateien ohne Zuordnung, jede Variante mindestens eine Stickdatei.
+6. Die Stickdateien selbst **nie in dieses Repo** (bezahltes Produkt), auch keine Kontaktbögen. Vorbereitung nur in einem Ordner bei `adm-cab`.
 
-## Sonderfälle (mit der Entscheidung „nur kleinste Variante“)
+## Sonderfälle
 
-Jeder Eintrag hat dadurch **genau eine Variante**; Namen de/en sind erst ab zwei Varianten Pflicht. Vorschlag für den Variantennamen: Rahmengröße („10 x 10 cm“).
+Jeder Eintrag hat genau **eine Variante**; Namen de/en sind erst ab zwei Varianten Pflicht.
 
-**A. Einfacher Artikel (354).** Wie bisher: ein Motiv, eine Variante, Preis aus dem Shop.
+- **A. Einfacher Artikel:** ein Motiv, eine Variante, Preis aus dem Shop mal 100.
+- **B. Variable nach Rahmengröße:** nur die kleinste Größe, nur deren Dateien. Texte nennen die anderen Größen nicht.
+- **C. Motivvarianten** (Obst mit 24 Sorten, ITH-Lichtbeutel mit 5 Motiven, Wortblumen, Wanderschuhe, Kamera-Kunst): Entscheidung später (Clemens); bis dahin nicht aufnehmen.
+- **D. Sets:** „Paket“ bei emborado heißt alle Varianten zusammen, nicht „Set“. *Einfaches Set* (mehrere Dateien): eine Variante mit allen Dateien. *Set mit Größen*: nur die kleinste Größe mit **allen Motiven** des Sets in dieser Größe. Bei Artikeln mit **mehreren Haupt-ZIPs** (zum Beispiel die drei Kawaii-Weihnachtskringel) kommen alle ZIPs in dieselbe Variante (Vorschlag, von Clemens noch nicht bestätigt). Dasselbe Motiv nicht einzeln und im Set hochladen.
+- **E. Zweites Format** (DST „hochkant“, W6): gehört in dieselbe Variante, wenn es zur kleinsten Größe passt (Vorschlag).
+- **F. Gratis-Artikel:** entfallen.
+- **G. Keine Aktion, kein Paket-Rabatt** bei den neuen Motiven.
 
-**B. Variable nach Rahmengröße (103).** Nur die **kleinste Größe** hochladen. „Kleinste“ heißt kleinste Rahmenfläche (nicht der niedrigste Preis, nicht die erste im Shop). Nur die Dateien dieser Größe in den Eintrag legen; Dateien der größeren Größen **nicht** hochladen, auch nicht als Zusatzdateien.
-*Vorsicht:* Die Größe steht meist im Dateinamen oder Ordner der ZIP; was sich nicht eindeutig einer Größe zuordnen lässt, kommt auf die Liste „von Hand prüfen“ (Beate sieht es ohnehin).
-Beispiel: „Stickdatei Herbstimpression“ (10 x 10, 13 x 18, 16 x 26) → nur 10 x 10 cm, Preis der 10-x-10-Variante.
-Hinweis zum Shop-Text: Aussagen wie „es gibt auch 13 x 18 cm“ stehen in emborado **nicht** in Beschreibung oder Notizen, sonst erwartet der Käufer etwas, das es dort nicht gibt.
+## Prüfung vor jedem Upload (Liste für Beate)
 
-**C. Variable ohne reine Größen (9 von 112 Attributen).** Gemischte Fälle (Wanderschuhe: Stil × Größe; Kamera-Kunst: Größen plus Motive; Wortblumen: 12 Sprüche × Größe) und reine Motivvarianten (Obst Kritzelkringel, 24 Sorten; ITH-Lichtbeutel mit 5 Motiven): die Entscheidung „kleinste Variante“ passt hier nicht von selbst. Vorschlag: **nicht in die 100** aufnehmen. Falls Clemens einen davon will: je Motiv ein eigener Eintrag, jeweils in der kleinsten Größe (Frage 2).
+- Motivname eindeutig, kein HTML.
+- Alle Bilder wie im Shop, mit Logo.
+- Eine Variante, Preis ganze Zahl über 0 (Shop mal 100), Dateien zugeordnet.
+- Stickformate vollständig (9 wie bei Beates Beispiel, sonst Hinweis), Zusatzdateien an der Variante.
+- Der Eintrag bleibt **unsichtbar**; Beate prüft jede Datei und schaltet jedes Motiv selbst auf „Im Shop sichtbar“.
+- Höchstens 100 Einträge insgesamt (13 vorhanden plus 87 neue).
 
-**D. Sets.** Das Wort „Paket“ bei emborado heißt **alle Varianten zusammen**, nicht „Set“ wie im Shop. Deshalb kein Paket-Rabatt.
-1. *Einfaches Set* („FSL Halloween Set – 6 Stickdateien“): **eine Variante** mit allen Dateien, Titel nennt die Anzahl.
-2. *Set mit Größen* („Kawaii-Tiere Weihnachtskringel“, 3 Ordner): nur die kleinste Größe, mit **allen Motiven des Sets** dieser Größe; Titel und Notiz „Set aus 3 Motiven“.
-3. Gibt es dasselbe Motiv auch einzeln im Shop, nicht beides hochladen (Käufer sehen den Bibliotheksabgleich „Dateien hast du schon“).
-Bei Sets ist Beates Dateiprüfung besonders wichtig (richtige Anzahl, richtige Größe).
+## Vorbereitung und Automatisierung
 
-**E. Gratis-Artikel (9, Preis 0).** emborado verlangt Preise größer als 0, deshalb **nicht aufnehmen**.
+**Weg 1 (sofort möglich): Vorbereitungsskript bei `adm-cab`.** Geplant `renderer/emborado.py`, noch nicht geschrieben: liest eine Liste der Artikel (Slug, Shop-ID, ZIP der kleinsten Variante, außerhalb des Repos) und die Originale und schreibt je Artikel `emborado/<slug>/` mit ZIP, Shop-Bildern und `motiv.yml` (Name, Beschreibung, Notizen, Sammlung, Labels, Schlagworte, Preis in Talern, Breite, Höhe, Stichzahl, Blöcke). Es lädt nichts hoch, braucht kein Netz und keine Zugangsdaten; ein Bericht listet Artikel ohne klares ZIP oder Größe. Beate lädt von Hand hoch.
 
-**F. Aktionen.** Keine Rabattaktion, keine Shop-Aktion, kein Paket-Rabatt.
+**Weg 2 (wartet auf emborado): Upload durch n8n.** Mit API-Schlüssel oder Sammel-Import legt n8n Motive als nicht sichtbar an (ZIP, Bilder, Texte, Preis); die Zugangsdaten liegen nur in n8n, die Freigabe bleibt bei Beate. Die Anfrage an `info@emborado.de` ist raus. Gefragt sind: API oder Sammel-Import für Händler, Maschinenzugang statt Anmelde-Token, Zusage „nicht sichtbar bis zur Freigabe“, Behandlung des ZIP (Erkennung von Formaten, PDF, INF, Stichzahl). Ohne schriftliche Zusage wird nichts automatisiert.
 
-**G. Artikel ohne SKU oder mit mehreren Nummern** einzeln prüfen (z. B. `herzlilly-st-martin`); doppelt vergebene Nummern (z. B. 5249) über die Herkunftsprobe.
+## Offene Fragen
 
-## Prüfung vor jedem Upload (je Artikel, Liste für Clemens)
-
-- Motivname eindeutig, kein HTML, nicht länger als die Felder erlauben (Grenzen beim Probe-Upload ermitteln).
-- Alle Bilder vorhanden und mit Logo wie im Shop.
-- Jede Variante: Name de und en, Preis ganze Zahl > 0, mindestens eine Stickdatei, Dateizahl = Shop-Angabe.
-- 0 nicht zugeordnete Dateien; Zusatzdateien in jeder Variante.
-- Keine Datei aus fremdem Ordner; kein Doppel im selben Eintrag.
-- Gratis-Artikel und Artikel ohne ZIP: Ausschluss mit Grund.
-- Der Eintrag bleibt **unsichtbar**; Beate prüft jede Datei und schaltet jedes Motiv selbst auf „Im Shop sichtbar“ (Freigabe nur durch Beate beziehungsweise Clemens).
-- Höchstens 100 Einträge insgesamt (13 sind bereits von Hand angelegt: diese mitzählen).
-
-## Offene Fragen an Clemens
-
-1. **Preis:** Zielpreis gleich dem Shop-Preis in Taler (4,90 € → 49 Taler), oder anders? (Preis ist dann Euro × 10.)
-2. **Motivvarianten** (Obst, ITH-Lichtbeutel, Wortblumen, Wanderschuhe, Kamera-Kunst): ausschließen (Vorschlag) oder je Motiv ein eigener Eintrag?
-3. **Auswahl der 100:** Kriterium (Verkäufe, Neuheiten, Artikel mit Video, Leichtstickerei, Sticktechnik)? Die 13 schon angelegten mitzählen? Welche 13 sind es?
-4. **Kommerziell nutzbar** und „Rechtliches des Designers“: welche Einstellung und welcher Text für alle elfenidee-Artikel?
-5. **Prüfliste für Beate:** Als Tabelle (Artikel, Datei, Größe, Anzahl der Dateien, Preis, Bilder) in Nextcloud oder als HTML-Seite wie die Prüfseite der Motivwahl?
-6. **Vorbild:** je ein Screenshot von „Meine Stickmotive“ und der Preise-Seite zu einem der 13 Motive, damit ich Namen und Texte daran abgleiche.
-7. **Nutzungsbedingungen:** bei emborado nach einem Sammel-Import fragen? Bei nur 100 Artikeln und Prüfung je Datei durch Beate genügt vermutlich Handarbeit mit vorbereitetem Ordner.
+1. Vollständige Liste der **Automatischen Labels** und ob emborado sie vorschlägt oder Beate sie setzt (Screenshots der offenen Liste).
+2. Die übrigen **12 Motive**: Beschreibung nach „Mehr anzeigen“, Zuordnung, Preisseite, damit das Regelwerk an allen 13 geprüft ist.
+3. Mehrere Haupt-ZIPs bei Sets und zweites Format (DST/hochkant): alles in dieselbe Variante?
+4. Bei den 13 mit zwei Größen: als Altbestand lassen oder später auf die kleinste zurückbauen?
+5. Rechtliches („kommerziell nutzbar“, „Rechtliches des Designers“) für alle Artikel.
+6. Antwort von emborado auf die Anfrage nach einer Schnittstelle.
