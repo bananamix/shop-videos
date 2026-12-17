@@ -13,8 +13,8 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis und **ungeprüft**; vor dem
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
-| Pinterest-API-Zugang | ❌ keine App, kein Token |
-| Workflow „Pinterest posten“ | ❌ |
+| Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); Upgrade auf Standard braucht Demo-Video |
+| Workflow „Pinterest posten“ | 🟡 Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
 
 ## Reihenfolge
 
@@ -50,3 +50,7 @@ Video-Pin in vier Schritten: Medien-Upload anmelden (`POST /v5/media`, Typ video
 - Freigabe über Mail oder Nextcloud-Ordner.
 - Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
+
+## Upgrade auf Standard (Formular, 17.12.2026)
+
+Das Formular verlangt ein **Demo-Video**: wie die App Pinterest-Nutzer anmeldet, die Hauptfunktionen, optional Sprachausgabe. Außerdem Name, Unternehmen, Website, Datenschutz-Link, Zweck, Anwendungsfälle und Zielgruppe. Ehrlich ausfüllen: Anwendungsfälle nur **Erstellung und Planung von Pins** (und ggf. Berichte), nicht Anzeigenkampagnen oder Nutzer-App; Zielgruppe nur das eigene Unternehmen, nicht „Werbetreibende“ oder „Content-Creators“. Zweck sinngemäß: „Automatisches Veröffentlichen eigener Produkt-Video-Pins im eigenen Konto, nach manueller Freigabe, höchstens ein Pin pro Tag.“ Demo-Video: Anmeldung/Token erzeugen, Workflow starten, Pin im Konto zeigen.
