@@ -22,7 +22,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis und **ungeprüft**; vor dem
    - ~~E-Mail-Adresse bestätigen~~ erledigt (17.12.2026).
    - Boards festlegen (Vorschlag: ein Board je Motivgruppe wie Tiere, Weihnachten, Ostern, Blumen, Gratis-Stickdateien; je Artikel genau ein Board, Zuordnung über Kategorie oder Tag).
    - Deutsche Pin-Texte an 5 bis 10 Artikeln ansehen und freigeben (Liste kommt aus Schritt 3).
-2. **Clemens, Pinterest-Entwicklerportal:** App anlegen (Konto elfenidee), Zugriff beantragen. Vermutlich gilt zuerst „Trial“ (Pins nur im Sandbox-Modus sichtbar), echte Pins brauchen „Standard“ nach Prüfung durch Pinterest (meist mit Demo-Video). Das kann Tage dauern, deshalb früh beantragen. Token und App-Schlüssel nur in n8n eintragen, nirgends sonst (Regel 1).
+2. **Clemens, Pinterest-Entwicklerportal:** App anlegen **im Konto elfenidee** (Entscheidung 17.12.2026, nicht im Business „Elvesideas“), Zugriff beantragen. Vermutlich gilt zuerst „Trial“ (Pins nur im Sandbox-Modus sichtbar), echte Pins brauchen „Standard“ nach Prüfung durch Pinterest (meist mit Demo-Video). Das kann Tage dauern, deshalb früh beantragen. Token und App-Schlüssel nur in n8n eintragen, nirgends sonst (Regel 1).
 3. **Renderer/Dienst (Claude, ohne Server):**
    - Dienst rendert für Artikel mit Pinterest-Freigabe zusätzlich das Reel (`FORMATE` per Einstellung je Shop, Standard wie bisher nur Galerie) und legt `pin.json` neben `seo.json` ab (Titel, Beschreibung, Alt-Text, Link, Board, Dateiname des Reels, Poster als Titelbild).
    - Tests: Pin-Texte innerhalb der Grenzen, Reel 9:16 mit sicherem Bereich, `pin.json` vollständig.
