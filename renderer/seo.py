@@ -9,7 +9,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .daten import Produkt, erster_satz, kurzname, satzanfang
+from .daten import Produkt, erster_satz, kurzname, kurzname_de, satzanfang
 
 ZUSATZ = "machine-embroidery-design"
 
@@ -47,7 +47,10 @@ def pinterest(produkt: Produkt, stil: dict) -> dict:
 
     Unabhängig von der Grundform des Videos. Kein Preis (Angebote wechseln wöchentlich); „Free download“ nur bei Gratis-Artikeln.
     Board und Veröffentlichung legt der Workflow nach Freigabe fest, nicht der Renderer.
+    Bei `sprache: de` (elfenidee) deutsche Texte, siehe `pinterest_de`.
     """
+    if stil.get("sprache") == "de":
+        return pinterest_de(produkt, stil)
     name = satzanfang(kurzname(produkt.name))
     art = produkt.art_text()
     titel = _kuerzen(f"{name} – {art}", PIN_TITEL_MAX)
@@ -71,6 +74,52 @@ def pinterest(produkt: Produkt, stil: dict) -> dict:
         "titel": titel,
         "beschreibung": beschreibung,
         "alt_text": f"{name} {art.lower()} {von_marke(stil)}",
+        "link": produkt.permalink,
+    }
+
+
+# Technische Angaben stehen in der deutschen Langbeschreibung oft vorn; als erster Satz taugen sie nicht
+TECHNIK_DE = re.compile(r"^\s*(Motivgrößen?|Farben|Stiche|Stickrahmen|Rahmengrößen?)\s*:", re.I)
+
+
+def _einleitung_de(produkt: Produkt) -> str:
+    for quelle in (produkt.kurzbeschreibung, produkt.beschreibung):
+        satz = erster_satz(quelle, 200)
+        if satz and not TECHNIK_DE.match(satz):
+            return satz
+    return ""
+
+
+def pinterest_de(produkt: Produkt, stil: dict) -> dict:
+    """Deutsche Pin-Texte für elfenidee (Entscheidung 16 im Konzept, 15.12.2026): gleiche Grenzen wie englisch.
+
+    Gratis-Artikel: Der Hinweis kommt aus `stil.yml: pin_gratis_hinweis` (z. B. ob eine Anmeldung nötig ist), damit der Pin
+    nichts verspricht, was der Shop nicht hält; ohne Angabe „Gratis-Download.“
+    """
+    name = satzanfang(kurzname_de(produkt.name))
+    art = produkt.art_text_de()
+    titel = _kuerzen(f"{name} – {art}", PIN_TITEL_MAX)
+    teile = [_einleitung_de(produkt)]
+    if produkt.ist_gratis_de():
+        teile.append(stil.get("pin_gratis_hinweis") or "Gratis-Download.")
+    else:
+        teile.append(f"{art} zum Sofort-Download.")
+    for zusatz in (produkt.varianten_text_de(), produkt.masse_text_de(), produkt.stiche_text_de()):
+        if zusatz:
+            teile.append(f"{zusatz}.")
+    formate = stil.get("formate", "")
+    if formate:
+        teile.append(f"Formate: {formate.replace(' · ', ', ')}.")
+    domain = stil.get("domain", "")
+    if domain:
+        teile.append(f"{satzanfang(von_marke(stil))} – {domain}")
+    basis = " ".join(t for t in teile if t)
+    tags = " ".join(produkt.hashtags_de().split()[:PIN_HASHTAGS_MAX])
+    beschreibung = _kuerzen(basis, PIN_BESCHREIBUNG_MAX - len(tags) - 2) + (f"\n\n{tags}" if tags else "")
+    return {
+        "titel": titel,
+        "beschreibung": beschreibung,
+        "alt_text": f"{name} – {art} {von_marke(stil)}",
         "link": produkt.permalink,
     }
 

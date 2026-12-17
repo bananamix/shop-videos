@@ -36,6 +36,65 @@ class PinterestSeo(unittest.TestCase):
         self.assertLessEqual(len(seo._kuerzen("wort " * 200, 50)), 50)
 
 
+def produkt_de(name, kategorien=(), beschreibung="", kurz="", rahmen=()):
+    attribute = [{"name": "Stickrahmengröße", "terms": [{"name": r} for r in rahmen]}] if rahmen else []
+    return Produkt.aus_store_api({
+        "id": 1, "name": name, "slug": "x", "permalink": "https://elfenidee.com/produkt/x/", "description": beschreibung,
+        "short_description": kurz, "tags": [], "categories": [{"name": k} for k in kategorien],
+        "attributes": attribute, "images": [],
+    })
+
+
+class PinterestDe(unittest.TestCase):
+    def setUp(self):
+        self.stil = yaml.safe_load((WURZEL / "stil/elfenidee/stil.yml").read_text(encoding="utf-8"))
+
+    def test_deutsch_mit_angaben(self):
+        p = produkt_de("Stickdatei Katze im Korb 10 x 10 cm", ["Tiere", "10x10 Rahmen"],
+                       beschreibung="Eine verschlafene Katze im Weidenkorb. Motivgröße: 8,42 x 9,69 cm Farben: 6 Stiche: ca. 9865",
+                       rahmen=["10 x 10 cm", "13 x 18 cm"])
+        pin = seo.pinterest(p, self.stil)
+        self.assertEqual(pin["titel"], "Katze im Korb – Stickdatei für die Stickmaschine")
+        b = pin["beschreibung"]
+        self.assertTrue(b.startswith("Eine verschlafene Katze im Weidenkorb."))
+        for teil in ("zum Sofort-Download", "2 Rahmengrößen: 10×10 · 13×18 cm.",
+                     "6 Farben · ca. 9.865 Stiche.", "Formate: dst, exp, hus, jef, pes, vp3.", "Von Elfenidee – elfenidee.com",
+                     "#stickdatei #stickmaschine #embroidery #tiere"):
+            self.assertIn(teil, b)
+        self.assertNotIn("Machine embroidery", b)
+        self.assertNotIn("Größe:", b)   # bei mehreren Rahmengrößen keine Einzelgröße (wie im Video)
+        self.assertEqual(pin["alt_text"], "Katze im Korb – Stickdatei für die Stickmaschine von Elfenidee")
+        self.assertEqual(pin["link"], "https://elfenidee.com/produkt/x/")
+
+    def test_technik_nicht_als_einleitung(self):
+        p = produkt_de("Stickdatei Stern", beschreibung="Motivgröße: 8,42 x 9,69 cm Farben: 6 Stiche: ca. 9865")
+        b = seo.pinterest(p, self.stil)["beschreibung"]
+        self.assertTrue(b.startswith("Stickdatei für die Stickmaschine zum Sofort-Download."))
+        self.assertIn("Größe: 8,4 × 9,7 cm.", b)
+
+    def test_gratis_hinweis(self):
+        p = produkt_de("Stickdatei Stern Kostprobe", ["Kostenlose Stickdateien - Kostproben"])
+        self.assertIn("Gratis-Download, ohne Kundenkonto.", seo.pinterest(p, self.stil)["beschreibung"])  # stil.yml elfenidee
+        ohne = {k: v for k, v in self.stil.items() if k != "pin_gratis_hinweis"}
+        self.assertIn("Gratis-Download.", seo.pinterest(p, ohne)["beschreibung"])
+        stil = {**self.stil, "pin_gratis_hinweis": "Kostenlos nach Anmeldung im Shop."}
+        b = seo.pinterest(p, stil)["beschreibung"]
+        self.assertIn("Kostenlos nach Anmeldung im Shop.", b)
+        self.assertNotIn("Sofort-Download", b)
+
+    def test_grenzen(self):
+        p = produkt_de("Stickdatei " + "Sehr langer Name " * 10, ["Tiere"], beschreibung="Wort " * 300 + ".")
+        pin = seo.pinterest(p, self.stil)
+        self.assertLessEqual(len(pin["titel"]), seo.PIN_TITEL_MAX)
+        self.assertLessEqual(len(pin["beschreibung"]), seo.PIN_BESCHREIBUNG_MAX)
+        self.assertLessEqual(pin["beschreibung"].count("#"), seo.PIN_HASHTAGS_MAX)
+
+    def test_englisch_bleibt(self):
+        stil = yaml.safe_load((WURZEL / "stil/elvesideas/stil.yml").read_text(encoding="utf-8"))
+        p = Produkt.aus_datei(sorted((WURZEL / "beispiele").glob("*/produkt.json"))[0])
+        self.assertIn("for your embroidery machine", seo.pinterest(p, stil)["beschreibung"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

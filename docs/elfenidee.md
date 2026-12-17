@@ -89,5 +89,6 @@ Alternative ohne Aufsicht: Workflows mit `anzahl` 30 veröffentlichen, rund 15 N
 
 - Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).
 - Deutsche Texte je Vorlage (Entwurf von Claude, Freigabe durch Clemens), auch für „Free download“ bei Gratisartikeln (deutsche Fassung?).
+- Pinterest (Phase 6, zuerst nur das elfenidee-Konto, 15.12.2026): deutsche Pin-Texte in `seo.json` (`renderer.seo.pinterest_de`), Entwurf, Freigabe durch Clemens offen. Gratis-Artikel brauchen kein Konto: Gastbestellung in beiden Shops an (elvesideas seit 15.12.2026, dazu Benutzername und Passwort automatisch, Anrede aus; Gast-Download von Clemens geprüft), deshalb `pin_gratis_hinweis: "Gratis-Download, ohne Kundenkonto."` in `stil/elfenidee/stil.yml`. Die Kasse verlangt weiter die volle Adresse (WooCommerce-Standard, ohne Einstellung abschaltbar; kleines MU-Plugin nur auf Entscheidung von Clemens). Offen: Boards, API-Zugang, Workflow.
 - Der Artikel ohne SKU und Artikel mit mehreren Nummern (Sets) wie bei elvesideas einzeln prüfen.
 - Reihenfolge zum Rollout für elvesideas: erst Nachlauf und Abnahme, dann elfenidee.
