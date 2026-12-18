@@ -302,6 +302,21 @@ def logo_auflegen(bild: Path, logo: Path, ziel: Path, breite: float = LOGO_BREIT
     return ecke
 
 
+def ist_tabelle(pfad: Path) -> bool:
+    """Maßtabellen und ähnliche Grafiken (fast nur weißer Grund, kaum Farbe, kleine Vorschaubilder und Text) gehören nicht
+    zu den Fotos für emborado. Weiße Fotos mit Motiv haben deutlich mehr Farbanteil (Probe: Tabelle 0,80/0,08, Foto auf
+    Weiß 0,72/0,11). Grenzfälle erscheinen im Bericht und lassen sich dort prüfen."""
+    import numpy as np
+    from PIL import Image
+    try:
+        with Image.open(pfad) as b:
+            a = np.asarray(b.convert("RGB").resize((200, 200)), dtype=float)
+    except Exception:
+        return False
+    hoch, tief = a.max(2), a.min(2)
+    return bool((tief > 225).mean() > 0.76 and ((hoch - tief) > 60).mean() < 0.095)
+
+
 def bilder_endung(pfad: Path) -> str | None:
     from PIL import Image
     try:
@@ -340,7 +355,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     index = zip_index(originale)
     bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
                "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": [],
-               "zu_gross": []}
+               "zu_gross": [], "tabellen": []}
     vorbereitet, namen_belegt = [], {}
     for eintrag in auswahl:
         e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
@@ -403,7 +418,9 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
         bilder = []
         for b in shopbilder_dateien(produkt, (bilder_ordner or artikel) / slug / ("" if bilder_ordner else "bilder")):
             endung = bilder_endung(b)
-            if endung:
+            if endung and ist_tabelle(b):
+                bericht["tabellen"].append(f"{slug}: Bild {b.name} übersprungen (sieht nach Maßtabelle aus)")
+            elif endung:
                 bilder.append((b, endung))
         if not bilder:
             bericht["ohne_bilder"].append(slug)
@@ -413,13 +430,12 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
         vorbereitet.append({"slug": slug, "motiv": ordner, "preis": preis, "zips": zips, "bilder": bilder,
                             "beschreibung": beschreibung, "notizen": notizen, **zuordnung(produkt), **werte,
                             "groesse": sum(z.stat().st_size for z in zips) + sum(b.stat().st_size for b, _ in bilder)})
-    stapel = stapel_bilden([(v["motiv"], v["groesse"]) for v in vorbereitet], stapel_mb)
-    ausgabe = []
+    arbeit = ziel / "_arbeit"                      # erst die Motivordner fertig machen, dann nach tatsächlicher Größe stapeln
+    if arbeit.exists():
+        shutil.rmtree(arbeit)
+    ordner_je_motiv = {}
     for v in vorbereitet:
-        nr = stapel[v["motiv"]]
-        mappe = ziel / f"stapel-{nr:02d}" / v["motiv"]
-        if mappe.exists():
-            shutil.rmtree(mappe)
+        mappe = arbeit / v["motiv"]
         mappe.mkdir(parents=True)
         for z in v["zips"]:
             shutil.copy2(z, mappe / z.name)
@@ -433,11 +449,23 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
                 datei = f"{v['motiv']}-{i:02d}{endung}"
                 shutil.copy2(b, mappe / datei)
             hauptbild = hauptbild or datei
-        ausgabe.append({"motiv": v["motiv"], "preis": v["preis"], "hauptbild": hauptbild, "sammlung": v["sammlung"],
+        v["hauptbild"], v["ecken"] = hauptbild, ecken
+        v["groesse"] = sum(f.stat().st_size for f in mappe.iterdir())
+        ordner_je_motiv[v["motiv"]] = mappe
+    stapel = stapel_bilden([(v["motiv"], v["groesse"]) for v in vorbereitet], stapel_mb)
+    for alt in ziel.glob("stapel-*"):
+        shutil.rmtree(alt) if alt.is_dir() else alt.unlink()
+    ausgabe = []
+    for v in vorbereitet:
+        nr = stapel[v["motiv"]]
+        (ziel / f"stapel-{nr:02d}").mkdir(exist_ok=True)
+        shutil.move(str(ordner_je_motiv[v["motiv"]]), str(ziel / f"stapel-{nr:02d}" / v["motiv"]))
+        ausgabe.append({"motiv": v["motiv"], "preis": v["preis"], "hauptbild": v["hauptbild"], "sammlung": v["sammlung"],
                         "labels": v["labels"], "schlagworte": v["schlagworte"], "beschreibung": v["beschreibung"],
                         "notizen": v["notizen"], "breite_mm": v["breite_mm"], "hoehe_mm": v["hoehe_mm"],
                         "stiche": v["stiche"], "bloecke": v["bloecke"], "stapel": f"stapel-{nr:02d}", "slug": v["slug"],
-                        "zips": [z.name for z in v["zips"]], "fotos": len(v["bilder"]), "logo_ecken": ecken})
+                        "zips": [z.name for z in v["zips"]], "fotos": len(v["bilder"]), "logo_ecken": v["ecken"]})
+    shutil.rmtree(arbeit, ignore_errors=True)
     for nr in sorted({m["stapel"] for m in ausgabe}):
         ordner = ziel / nr
         archiv = ziel / f"{nr}.zip"
@@ -472,7 +500,8 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Preis prüfen", "preis_pruefen"), ("Formate fehlen in der ZIP", "formate"),
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
             ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
-            ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross")):
+            ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross"),
+            ("Bilder übersprungen (Tabellen)", "tabellen")):
         if b[schluessel]:
             z += [f"## {titel} ({len(b[schluessel])})", *(f"- {x}" for x in b[schluessel]), ""]
     z += ["Hinweis: Texte, Sammlung, Labels und Schlagworte sind Vorschläge aus dem Shop; Beate prüft und ändert sie "

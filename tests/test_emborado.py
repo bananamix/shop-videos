@@ -225,5 +225,25 @@ class TestVorbereiten(unittest.TestCase):
         self.assertEqual(len(erg["bericht"]["doppelt"]), 1)
 
 
+
+class TabellenErkennung(unittest.TestCase):
+    def test_tabelle_wird_erkannt_foto_nicht(self):
+        import tempfile
+        from PIL import Image, ImageDraw
+        from renderer.emborado import ist_tabelle
+        with tempfile.TemporaryDirectory() as t:
+            tabelle = Image.new("RGB", (400, 400), "white")
+            d = ImageDraw.Draw(tabelle)
+            for i in range(5):
+                d.rectangle([20 + i * 70, 20, 50 + i * 70, 50], fill=(200, 150, 90))
+                d.line([20, 80 + i * 20, 380, 80 + i * 20], fill=(120, 120, 120))
+            tabelle.save(Path(t) / "tab.jpg")
+            foto = Image.new("RGB", (400, 400), "white")
+            ImageDraw.Draw(foto).ellipse([60, 60, 340, 340], fill=(200, 30, 30))
+            foto.save(Path(t) / "foto.jpg")
+            self.assertTrue(ist_tabelle(Path(t) / "tab.jpg"))
+            self.assertFalse(ist_tabelle(Path(t) / "foto.jpg"))
+
+
 if __name__ == "__main__":
     unittest.main()
