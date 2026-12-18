@@ -1,0 +1,181 @@
+"""Tests für die Vorbereitung der Artikel für emborado.de (renderer.emborado). Aufruf: python -m unittest discover -s tests"""
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+try:
+    import pyembroidery
+    from PIL import Image
+    FEHLT = ""
+except ImportError as fehler:                                  # pragma: no cover
+    FEHLT = str(fehler)
+
+from renderer.emborado import (motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
+
+BESCHREIBUNG = (
+    "<p>Die Stickdatei Elfenkritzeleien Christbäumchen ist ein witziges Stickdesign für allerlei Weihnachtsgrüße. "
+    "Wähle deine passende Stickrahmengröße unter drei erhältlichen Größen aus.</p>"
+    "<p>Da sind die niedlichen Bäumchen doch glatt mit einem Weihnachtsgruß gewachsen.</p>"
+    "<p>Du kannst dieses Motiv in 3 unterschiedlichen Größen auswählen, von ganz klein (10×10) bis groß (15×25).</p>"
+    "<p>Sticke diese lustigen Christbäumchen beispielsweise auf Dekokissen oder Geschenkbeutel. Noch ein Satz.</p>"
+    '<p>Alle Beispiele wurden mit Garn <a href="https://www.smart-thread.de/">von Smart-Thread</a> gestickt.</p>')
+
+
+def produkt(**mehr):
+    p = {"id": 1, "slug": "test-baeumchen", "type": "simple", "name": "Elfenkritzeleien Christbäumchen &#8211; Stickdatei",
+         "description": BESCHREIBUNG, "short_description": "",
+         "images": [{"id": 2}, {"id": 1}, {"id": 2}],
+         "prices": {"price": "490", "regular_price": "490", "currency_minor_unit": 2},
+         "categories": [{"name": "Alle Stickdateien"}, {"name": "10 x 10 cm Rahmen"}, {"name": "Festtage"},
+                        {"name": "Weihnachten"}, {"name": "Winter"}, {"name": "Elfenkritzeleien-Reihe"}]}
+    p.update(mehr)
+    return p
+
+
+class TestTexteUndNamen(unittest.TestCase):
+    def test_motivname(self):
+        self.assertEqual(motivname("Elfenkritzeleien Christbäumchen &#8211; Stickdatei"),
+                         "Stickdatei Elfenkritzeleien Christbäumchen")
+        self.assertEqual(motivname("Stickdatei Sternenbaum"), "Stickdatei Sternenbaum")
+        self.assertEqual(motivname("Kawaii Set – FSL Stickdatei"), "Stickdatei Kawaii Set")
+
+    def test_ordnername_ohne_windows_sonderzeichen(self):
+        self.assertEqual(ordnername('Stickdatei Herz: "Liebe"/Glück?'), "Stickdatei Herz- -Liebe--Glück-")
+        self.assertEqual(ordnername("Name. "), "Name")
+
+    def test_taler_ist_cent(self):
+        self.assertEqual(taler(produkt()), (490, ""))
+        self.assertEqual(taler(produkt(prices={"regular_price": "690", "price": "490", "currency_minor_unit": 2}))[0], 690)
+        n, hinweis = taler(produkt(type="variable", prices={"price": "490", "regular_price": "490", "currency_minor_unit": 2,
+                                                            "price_range": {"min_amount": "490", "max_amount": "790"}}))
+        self.assertEqual(n, 490)
+        self.assertIn("prüfen", hinweis)
+        self.assertEqual(taler(produkt(), 590), (590, "Preis aus der Auswahl"))
+        self.assertEqual(taler(produkt(prices={"regular_price": "0", "price": "0", "currency_minor_unit": 2}))[0], 0)
+
+    def test_texte_ohne_groessen_und_werbung(self):
+        beschreibung, notizen = texte(produkt())
+        self.assertIn("witziges Stickdesign", beschreibung)
+        self.assertIn("Weihnachtsgruß gewachsen", beschreibung)
+        for verboten in ("Stickrahmengröße", "3 unterschiedlichen", "Smart-Thread", "http"):
+            self.assertNotIn(verboten, beschreibung + notizen)
+        self.assertIn("Dekokissen", notizen)
+
+    def test_texte_sind_klartext(self):
+        self.assertEqual(saetze("<p>Eins. <b>Zwei</b></p><p>Drei!</p><p>&amp; drei</p>"), [["Eins.", "Zwei"], ["Drei!"], ["& drei"]])
+
+    def test_zuordnung_aus_kategorien(self):
+        z = zuordnung(produkt())
+        self.assertEqual(z["sammlung"], "Weihnachten Elfenidee")
+        self.assertEqual(z["schlagworte"], ["Festtage", "Weihnachten", "Winter", "Elfenkritzeleien"])
+        self.assertEqual(z["labels"], ["Weihnachten"])
+        self.assertEqual(zuordnung(produkt(categories=[{"name": "Tiere"}]))["sammlung"], "")
+
+    def test_stapel(self):
+        n = stapel_bilden([("a", 30), ("b", 20), ("c", 60), ("d", 5)], 0.00005)   # 50 Byte
+        self.assertEqual(n, {"a": 1, "b": 1, "c": 2, "d": 3})
+        self.assertEqual(stapel_bilden([], 40), {})
+
+
+@unittest.skipIf(FEHLT, f"Abhängigkeit fehlt: {FEHLT}")
+class TestVorbereiten(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.orig, self.art, self.ziel = t / "originale", t / "artikel", t / "ziel"
+        (self.orig / "2022" / "5667").mkdir(parents=True)
+        self.zip = self.orig / "2022" / "5667" / "5667-Happy-Christbaeume-10x10-1.zip"
+        muster = pyembroidery.EmbPattern()
+        muster.add_thread({"color": 0xFF0000})
+        for x in range(0, 200, 10):
+            muster.add_stitch_absolute(pyembroidery.STITCH, x, 0)
+        muster.add_stitch_absolute(pyembroidery.COLOR_CHANGE, 200, 0)
+        muster.add_thread({"color": 0x00FF00})
+        for y in range(0, 100, 10):
+            muster.add_stitch_absolute(pyembroidery.STITCH, 200, y)
+        muster.end()
+        with zipfile.ZipFile(self.zip, "w") as z:
+            for fmt in ("pes", "dst", "jef"):
+                datei = t / f"m.{fmt}"
+                pyembroidery.write(muster, str(datei))
+                z.write(datei, f"{fmt.upper()}/Happy-Christbaeume-10x10.{fmt}")
+            z.writestr("Datei-Info.pdf", b"%PDF-1.4")
+            z.writestr("Happy-Christbaeume-10x10.inf", b"x")
+        (self.art / "test-baeumchen" / "bilder").mkdir(parents=True)
+        (self.art / "test-baeumchen" / "produkt.json").write_text(json.dumps(produkt()), encoding="utf-8")
+        for i in (1, 2):
+            Image.new("RGB", (40, 30), (i * 50, 10, 10)).save(self.art / "test-baeumchen" / "bilder" / f"0{i}-{i}.img",
+                                                              format="JPEG")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_ordner_csv_und_bericht(self):
+        erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["5667-Happy-Christbaeume-10x10.zip"]}],
+                          self.orig, self.art, self.ziel)
+        m = erg["motive"][0]
+        mappe = self.ziel / "stapel-01" / "Stickdatei Elfenkritzeleien Christbäumchen"
+        self.assertEqual(m["motiv"], "Stickdatei Elfenkritzeleien Christbäumchen")
+        self.assertTrue((mappe / "5667-Happy-Christbaeume-10x10-1.zip").is_file())     # Original mit WordPress-Zusatz
+        self.assertTrue((mappe / f"{m['motiv']}-01.jpg").is_file())
+        self.assertEqual(m["hauptbild"], f"{m['motiv']}-01.jpg")
+        # Reihenfolge wie im Shop: Bild 2 zuerst (rotanteil 100), dann Bild 1 (50)
+        erstes = Image.open(mappe / f"{m['motiv']}-01.jpg").getpixel((0, 0))[0]
+        self.assertGreater(erstes, 80)
+        self.assertEqual((m["preis"], m["fotos"], m["stapel"]), (490, 2, "stapel-01"))
+        self.assertEqual((m["breite_mm"], m["hoehe_mm"], m["bloecke"]), (20, 9, 2))
+        self.assertGreater(m["stiche"], 20)
+        csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(csv_text[0].startswith("motiv;preis;hauptbild;sammlung"))
+        self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen;490;", csv_text[1])
+        bericht = (self.ziel / "bericht.md").read_text(encoding="utf-8")
+        self.assertIn("Formate fehlen in der ZIP", bericht)       # nur PES, DST, JEF vorhanden
+        self.assertIn("VP3, EXP, HUS, SEW, XXX, VIP", bericht)
+        self.assertNotIn("Kein PDF", bericht)
+
+    def test_zip_aus_wahl_und_ausgelassene_artikel(self):
+        gratis = produkt(slug="gratis", prices={"regular_price": "0", "price": "0", "currency_minor_unit": 2})
+        (self.art / "gratis").mkdir()
+        (self.art / "gratis" / "produkt.json").write_text(json.dumps(gratis), encoding="utf-8")
+        erg = vorbereiten(["test-baeumchen", "gratis", "fehlt", "ohne-zip"], self.orig, self.art, self.ziel,
+                          wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()})
+        self.assertEqual([m["slug"] for m in erg["motive"]], ["test-baeumchen"])
+        b = erg["bericht"]
+        self.assertEqual(len(b["gratis"]), 1)
+        self.assertEqual(b["ohne_produkt"], ["fehlt", "ohne-zip"])
+
+    def test_bilder_aus_cache_ordner_nach_id(self):
+        cache = Path(self.tmp.name) / "cache" / "test-baeumchen"
+        cache.mkdir(parents=True)
+        Image.new("RGB", (8, 8), (250, 0, 0)).save(cache / "1.img", format="PNG")
+        erg = vorbereiten(["test-baeumchen"], self.orig, self.art, self.ziel,
+                          wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()},
+                          bilder_ordner=cache.parent)
+        m = erg["motive"][0]
+        self.assertEqual(m["fotos"], 1)                           # nur Bild 1 gefunden, Bild 2 fehlt im Cache
+        self.assertTrue(m["hauptbild"].endswith(".png"))
+
+    def test_zip_nicht_gefunden(self):
+        erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["gibt-es-nicht.zip"]}], self.orig, self.art, self.ziel)
+        self.assertEqual(erg["motive"], [])
+        self.assertIn("gibt-es-nicht.zip", erg["bericht"]["ohne_zip"][0])
+
+    def test_ziel_im_repo_wird_verweigert(self):
+        from renderer.emborado import REPO
+        with self.assertRaises(SystemExit):
+            vorbereiten(["test-baeumchen"], self.orig, self.art, REPO / "emborado-test")
+        self.assertFalse((REPO / "emborado-test").exists())
+
+    def test_doppelter_motivname(self):
+        (self.art / "zwei").mkdir()
+        (self.art / "zwei" / "produkt.json").write_text(json.dumps(produkt(slug="zwei")), encoding="utf-8")
+        wahl = {s: self.zip.relative_to(self.orig).as_posix() for s in ("test-baeumchen", "zwei")}
+        erg = vorbereiten(["test-baeumchen", "zwei"], self.orig, self.art, self.ziel, wahl=wahl)
+        self.assertEqual(len(erg["motive"]), 1)
+        self.assertEqual(len(erg["bericht"]["doppelt"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

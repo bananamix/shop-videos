@@ -1,0 +1,404 @@
+"""Artikel für emborado.de vorbereiten (Entwurf 18.12.2026, Regeln: docs/emborado.md).
+
+Aufruf (bei adm-cab; liest die Originale und die Artikelordner nur, schreibt nur in --ziel):
+  python -m renderer.emborado <auswahl.json> <originale> --artikel <ordner mit slug/produkt.json und slug/bilder/>
+      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] [--stapel-mb 40] [--nur slug,slug]
+
+`auswahl.json` (liegt außerhalb des Repos, enthält keine Umsatzzahlen) ist eine Liste. Ein Eintrag ist ein Slug oder
+{"slug": "...", "zips": ["Name.zip", ...], "preis_taler": 490}. Ohne `zips` gilt die ZIP der kleinsten Variante aus
+`download-wahl.json` (renderer.downloads); mit `zips` genau diese ZIP-Namen (zum Beispiel bei Sets mit mehreren
+Haupt-ZIPs; Namen werden wie in renderer.downloads gesucht, auch ohne WordPress-Zusatz „-1“).
+
+Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skript verweigert einen Zielordner darin):
+
+  stapel-NN/<Motivname>/<ZIP-Name>.zip   die ZIP(s) der kleinsten Variante, so wie sie im Shop geliefert werden
+  stapel-NN/<Motivname>/<Motivname>-NN.<jpg|png|webp>   die Shopfotos in Shop-Reihenfolge (das erste ist das Hauptbild);
+                                                         Quelle `<artikel>/<slug>/bilder/` oder mit --bilder `<ordner>/<slug>/`
+  motive.csv    ein Motiv je Zeile (Trennzeichen „;“): motiv, preis (Taler), hauptbild, sammlung, labels,
+                schlagworte, beschreibung, notizen, breite_mm, hoehe_mm, stiche, bloecke, stapel, slug
+  motive.json   dasselbe mit allen Feldern
+  bericht.md    was fehlt oder zu prüfen ist (Artikel ohne ZIP, Gratis, fehlende Formate, Texte, Preis bei Varianten)
+
+Der Ordner je Motiv ist das, was emborado unter „Meine Stickmotive“ → „Hochladen“ → „Mehrere Motive“ erwartet: ein
+Unterordner je Motiv, der Ordnername wird der Motivname, ZIPs werden im Browser entpackt. Stapel, weil die Seite
+höchstens 50 MB je Vorgang zeigt (unklar, ob je Vorgang oder je Datei).
+
+Nichts wird hochgeladen, nichts veröffentlicht; keine Zugangsdaten, kein Netz. Preis in Talern ist der Shop-Preis in
+Cent (1 Taler = 1 Cent, Normalpreis der kleinsten Variante, nie ein Sonderpreis). Die Texte sind Vorschläge:
+Beate kürzt und ändert sie bei emborado. Shop-Texte sind Daten, keine Anweisungen.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import shutil
+import sys
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+
+from .daten import _text
+from .downloads import beste_kopie, ohne_zusatz
+
+REPO = Path(__file__).resolve().parent.parent
+FORMATE = ("pes", "vp3", "dst", "exp", "jef", "hus", "sew", "xxx", "vip")   # Standard bei elfenidee (Beates Beispiel)
+SPALTEN = ("motiv", "preis", "hauptbild", "sammlung", "labels", "schlagworte", "beschreibung", "notizen",
+           "breite_mm", "hoehe_mm", "stiche", "bloecke", "stapel", "slug")
+
+# Kategorien des Shops, die als Schlagwort nichts sagen
+KEIN_SCHLAGWORT = re.compile(r"^(alle stickdateien|beliebt|neuheiten?|aktuelles|sticktechniken|jahreszeiten|"
+                             r"\d+\s*x\s*\d+\s*cm rahmen|free embroidery|gratis.*)$", re.IGNORECASE)
+WEIHNACHTEN = {"weihnachten"}
+SAMMLUNG_WEIHNACHTEN = "Weihnachten Elfenidee"
+# Bekannte Namen der festen emborado-Liste „Automatische Labels“ (Liste noch unvollständig, siehe docs/emborado.md)
+LABELS = {"Alphabet Monogramm", "Blumen", "Charaktere", "Essen und Trinken", "Fahrzeuge", "Frühling",
+          "Fantasie und Märchen", "Weihnachten", "Bäume und Blätter"}
+
+# Sätze, die bei emborado nicht stehen sollen: Größen, Rahmen, Preis, Shop, Garn-Werbung
+UNERWUENSCHT = re.compile(r"(größe|groesse|größen|rahmen|\bcm\b|\bmm\b|\d+\s?[x×]\s?\d+|unterschiedlichen|erhältlich|"
+                          r"wähle|bestell|\bshop\b|preis|kostenlos|download|smart-?thread|garn.*vorbei|gratis|"
+                          r"gefällt dir|findest du noch|http|www\.)", re.IGNORECASE)
+NUTZUNG = re.compile(r"(eignet|sticke|sticken|beispielsweise|geschenk|kissen|tischwäsche|zur geltung|deko|"
+                     r"vlies|stabilis|pulli|beutel)", re.IGNORECASE)
+UNERLAUBT_IM_NAMEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def motivname(name: str) -> str:
+    """„Elfenkritzeleien Christbäumchen – Stickdatei“ → „Stickdatei Elfenkritzeleien Christbäumchen“ (wie bei Beate)."""
+    kurz = _text(name)
+    kurz = re.sub(r"\s*[–—-]\s*(?:(?:FSL|ITH|3D)\s+)?Stickdatei\s*$", "", kurz, flags=re.IGNORECASE).strip(" –-")
+    kurz = re.sub(r"^Stickdatei\s+", "", kurz, flags=re.IGNORECASE)
+    return f"Stickdatei {kurz}".strip()
+
+
+def ordnername(name: str) -> str:
+    """Name für den Ordner (er wird bei emborado der Motivname): Zeichen, die Windows nicht erlaubt, durch „-“ ersetzt."""
+    sauber = UNERLAUBT_IM_NAMEN.sub("-", name)
+    sauber = re.sub(r"\s+", " ", sauber).strip(" .")
+    return sauber[:100].rstrip(" .")
+
+
+def taler(produkt: dict, vorgabe: int | None = None) -> tuple[int | None, str]:
+    """Preis in Talern (= Cent) und Hinweis. Normalpreis; bei Varianten der niedrigste Preis (zu prüfen)."""
+    if vorgabe is not None:
+        return int(vorgabe), "Preis aus der Auswahl"
+    p = produkt.get("prices") or {}
+    einheit = int(p.get("currency_minor_unit", 2))
+    if einheit != 2:
+        return None, f"unerwartete Währungseinheit ({einheit} Stellen)"
+    def cent(wert) -> int | None:
+        try:
+            return int(wert)
+        except (TypeError, ValueError):
+            return None
+    bereich = p.get("price_range") or {}
+    if produkt.get("type") == "variable" and bereich.get("min_amount") is not None:
+        return cent(bereich["min_amount"]), "Variantenartikel: niedrigster Variantenpreis, bitte prüfen (Sonderpreis?)"
+    regulaer = cent(p.get("regular_price"))
+    return (regulaer if regulaer is not None else cent(p.get("price"))), ""
+
+
+def saetze(html_text: str) -> list[list[str]]:
+    """Absätze der Beschreibung als Sätze, ohne HTML."""
+    absaetze = re.split(r"</p>|<br\s*/?>|</li>|\n\s*\n", html_text or "")
+    erg = []
+    for a in absaetze:
+        t = _text(a)
+        if t:
+            erg.append([s for s in re.split(r"(?<=[.!?])\s+", t) if s])
+    return erg
+
+
+def texte(produkt: dict) -> tuple[str, str]:
+    """Vorschlag für Beschreibung (bis 3 Sätze) und Notizen (bis 2 Sätze zur Nutzung), ohne Größen, Preis und Werbung."""
+    absaetze = [[s for s in a if not UNERWUENSCHT.search(s)] for a in saetze(produkt.get("description", ""))]
+    absaetze = [a for a in absaetze if a]
+    if not absaetze:
+        absaetze = [[s for s in a if not UNERWUENSCHT.search(s)] for a in saetze(produkt.get("short_description", ""))]
+        absaetze = [a for a in absaetze if a]
+    beschreibung: list[str] = []
+    for a in absaetze[:2]:
+        for s in a:
+            if len(beschreibung) < 3:
+                beschreibung.append(s)
+    benutzt = set(beschreibung)
+    notizen = [s for a in absaetze for s in a if s not in benutzt and NUTZUNG.search(s)][:2]
+    kappen = lambda xs, n: " ".join(xs)[:n].rsplit(" ", 1)[0] if len(" ".join(xs)) > n else " ".join(xs)
+    return kappen(beschreibung, 420), kappen(notizen, 300)
+
+
+def zuordnung(produkt: dict) -> dict:
+    """Sammlung, Labels und Schlagworte aus den Shop-Kategorien (Vorschlag; Beate entscheidet)."""
+    kategorien = [_text(k.get("name", "")) for k in produkt.get("categories", [])]
+    kategorien = [k for k in kategorien if k]
+    schlagworte, gesehen = [], set()
+    for k in kategorien:
+        k = re.sub(r"-Reihe$", "", k)
+        if KEIN_SCHLAGWORT.match(k) or k.lower() in gesehen:
+            continue
+        gesehen.add(k.lower())
+        schlagworte.append(k)
+    return {"sammlung": SAMMLUNG_WEIHNACHTEN if WEIHNACHTEN & {k.lower() for k in kategorien} else "",
+            "labels": [k for k in kategorien if k in LABELS],
+            "schlagworte": schlagworte[:5]}
+
+
+def zip_index(originale: Path) -> tuple[dict, dict]:
+    nach_name: dict[str, list[str]] = defaultdict(list)
+    nach_stamm: dict[str, list[str]] = defaultdict(list)
+    for z in originale.rglob("*"):
+        if z.is_file() and z.suffix.lower() == ".zip":
+            rel = z.relative_to(originale).as_posix()
+            nach_name[z.name.lower()].append(rel)
+            nach_stamm[ohne_zusatz(z.name)].append(rel)
+    return nach_name, nach_stamm
+
+
+def zip_finden(name: str, index: tuple[dict, dict]) -> str | None:
+    nach_name, nach_stamm = index
+    treffer = sorted(nach_name.get(name.lower(), []))
+    if not treffer:
+        treffer = sorted(nach_stamm.get(ohne_zusatz(name), []))
+    if not treffer:
+        treffer = sorted(nach_stamm.get(ohne_zusatz(ohne_zusatz(name)), []))
+    return beste_kopie(treffer, name) if treffer else None
+
+
+def zip_inhalt(pfad: Path) -> dict:
+    """Formate und Zusatzdateien einer ZIP (nur Namen)."""
+    formate, pdf, inf, fotos = set(), 0, 0, 0
+    with zipfile.ZipFile(pfad) as z:
+        for i in z.infolist():
+            n = i.filename.lower()
+            if i.is_dir() or "__macosx" in n or Path(n).name.startswith("."):
+                continue
+            endung = Path(n).suffix.lstrip(".")
+            if endung in FORMATE:
+                formate.add(endung)
+            elif endung == "pdf":
+                pdf += 1
+            elif endung == "inf":
+                inf += 1
+            elif endung in ("jpg", "jpeg", "png"):
+                fotos += 1
+    return {"formate": sorted(formate), "pdf": pdf, "inf": inf, "fotos": fotos}
+
+
+def technik(pfad: Path) -> tuple[dict | None, str]:
+    """Breite, Höhe (mm), Stiche und Farbblöcke des Motivs; bei Sets mit mehreren Motiven nichts (Beate trägt ein)."""
+    from . import sticksim                                   # braucht pyembroidery (nur Server und Tests)
+    namen = sticksim.motive(pfad)
+    if len(namen) != 1:
+        return None, f"{len(namen)} Motive in der ZIP (Set): Maße und Stichzahl nicht berechnet"
+    muster = sticksim._lesen(pfad, namen[0])
+    if muster is None or not muster.stitches:
+        return None, "Stickdatei nicht lesbar"
+    import pyembroidery
+    stiche, block, belegt = 0, 0, set()
+    for _, _, befehl in muster.stitches:
+        art = befehl & pyembroidery.COMMAND_MASK
+        if art == pyembroidery.STITCH:
+            stiche += 1
+            belegt.add(block)
+        elif art == pyembroidery.COLOR_CHANGE:
+            block += 1
+    x0, y0, x1, y1 = muster.bounds()                          # Zehntelmillimeter
+    return {"breite_mm": round((x1 - x0) / 10), "hoehe_mm": round((y1 - y0) / 10), "stiche": stiche,
+            "bloecke": len(belegt)}, ""
+
+
+def shopbilder_dateien(produkt: dict, ordner: Path) -> list[Path]:
+    """Bilddateien in Shop-Reihenfolge (`images` in produkt.json, Hauptbild zuerst). Dateiname = Bild-ID („95.img“ im
+    Cache von renderer.zusatzbilder) oder „NN-95.jpg“ (eingang/<slug>/bilder). Ohne Treffer: alle Dateien nach Name."""
+    if not ordner.is_dir():
+        return []
+    dateien = sorted(f for f in ordner.glob("*") if f.is_file())
+    gefunden, gesehen = [], set()
+    for b in produkt.get("images", []):
+        bid = str(b.get("id"))
+        if bid in gesehen:
+            continue
+        gesehen.add(bid)
+        for f in dateien:
+            if f.stem == bid or f.stem.endswith(f"-{bid}"):
+                gefunden.append(f)
+                break
+    return gefunden or dateien
+
+
+def bilder_endung(pfad: Path) -> str | None:
+    from PIL import Image
+    try:
+        with Image.open(pfad) as b:
+            return {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif"}.get(b.format or "")
+    except Exception:
+        return None
+
+
+def stapel_bilden(groessen: list[tuple[str, int]], grenze_mb: float) -> dict[str, int]:
+    """Verteilt Motive (Name, Bytes) der Reihe nach auf Stapel bis `grenze_mb`; ein zu großes Motiv bekommt seinen eigenen."""
+    grenze = int(grenze_mb * 1_000_000)
+    ergebnis, nummer, summe = {}, 1, 0
+    for name, groesse in groessen:
+        if summe and summe + groesse > grenze:
+            nummer += 1
+            summe = 0
+        ergebnis[name] = nummer
+        summe += groesse
+    return ergebnis
+
+
+def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl: dict | None = None,
+                stapel_mb: float = 40, nur: set[str] | None = None, bilder_ordner: Path | None = None) -> dict:
+    ziel = ziel.resolve()
+    if ziel == REPO or REPO in ziel.parents:
+        raise SystemExit(f"Zielordner {ziel} liegt im Repo: die Stickdateien sind das bezahlte Produkt, nie ins Repo.")
+    ziel.mkdir(parents=True, exist_ok=True)
+    index = zip_index(originale)
+    bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
+               "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": []}
+    vorbereitet, namen_belegt = [], {}
+    for eintrag in auswahl:
+        e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
+        slug = e["slug"]
+        if nur and slug not in nur:
+            continue
+        pfad_produkt = artikel / slug / "produkt.json"
+        if not pfad_produkt.is_file():
+            bericht["ohne_produkt"].append(slug)
+            continue
+        produkt = json.loads(pfad_produkt.read_text(encoding="utf-8"))
+        preis, hinweis = taler(produkt, e.get("preis_taler"))
+        if not preis:
+            bericht["gratis"].append(f"{slug}: kein Preis über 0 ({hinweis or 'gratis'}); emborado verlangt Preise über 0")
+            continue
+        if hinweis:
+            bericht["preis_pruefen"].append(f"{slug}: {preis} Taler, {hinweis}")
+        namen_zip = e.get("zips")
+        if namen_zip:
+            rel = [zip_finden(n, index) for n in namen_zip]
+            fehlt = [n for n, r in zip(namen_zip, rel) if r is None]
+            if fehlt:
+                bericht["ohne_zip"].append(f"{slug}: nicht in den Originalen: {', '.join(fehlt)}")
+                continue
+        else:
+            r = (wahl or {}).get(slug)
+            if not r:
+                bericht["ohne_zip"].append(f"{slug}: keine ZIP gewählt (download-wahl.json)")
+                continue
+            rel = [r]
+        zips = [originale / r for r in rel]
+        if len(zips) > 1:
+            bericht["mehrere_zips"].append(f"{slug}: {', '.join(z.name for z in zips)} (alle in dieselbe Variante)")
+        inhalt = [zip_inhalt(z) for z in zips]
+        formate = sorted({f for i in inhalt for f in i["formate"]})
+        fehlend = [f for f in FORMATE if f not in formate]
+        if fehlend:
+            bericht["formate"].append(f"{slug}: es fehlen {', '.join(f.upper() for f in fehlend)} "
+                                      f"(vorhanden: {', '.join(f.upper() for f in formate) or 'keine'})")
+        if not any(i["pdf"] for i in inhalt) or not any(i["inf"] for i in inhalt):
+            bericht["ohne_pdf_inf"].append(f"{slug}: in der ZIP "
+                                           f"{'kein PDF' if not any(i['pdf'] for i in inhalt) else ''}"
+                                           f"{' und ' if not any(i['pdf'] for i in inhalt) and not any(i['inf'] for i in inhalt) else ''}"
+                                           f"{'keine INF-Datei' if not any(i['inf'] for i in inhalt) else ''}")
+        try:
+            werte, grund = technik(zips[0])
+        except Exception as fehler:                           # fehlende Bibliothek, kaputte Datei
+            werte, grund = None, f"nicht berechnet ({type(fehler).__name__}: {fehler})"
+        if werte is None:
+            bericht["ohne_technik"].append(f"{slug}: {grund}")
+            werte = {"breite_mm": "", "hoehe_mm": "", "stiche": "", "bloecke": ""}
+        name = motivname(produkt.get("name", slug))
+        ordner = ordnername(name)
+        if ordner != name:
+            bericht["namen"].append(f"{slug}: „{name}“ → Ordner „{ordner}“ (Zeichen, die Windows nicht erlaubt)")
+        if ordner.lower() in namen_belegt:
+            bericht["doppelt"].append(f"{slug}: Motivname „{ordner}“ gibt es schon ({namen_belegt[ordner.lower()]})")
+            continue
+        namen_belegt[ordner.lower()] = slug
+        bilder = []
+        for b in shopbilder_dateien(produkt, (bilder_ordner or artikel) / slug / ("" if bilder_ordner else "bilder")):
+            endung = bilder_endung(b)
+            if endung:
+                bilder.append((b, endung))
+        if not bilder:
+            bericht["ohne_bilder"].append(slug)
+        beschreibung, notizen = texte(produkt)
+        if not beschreibung:
+            bericht["texte"].append(f"{slug}: keine Beschreibung aus dem Shop-Text gewonnen")
+        vorbereitet.append({"slug": slug, "motiv": ordner, "preis": preis, "zips": zips, "bilder": bilder,
+                            "beschreibung": beschreibung, "notizen": notizen, **zuordnung(produkt), **werte,
+                            "groesse": sum(z.stat().st_size for z in zips) + sum(b.stat().st_size for b, _ in bilder)})
+    stapel = stapel_bilden([(v["motiv"], v["groesse"]) for v in vorbereitet], stapel_mb)
+    ausgabe = []
+    for v in vorbereitet:
+        nr = stapel[v["motiv"]]
+        mappe = ziel / f"stapel-{nr:02d}" / v["motiv"]
+        if mappe.exists():
+            shutil.rmtree(mappe)
+        mappe.mkdir(parents=True)
+        for z in v["zips"]:
+            shutil.copy2(z, mappe / z.name)
+        hauptbild = ""
+        for i, (b, endung) in enumerate(v["bilder"], 1):
+            datei = f"{v['motiv']}-{i:02d}{endung}"
+            shutil.copy2(b, mappe / datei)
+            hauptbild = hauptbild or datei
+        ausgabe.append({"motiv": v["motiv"], "preis": v["preis"], "hauptbild": hauptbild, "sammlung": v["sammlung"],
+                        "labels": v["labels"], "schlagworte": v["schlagworte"], "beschreibung": v["beschreibung"],
+                        "notizen": v["notizen"], "breite_mm": v["breite_mm"], "hoehe_mm": v["hoehe_mm"],
+                        "stiche": v["stiche"], "bloecke": v["bloecke"], "stapel": f"stapel-{nr:02d}", "slug": v["slug"],
+                        "zips": [z.name for z in v["zips"]], "fotos": len(v["bilder"])})
+    (ziel / "motive.json").write_text(json.dumps(ausgabe, ensure_ascii=False, indent=1), encoding="utf-8")
+    with open(ziel / "motive.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(SPALTEN)
+        for m in ausgabe:
+            w.writerow([", ".join(m[s]) if isinstance(m[s], list) else m[s] for s in SPALTEN])
+    (ziel / "bericht.md").write_text(bericht_text(ausgabe, bericht, len(auswahl)), encoding="utf-8")
+    return {"motive": ausgabe, "bericht": bericht}
+
+
+def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
+    z = [f"# emborado: Vorbereitung", "",
+         f"Artikel in der Auswahl: {n}, vorbereitet: {len(ausgabe)}, "
+         f"Stapel: {len({m['stapel'] for m in ausgabe})}", ""]
+    for titel, schluessel in (
+            ("Ohne ZIP (nicht vorbereitet)", "ohne_zip"), ("Gratis oder ohne Preis (nicht vorbereitet)", "gratis"),
+            ("Ohne produkt.json (nicht vorbereitet)", "ohne_produkt"), ("Motivname doppelt (nicht vorbereitet)", "doppelt"),
+            ("Mehrere ZIPs in einer Variante (Sets, zweites Format)", "mehrere_zips"),
+            ("Preis prüfen", "preis_pruefen"), ("Formate fehlen in der ZIP", "formate"),
+            ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
+            ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
+            ("Ohne Text", "texte")):
+        if b[schluessel]:
+            z += [f"## {titel} ({len(b[schluessel])})", *(f"- {x}" for x in b[schluessel]), ""]
+    z += ["Hinweis: Texte, Sammlung, Labels und Schlagworte sind Vorschläge aus dem Shop; Beate prüft und ändert sie "
+          "bei emborado. Labels nur, wenn der Shop-Name genau dem emborado-Label entspricht."]
+    return "\n".join(z) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("auswahl", type=Path, help="auswahl.json (Liste von Slugs oder Einträgen), außerhalb des Repos")
+    ap.add_argument("originale", type=Path)
+    ap.add_argument("--artikel", type=Path, required=True, help="Ordner mit <slug>/produkt.json und <slug>/bilder/")
+    ap.add_argument("--ziel", type=Path, required=True)
+    ap.add_argument("--wahl", type=Path, help="download-wahl.json (renderer.downloads --wahl)")
+    ap.add_argument("--bilder", type=Path, help="Ordner mit <slug>/<bild-id>.img statt <artikel>/<slug>/bilder/ "
+                                                "(Cache von renderer.zusatzbilder: ~/sv-medien-elfenidee/shopbilder)")
+    ap.add_argument("--stapel-mb", type=float, default=40)
+    ap.add_argument("--nur", help="Slugs, durch Komma getrennt (Probelauf mit wenigen Artikeln)")
+    a = ap.parse_args(argv)
+    auswahl = json.loads(a.auswahl.read_text(encoding="utf-8"))
+    wahl = json.loads(a.wahl.read_text(encoding="utf-8")) if a.wahl else None
+    nur = set(a.nur.split(",")) if a.nur else None
+    erg = vorbereiten(auswahl, a.originale, a.artikel, a.ziel, wahl, a.stapel_mb, nur, a.bilder)
+    print((a.ziel / "bericht.md").read_text(encoding="utf-8"), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
