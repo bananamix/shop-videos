@@ -317,6 +317,25 @@ def ist_tabelle(pfad: Path) -> bool:
     return bool((tief > 225).mean() > 0.76 and ((hoch - tief) > 60).mean() < 0.095)
 
 
+def kantenmerkmal(pfad: Path):
+    """Grobes Kantenbild (64×64, Betrag der Helligkeitsverläufe, mittelwertfrei, auf Länge 1) zum Vergleichen von Bildern."""
+    import numpy as np
+    from PIL import Image, ImageOps
+    with Image.open(pfad) as b:
+        g = np.asarray(ImageOps.exif_transpose(b).convert("L").resize((64, 64), Image.LANCZOS), dtype=float)
+    m = np.abs(np.diff(g, axis=1))[:-1, :] + np.abs(np.diff(g, axis=0))[:, :-1]
+    m = m - m.mean()
+    return m / (np.linalg.norm(m) + 1e-9)
+
+
+DOPPELT_AB = 0.5      # Probe: Foto und Sticksimulation derselben Stickerei 0,60; verschiedene Ausschnitte höchstens 0,39
+
+
+def ist_doppelt(merkmal, vorhandene: list) -> bool:
+    """Zeigt das Bild dasselbe Motiv in derselben Anordnung wie ein schon gewähltes (z. B. Foto und Simulation)?"""
+    return any(float((merkmal * v).sum()) >= DOPPELT_AB for v in vorhandene)
+
+
 def bilder_endung(pfad: Path) -> str | None:
     from PIL import Image
     try:
@@ -415,12 +434,21 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             bericht["doppelt"].append(f"{slug}: Motivname „{ordner}“ gibt es schon ({namen_belegt[ordner.lower()]})")
             continue
         namen_belegt[ordner.lower()] = slug
-        bilder = []
+        bilder, merkmale = [], []
         for b in shopbilder_dateien(produkt, (bilder_ordner or artikel) / slug / ("" if bilder_ordner else "bilder")):
             endung = bilder_endung(b)
             if endung and ist_tabelle(b):
                 bericht["tabellen"].append(f"{slug}: Bild {b.name} übersprungen (sieht nach Maßtabelle aus)")
             elif endung:
+                try:
+                    mm = kantenmerkmal(b)
+                except Exception:
+                    mm = None
+                if mm is not None and ist_doppelt(mm, merkmale):
+                    bericht["tabellen"].append(f"{slug}: Bild {b.name} übersprungen (zeigt dasselbe wie ein früheres Bild)")
+                    continue
+                if mm is not None:
+                    merkmale.append(mm)
                 bilder.append((b, endung))
         if not bilder:
             bericht["ohne_bilder"].append(slug)
@@ -501,7 +529,7 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
             ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
             ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross"),
-            ("Bilder übersprungen (Tabellen)", "tabellen")):
+            ("Bilder übersprungen (Tabellen, Doppelte)", "tabellen")):
         if b[schluessel]:
             z += [f"## {titel} ({len(b[schluessel])})", *(f"- {x}" for x in b[schluessel]), ""]
     z += ["Hinweis: Texte, Sammlung, Labels und Schlagworte sind Vorschläge aus dem Shop; Beate prüft und ändert sie "
