@@ -1,7 +1,8 @@
 # emborado.de: Regelwerk für Artikel aus dem elfenidee-Shop
 
 Stand: 17.12.2026 · Entwurf, **nichts hochgeladen, nichts veröffentlicht** (Regel 2). Hochladen und Freigeben macht Beate beziehungsweise Clemens in der Oberfläche;
-ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/offene-punkte-details.md`, Punkt 17). Anfrage an `info@emborado.de` am 17.12.2026 von Clemens verschickt, Antwort offen.
+ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/offene-punkte-details.md`, Punkt 17).
+**Zusage vom 18.12.2026** (Mail von Max, emborado, auf die Anfrage von Clemens): Eine API oder ein Sammel-Import gibt es noch nicht, emborado will sie einführen und fragt nach der Wunschlösung. Die automatisierte Bedienung der Anwendung ist für emborado „grundsätzlich kein Problem“; Max würde die Browser-Steuerung von Claude nehmen, mit der **dringenden Bitte, das Ergebnis am Ende auf Fehler zu kontrollieren**. Mitgeschickt: das Onboarding „Designer:innen“ (PDF, Stand Dezember 2026) und ein Prompt-Vorschlag.
 
 ## Entscheidungen von Clemens (17.12.2026)
 
@@ -9,7 +10,7 @@ ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/off
 2. **Höchstens 100 Artikel.** Mehr wäre nicht gewollt: elfenidee hätte sonst mehr Motive als alle anderen Anbieter zusammen.
 3. **13 Motive hat Beate schon von Hand angelegt, sie bleiben** (auch mit zwei Größen und Paket-Rabatt, siehe unten). Sie zählen mit: **87 neue**.
 4. **Beate prüft jede einzelne Datei** und gibt jedes Motiv **selbst** frei. Wir legen nur vor; nichts wird sichtbar geschaltet.
-5. **Preis in Talern = Shop-Preis in Euro × 100** (4,90 € → 490 Taler; Clemens hat das am 17.12. zweimal bestätigt). Die Preisseite des Motivs „Elfenkritzeleien Christbäumchen“ zeigt 490 Taler für 10×10 (Shop 4,90 €).
+5. **Preis in Talern = Shop-Preis in Euro × 100** (4,90 € → 490 Taler). Laut emborado-Onboarding ist **1 Taler = 1 Cent** (290 Taler = 2,90 €); der Preis bei emborado ist damit gleich dem Shop-Preis. (Die frühere Aussage „100 Taler = 10 €“ war falsch.) Die Preisseite des Motivs „Elfenkritzeleien Christbäumchen“ zeigt 490 Taler für 10×10.
 6. **Auswahl der 100:** nach dem **mittleren Jahresumsatz** auf elfenidee. Das Veröffentlichungsjahr zählt (Jahre vor 2026 voll, 2026 anteilig; Artikel von 2026 nur, wenn der Jahresumsatz reicht). Größen-Duplikate (dasselbe Motiv als eigener Artikel je Größe) werden zusammengelegt, es bleibt die kleinste. Große Sets bleiben, wenn der Umsatz hoch ist. **Die Umsatzzahlen stehen nicht im Repo.**
 7. **Noch offen (später):** Motivvarianten (zum Beispiel Obst mit 24 Sorten), „kommerziell nutzbar“ und „Rechtliches des Designers“ für alle Artikel.
 8. Gratis-Artikel (Preis 0, 9 Stück) entfallen: emborado verlangt Preise über 0.
@@ -21,6 +22,7 @@ ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/off
 | Öffentliche Programmdateien von `app.emborado.de` (Texte der Oberfläche, Feldnamen) | Aufbau Motiv → Shop-Eintrag → Varianten, Regeln, Fehlermeldungen | gut |
 | Screenshots von Clemens zum Motiv „Elfenkritzeleien Christbäumchen“ (17.12.2026) | Felder, Zuordnung, Preise, Zusatzdateien, technische Details | gut, **ein** Motiv von 13 |
 | elfenidee-Shop, Store API (465 Artikel, 17.12.2026) und Download-Dateien (WooCommerce, Export bei `adm-cab`) | Produktarten, Größen, Sets, Preise, Kategorien, ZIP-Namen | gut |
+| emborado-Onboarding „Designer:innen“ (PDF, 19 Seiten, von Max, 18.12.2026) und Prompt-Vorschlag | Ablauf Hochladen, Autor:in, Hauptbild, Shop-Eintrag, Preis, Sichtbarkeit, Rechtliches (siehe „Ablauf bei emborado“) | gut, Quelle emborado |
 | Bestellungen (HPOS) | Jahresumsatz je Artikel für die Auswahl | gut, nicht im Repo |
 | **Nicht gesehen** | Die übrigen 12 Motive bei emborado; `app.emborado.de/api` antwortet auf Abfragen mit dem Token der Browser-Sitzung mit 401 (Token läuft nach etwa einer Stunde ab) | offen |
 
@@ -28,13 +30,24 @@ ein Automat nur mit schriftlicher Zusage von emborado (siehe `vps-ops` `docs/off
 
 - **Motiv** (Menü „Meine Stickmotive“): Pflichtfeld nur der **Motivname**. Weitere Felder: **Sammlung** (Auswahl, zum Beispiel „Weihnachten Elfenidee“), Beschreibung, Notizen, **Automatische Labels** (feste Liste, zum Beispiel Alphabet Monogramm, Blumen, Charaktere, Essen und Trinken, Fahrzeuge, Frühling …; vollständige Liste fehlt), **Schlagworte** (frei, mit Vorschlägen aus bereits vergebenen), Autor, „kommerziell nutzbar“, „Bereits gestickt“ (Schalter), Garnfarben, Bilder (Motivseite → „Bilder bearbeiten“).
 - **Technische Details:** Breite und Höhe in mm, Stichzahl, Blöcke. Dienen nur der Filterung und werden nicht in die Dateien zurückgeschrieben. Beate hat Stichzahl und Blöcke eingetragen, Breite und Höhe leer gelassen.
-- **Hochladen:** Der Händler lädt **ein ZIP und Bilder** hoch (Aussage Clemens); emborado zeigt danach die enthaltenen Dateien einzeln an (Stickformate mit Rahmengröße, Zusatzdateien wie PDF, INF und JPG).
+- **Hochladen:** Der Händler lädt **ein ZIP und Bilder** hoch (Aussage Clemens, vom Onboarding bestätigt); emborado entpackt das ZIP im Browser und zeigt die Dateien einzeln an (Stickformate mit Rahmengröße, Zusatzdateien wie PDF, INF und JPG).
 - **Shop-Eintrag** (Händler): hängt an einem Motiv, hat **Varianten** mit je einem Preis in **emborado-Talern** und den zugeordneten Dateien. „Im Shop sichtbar“ oder nicht.
 - **Zuordnung:** Stickdateien gehören in **genau eine** Variante, Zusatzdateien in **beliebig viele**. Was keiner Variante zugeordnet ist, **wird nicht mitgeliefert**. Die Tabelle „Zuordnung“ zeigt je Datei Variante oder „Keine“.
 - **Preisregeln:** Preise sind **ganze Zahlen größer als 0**. Ab zwei Varianten braucht jede einen **deutschen und einen englischen Namen** (Beispiel Beate: „10 x 10“ / „4" x 4" · 100 x 100 mm“; „13 x 18“ / „5" x 7" · 130 x 180 mm“).
 - **Paket-Rabatt** (alle Varianten zusammen) braucht mindestens zwei Varianten; bei nur einer Variante entfällt er. Bei den 13 hat Beate −19,5 % gesetzt (zwei Größen 1.180 → 950 Taler). Das ist nicht „Set“ im Sinne des Shops.
 - **Kontingent:** „maximales Kontingent von n Motiven, Premium für unbegrenzte Motive“; im Dashboard stehen 13 Motive.
 - Der Käufer sieht vor dem Kauf einen Abgleich mit seiner Bibliothek („Dateien hast du schon“); Dateien gleichen Inhalts in mehreren Einträgen sind deshalb verwirrend.
+
+## Ablauf bei emborado (laut Onboarding, 18.12.2026)
+
+1. **Hochladen:** „Meine Stickmotive“ → „Hochladen“ → Reiter „Einzelnes Motiv“ (alle Dateien werden ein Motiv) oder **„Mehrere Motive“** (ein Motiv je Ordner, **der Ordnername wird der Motivname**, mindestens eine Stickdatei je Motiv). **ZIPs werden im Browser entpackt**, auch verschachtelte. Stickformate landen unter „Stickdateien“, Bilder, PDFs und alles andere unter „Zusätzliche Dateien“. Maximale Uploadgröße laut Dialog **50 MB** (unklar, ob je Vorgang: dann in Stapeln hochladen).
+2. **Autor:in:** Im Feld „Autor*in / Ersteller*in“ das **eigene Profil** wählen. Nur Motive mit eigener Autor:in lassen sich in den Shop übernehmen (nachträglich: Motivseite → „Bearbeiten“). Im Dialog stehen außerdem Schlagworte, Sammlung, „Kommerzielle Nutzung des Motives erlaubt“ (Schalter) sowie Beschreibung und Notizen.
+3. **Bilder:** emborado will **echte Fotos zuerst**. Fotos liegen als Zusätzliche Dateien; das **Hauptbild** wählt man auf der Motivseite → „Bearbeiten“ → „Bilder bearbeiten“ → Feld „Hauptbild“ (dann „Übernehmen“ und „Speichern“). Ohne Foto als Hauptbild zeigt der Shop die Vorschau der Stickdatei. Shop und Motivseite zeigen dieselben Bilder in derselben Reihenfolge. Löschen nur unter „Zusätzliche Dateien“.
+4. **In den Shop:** „Meine Marktplatzseite“ → „Shop-Einträge“ → „Aus meinen Motiven“ → Motive anhaken → „Zum Shop hinzufügen“. Der Eintrag verweist auf das Motiv (keine Kopie). **Ein neuer Eintrag ist zuerst nicht sichtbar und hat eine Variante mit allen Dateien**; bei nur einer Variante ist keine Zuordnung nötig.
+5. **Preis:** „Preise bearbeiten“ → „Varianten und Normalpreise“ → „Preis (Taler)“ → „Speichern“ (Meldung „Erfolgreich gespeichert.“).
+6. **Sichtbarkeit:** Schalter „Im Shop sichtbar“. **emborado gibt einzelne Einträge nicht frei**: was sichtbar geschaltet und gespeichert ist, steht sofort im Marktplatz. Bei uns bleibt er deshalb aus, bis Beate das Motiv geprüft hat. Kontrolle: „Was Käufer zahlen“ → „Kaufbox“ und „Öffentlichen Shop öffnen“.
+7. **Rechtliches:** Eine Karte „Rechtliches“ auf der Marktplatzseite gilt **für den ganzen Shop** (Deutsch und Englisch, erscheint als „Rechtliches des Designers“). Das ist einmal für elfenidee zu schreiben, nicht je Motiv.
+8. Rabatte (Paket-Rabatt, Rabattaktion, Shop-Aktion, Aktionslink) bleiben bei den neuen Motiven aus.
 
 ## Die 13 bereits angelegten Motive (Beate)
 
@@ -105,6 +118,8 @@ Jeder Eintrag hat genau **eine Variante**; Namen de/en sind erst ab zwei Variant
 
 **Weg 1 (sofort möglich): Vorbereitungsskript bei `adm-cab`.** Geplant `renderer/emborado.py`, noch nicht geschrieben: liest eine Liste der Artikel (Slug, Shop-ID, ZIP der kleinsten Variante, außerhalb des Repos) und die Originale und schreibt je Artikel `emborado/<slug>/` mit ZIP, Shop-Bildern und `motiv.yml` (Name, Beschreibung, Notizen, Sammlung, Labels, Schlagworte, Preis in Talern, Breite, Höhe, Stichzahl, Blöcke). Es lädt nichts hoch, braucht kein Netz und keine Zugangsdaten; ein Bericht listet Artikel ohne klares ZIP oder Größe. Beate lädt von Hand hoch.
 
+**Weg 3 (Zusage vom 18.12.2026): Browser-Lauf mit Claude auf dem Rechner von Clemens.** Die Karte „Mehrere Motive“ nimmt einen Ordner mit je einem Unterordner je Motiv. Das Vorbereitungsskript (Weg 1) liefert genau diese Ordner: je Motiv Shop-ZIP der kleinsten Variante und Shop-Fotos, dazu eine CSV mit Preis (Taler), Hauptbild, Schlagworten, Sammlung, Beschreibung und Notizen. Der Prompt von emborado ist die Vorlage; er ist an unsere Regeln anzupassen (Preis aus der CSV, Hauptbild setzen, **nichts sichtbar schalten**, nichts löschen, bei Fehlern anhalten, Abschlusstabelle). emborado bittet darum, das Ergebnis am Ende auf Fehler zu kontrollieren: Abschlusstabelle plus Stichprobe oder Durchsicht durch Beate. Die Anmeldung bleibt im Browser von Clemens; keine Zugangsdaten an Claude, ins Repo oder in n8n.
+
 **Weg 2 (wartet auf emborado): Upload durch n8n.** Mit API-Schlüssel oder Sammel-Import legt n8n Motive als nicht sichtbar an (ZIP, Bilder, Texte, Preis); die Zugangsdaten liegen nur in n8n, die Freigabe bleibt bei Beate. Die Anfrage an `info@emborado.de` ist raus. Gefragt sind: API oder Sammel-Import für Händler, Maschinenzugang statt Anmelde-Token, Zusage „nicht sichtbar bis zur Freigabe“, Behandlung des ZIP (Erkennung von Formaten, PDF, INF, Stichzahl). Ohne schriftliche Zusage wird nichts automatisiert.
 
 ## Offene Fragen
@@ -113,5 +128,6 @@ Jeder Eintrag hat genau **eine Variante**; Namen de/en sind erst ab zwei Variant
 2. Die übrigen **12 Motive**: Beschreibung nach „Mehr anzeigen“, Zuordnung, Preisseite, damit das Regelwerk an allen 13 geprüft ist.
 3. Mehrere Haupt-ZIPs bei Sets und zweites Format (DST/hochkant): alles in dieselbe Variante?
 4. Bei den 13 mit zwei Größen: als Altbestand lassen oder später auf die kleinste zurückbauen?
-5. Rechtliches („kommerziell nutzbar“, „Rechtliches des Designers“) für alle Artikel.
-6. Antwort von emborado auf die Anfrage nach einer Schnittstelle.
+5. Rechtliches: Text für die Karte „Rechtliches“ (einmal für den ganzen Shop, Deutsch und Englisch) und die Einstellung „Kommerzielle Nutzung erlaubt“ je Motiv.
+6. Wunschlösung für emborado (API oder Sammel-Import): Antwort an Max mit dem Vorschlag vom 18.12.2026 (API-Schlüssel, „Motiv anlegen“ mit ZIP, Bildern, Texten und Preis, unsichtbar, Rückgabe der erkannten Dateien, Sammelaufruf).
+7. Browser-Lauf: Läuft die Auswahl des Ordners („Verzeichnis auswählen“, ein Dialog des Betriebssystems) in der Browser-Steuerung, oder wählt Clemens den Ordner selbst? Und die 50-MB-Grenze je Vorgang.
