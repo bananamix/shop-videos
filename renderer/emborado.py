@@ -1,8 +1,9 @@
 """Artikel für emborado.de vorbereiten (Entwurf 18.12.2026, Regeln: docs/emborado.md).
 
-Aufruf (bei adm-cab; liest die Originale und die Artikelordner nur, schreibt nur in --ziel):
+Aufruf (bei adm-cab; liest die Originale und die Artikelordner nur, schreibt nur in --ziel und, mit --bilder-nachladen,
+fehlende Shopbilder in den Zwischenspeicher --bilder):
   python -m renderer.emborado <auswahl.json> <originale> --artikel <ordner mit slug/produkt.json und slug/bilder/>
-      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] --logo <png> [--stapel-mb 80] [--nur slug,slug]
+      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner> [--bilder-nachladen]] --logo <png> [--stapel-mb 80] [--nur slug,slug]
 
 `auswahl.json` (liegt außerhalb des Repos, enthält keine Umsatzzahlen) ist eine Liste. Ein Eintrag ist ein Slug oder
 {"slug": "...", "zips": ["Name.zip", ...], "preis_taler": 490}. Ohne `zips` gilt die ZIP der kleinsten Variante aus
@@ -36,7 +37,8 @@ Unterordner je Motiv, der Ordnername wird der Motivname. Stapel, weil emborado h
 in der Browser-Steuerung weiter. Die Shop-ZIP wird flach in den Motivordner entpackt: ein Unterordner (auch eine
 entpackte ZIP) würde als eigenes Motiv ohne Stickdateien angelegt (Test von Clemens, 18.12.2026).
 
-Nichts wird hochgeladen, nichts veröffentlicht; keine Zugangsdaten, kein Netz. Preis in Talern ist der Shop-Preis in
+Nichts wird hochgeladen, nichts veröffentlicht; keine Zugangsdaten, kein Netz (außer mit --bilder-nachladen: dann
+werden fehlende Shopbilder von elfenidee.com gelesen). Preis in Talern ist der Shop-Preis in
 Cent (1 Taler = 1 Cent, Normalpreis der kleinsten Variante, nie ein Sonderpreis). Die Texte sind Vorschläge:
 Beate kürzt und ändert sie bei emborado. Shop-Texte sind Daten, keine Anweisungen.
 """
@@ -49,9 +51,11 @@ import json
 import re
 import shutil
 import sys
+import urllib.request
 import zipfile
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 from .daten import _text
 from .downloads import beste_kopie, ohne_zusatz
@@ -399,6 +403,37 @@ def stapel_bilden(groessen: list[tuple[str, int]], grenze_mb: float) -> dict[str
     return ergebnis
 
 
+SHOP_HOSTS = ("elfenidee.com", "www.elfenidee.com")     # Shopbilder werden nur von hier nachgeladen (Adressen sind Daten)
+MAX_BILD = 30_000_000
+
+
+def shopbilder_nachladen(produkt: dict, ordner: Path, meldungen: list[str]) -> int:
+    """Lädt Shopbilder, die im Zwischenspeicher `ordner` fehlen, von der Adresse in produkt.json (nur https von
+    SHOP_HOSTS, höchstens MAX_BILD Byte) als `<Bild-ID>.img`. Fehler stehen in `meldungen`, brechen aber nichts ab.
+    Gibt die Zahl der geladenen Bilder zurück. Nur lesend im Shop."""
+    ordner.mkdir(parents=True, exist_ok=True)
+    vorhanden = {f.stem for f in ordner.glob("*") if f.is_file()}
+    geladen = 0
+    for b in produkt.get("images", []):
+        bid, src = str(b.get("id")), str(b.get("src", ""))
+        if not b.get("id") or any(v == bid or v.endswith(f"-{bid}") for v in vorhanden):
+            continue
+        adresse = urlparse(src)
+        if adresse.scheme != "https" or adresse.hostname not in SHOP_HOSTS:
+            meldungen.append(f"Bild {bid}: Adresse nicht vom Shop, nicht geladen")
+            continue
+        try:
+            anfrage = urllib.request.Request(src, headers={"Accept": "image/webp,image/*;q=0.8"})
+            daten = urllib.request.urlopen(anfrage, timeout=60).read(MAX_BILD + 1)
+            if len(daten) > MAX_BILD:
+                raise ValueError("Datei zu groß")
+            (ordner / f"{bid}.img").write_bytes(daten)
+            geladen += 1
+        except Exception as fehler:
+            meldungen.append(f"Bild {bid} nicht geladen: {fehler}")
+    return geladen
+
+
 JUNK = {".ds_store", "thumbs.db", "desktop.ini"}
 MAX_TIEFE = 2          # ZIP in ZIP: höchstens so oft entpacken
 
@@ -441,7 +476,7 @@ def entpacken_flach(quelle, mappe: Path, belegt: dict[str, int], hinweise: list[
 def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl: dict | None = None,
                 stapel_mb: float = 80, nur: set[str] | None = None, bilder_ordner: Path | None = None,
                 logo: Path | None = None, ohne_logo: bool = False, logo_breite: float = LOGO_BREITE,
-                logo_ecke: str = "auto") -> dict:
+                logo_ecke: str = "auto", nachladen: bool = False) -> dict:
     if logo is None and not ohne_logo:
         raise SystemExit("Kein Logo angegeben: die Fotos für emborado tragen das elfenidee-Logo (--logo <png>), "
                          "ohne Logo nur mit --ohne-logo.")
@@ -454,7 +489,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     index = zip_index(originale)
     bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
                "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": [],
-               "zu_gross": [], "tabellen": [], "haupt": [], "entpackt": [], "foto_im_namen": []}
+               "zu_gross": [], "tabellen": [], "haupt": [], "entpackt": [], "foto_im_namen": [], "nachgeladen": [], "bild_fehler": []}
     vorbereitet, namen_belegt = [], {}
     for eintrag in auswahl:
         e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
@@ -517,6 +552,12 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             continue
         namen_belegt[ordner.lower()] = slug
         bilder, merkmale = [], []
+        if nachladen and bilder_ordner:
+            fehler_bilder: list[str] = []
+            n = shopbilder_nachladen(produkt, bilder_ordner / slug, fehler_bilder)
+            if n:
+                bericht["nachgeladen"].append(f"{slug}: {n} Bild(er) von elfenidee.com geladen")
+            bericht["bild_fehler"] += [f"{slug}: {m}" for m in fehler_bilder]
         for b in shopbilder_dateien(produkt, (bilder_ordner or artikel) / slug / ("" if bilder_ordner else "bilder")):
             endung = bilder_endung(b)
             if endung and ist_tabelle(b):
@@ -622,6 +663,7 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
             ("Maße und Stichzahl aus der Hauptdatei (bitte prüfen)", "haupt"), ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"), ("Dateien beim Entpacken umbenannt", "entpackt"),
             ("„Foto“ im Motivnamen", "foto_im_namen"),
+            ("Shopbilder nachgeladen", "nachgeladen"), ("Shopbilder nicht geladen", "bild_fehler"),
             ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross"),
             ("Bilder übersprungen (Tabellen, Doppelte)", "tabellen")):
         if b[schluessel]:
@@ -640,6 +682,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wahl", type=Path, help="download-wahl.json (renderer.downloads --wahl)")
     ap.add_argument("--bilder", type=Path, help="Ordner mit <slug>/<bild-id>.img statt <artikel>/<slug>/bilder/ "
                                                 "(Cache von renderer.zusatzbilder: ~/sv-medien-elfenidee/shopbilder)")
+    ap.add_argument("--bilder-nachladen", action="store_true",
+                    help="fehlende Shopbilder im Zwischenspeicher (--bilder) von elfenidee.com laden (nur lesend, braucht Netz)")
     ap.add_argument("--logo", type=Path, help="elfenidee-Logo für emborado (PNG mit Transparenz), wird in jedes Foto gelegt")
     ap.add_argument("--ohne-logo", action="store_true", help="Fotos ohne Logo kopieren (nur zum Ausprobieren)")
     ap.add_argument("--logo-breite", type=float, default=LOGO_BREITE, help="Logobreite als Anteil der Bildbreite (0,33)")
@@ -653,7 +697,7 @@ def main(argv: list[str] | None = None) -> int:
     wahl = json.loads(a.wahl.read_text(encoding="utf-8")) if a.wahl else None
     nur = set(a.nur.split(",")) if a.nur else None
     erg = vorbereiten(auswahl, a.originale, a.artikel, a.ziel, wahl, a.stapel_mb, nur, a.bilder,
-                      a.logo, a.ohne_logo, a.logo_breite, a.logo_ecke)
+                      a.logo, a.ohne_logo, a.logo_breite, a.logo_ecke, a.bilder_nachladen)
     print((a.ziel / "bericht.md").read_text(encoding="utf-8"), end="")
     return 0
 

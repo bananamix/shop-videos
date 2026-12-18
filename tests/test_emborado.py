@@ -12,7 +12,7 @@ try:
 except ImportError as fehler:                                  # pragma: no cover
     FEHLT = str(fehler)
 
-from renderer.emborado import (beste_ecke, logo_auflegen, motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
+from renderer.emborado import (shopbilder_nachladen, beste_ecke, logo_auflegen, motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
 
 BESCHREIBUNG = (
     "<p>Die Stickdatei Elfenkritzeleien Christbäumchen ist ein witziges Stickdesign für allerlei Weihnachtsgrüße. "
@@ -172,6 +172,60 @@ class TestVorbereiten(unittest.TestCase):
         self.assertEqual(n, 3)
         self.assertEqual(len(hinweise), 1)
         self.assertIn("Motiv (2).pes", hinweise[0])
+
+    def test_shopbilder_nachladen(self):
+        import io
+        from unittest import mock
+        jpeg = io.BytesIO()
+        Image.new("RGB", (40, 30), (200, 10, 10)).save(jpeg, format="JPEG")
+        aufgerufen = []
+
+        class Antwort:
+            def read(self, n=-1):
+                return jpeg.getvalue()[:n] if n > 0 else jpeg.getvalue()
+
+        def oeffnen(anfrage, timeout=0):
+            aufgerufen.append(anfrage.full_url)
+            return Antwort()
+
+        p = produkt(images=[{"id": 7, "src": "https://elfenidee.com/wp-content/uploads/a.jpg"},
+                            {"id": 8, "src": "https://fremd.example/b.jpg"},        # nicht vom Shop
+                            {"id": 9, "src": "http://elfenidee.com/c.jpg"},          # kein https
+                            {"id": 5, "src": "https://elfenidee.com/d.jpg"}])        # liegt schon im Speicher
+        cache = Path(self.tmp.name) / "cache" / "slug"
+        cache.mkdir(parents=True)
+        (cache / "5.img").write_bytes(b"alt")
+        meldungen = []
+        with mock.patch("renderer.emborado.urllib.request.urlopen", oeffnen):
+            n = shopbilder_nachladen(p, cache, meldungen)
+        self.assertEqual(n, 1)
+        self.assertEqual(aufgerufen, ["https://elfenidee.com/wp-content/uploads/a.jpg"])
+        self.assertTrue((cache / "7.img").is_file())
+        self.assertEqual((cache / "5.img").read_bytes(), b"alt")                     # vorhandenes bleibt
+        self.assertEqual(len(meldungen), 2)
+        self.assertIn("nicht vom Shop", meldungen[0])
+
+    def test_vorbereiten_laedt_fehlende_bilder_nach(self):
+        import io
+        from unittest import mock
+        jpeg = io.BytesIO()
+        Image.new("RGB", (40, 30), (50, 90, 10)).save(jpeg, format="JPEG")
+
+        class Antwort:
+            def read(self, n=-1):
+                return jpeg.getvalue()
+
+        cache = Path(self.tmp.name) / "cache"
+        p = produkt(images=[{"id": 11, "src": "https://elfenidee.com/x.jpg"}])
+        (self.art / "test-baeumchen" / "produkt.json").write_text(json.dumps(p), encoding="utf-8")
+        with mock.patch("renderer.emborado.urllib.request.urlopen", lambda a, timeout=0: Antwort()):
+            erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["5667-Happy-Christbaeume-10x10.zip"]}],
+                              self.orig, self.art, self.ziel, bilder_ordner=cache, ohne_logo=True, nachladen=True)
+        m = erg["motive"][0]
+        self.assertEqual(m["fotos"], 1)
+        self.assertEqual(m["hauptbild"], f"{m['motiv']}_Foto.jpg")
+        self.assertTrue(erg["bericht"]["nachgeladen"])
+        self.assertNotIn("test-baeumchen", erg["bericht"]["ohne_bilder"])
 
     def test_zip_aus_wahl_und_ausgelassene_artikel(self):
         gratis = produkt(slug="gratis", prices={"regular_price": "0", "price": "0", "currency_minor_unit": 2})
