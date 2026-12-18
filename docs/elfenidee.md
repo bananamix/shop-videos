@@ -85,6 +85,14 @@ Vorgehen wie beim elvesideas-Neuaufbau (`docs/server.md`, „Großer Stapel von 
 Größere Stapel nicht: Die Galerie hält alle Videos eines Laufs im Speicher von n8n (77 Videos: 606 MB).
 Alternative ohne Aufsicht: Workflows mit `anzahl` 30 veröffentlichen, rund 15 Nächte.
 
+**Stand 18.12.2026:** Rollout durch: 442 von 444 Artikeln hochgeladen (`stand.json`), `fertig/` leer. Zwei Artikel stehen in `fehler/`:
+- `heftrahmen-stickdateien-4-stueck`: „VorlagenFehler: keine verwendbaren Bilder“. Seit PR 85 `video: false` (kein Video, Clemens 18.12.2026); wirksam erst mit neuem Image.
+- `ith-gotteslob-einband_blanko`: Name zu lang für 2 Zeilen. `name_video` (PR 78) steht im Repo, fehlt aber im laufenden Image `5d45093`; der Artikel wird erst mit dem nächsten Image gerendert.
+
+Der Zeitplan der Workflows wurde für den Erst-Upload vorübergehend auf einen **3-Stunden-Takt** gestellt (nur in n8n, nicht im Repo) und am 18.12.2026 zurückgesetzt: Abgleich 00:40, Galerie 01:40, `anzahl` 30. Der 3-Stunden-Takt gilt **nur für den Erst-Upload**. Jede Galerie meldet Renderfehler der letzten 26 Stunden (`n8n/src/fehler_pruefen.js`); bei häufigeren Läufen kommt dieselbe Fehlermail bei jedem Lauf, und jede Ausführung legt ihre Dateianhänge unter `n8n/data/storage` ab (rund 2,5 GB am Tag, seit 18.12.2026 nicht mehr im Backup).
+
+Beide Abgleich-Workflows sind seit 18.12.2026 bewusst **deaktiviert**, bis das neue Image eingespielt ist. Das Image `5d45093` kennt die Änderungen vom 17.12. nicht (alle neun Formate, „ca.“ bei der Stichzahl). Ein neues Image ändert den Fingerabdruck und beauftragt **alle Artikel beider Shops neu**, je 30 pro Nacht. Beim Wechsel: `--stapel 70` aus dem Dienst `renderer-elfenidee` entfernen, danach beide Abgleiche wieder veröffentlichen.
+
 ## Offen
 
 - Farben und Schriften für elfenidee (zunächst unverändert von elvesideas; Logo-Petrol ist dasselbe).
