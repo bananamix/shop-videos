@@ -130,6 +130,11 @@ class TestVorbereiten(unittest.TestCase):
         csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8").splitlines()
         self.assertTrue(csv_text[0].startswith("motiv;preis;hauptbild;sammlung"))
         self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen;490;", csv_text[1])
+        archiv = self.ziel / "stapel-01.zip"                       # alle Motivordner des Stapels in einer ZIP
+        with zipfile.ZipFile(archiv) as z:
+            namen = z.namelist()
+        self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen/5667-Happy-Christbaeume-10x10-1.zip", namen)
+        self.assertIn(f"{m['motiv']}/{m['hauptbild']}", namen)
         bericht = (self.ziel / "bericht.md").read_text(encoding="utf-8")
         self.assertIn("Formate fehlen in der ZIP", bericht)       # nur PES, DST, JEF vorhanden
         self.assertIn("VP3, EXP, HUS, SEW, XXX, VIP", bericht)

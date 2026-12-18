@@ -2,7 +2,7 @@
 
 Aufruf (bei adm-cab; liest die Originale und die Artikelordner nur, schreibt nur in --ziel):
   python -m renderer.emborado <auswahl.json> <originale> --artikel <ordner mit slug/produkt.json und slug/bilder/>
-      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] --logo <png> [--stapel-mb 40] [--nur slug,slug]
+      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] --logo <png> [--stapel-mb 80] [--nur slug,slug]
 
 `auswahl.json` (liegt außerhalb des Repos, enthält keine Umsatzzahlen) ist eine Liste. Ein Eintrag ist ein Slug oder
 {"slug": "...", "zips": ["Name.zip", ...], "preis_taler": 490}. Ohne `zips` gilt die ZIP der kleinsten Variante aus
@@ -18,14 +18,17 @@ Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skrip
                                                          in der Ecke mit der geringsten Kantenstärke, also wo es das
                                                          Motiv nicht verdeckt (wie bei Beate); ohne --logo bricht das
                                                          Skript ab (oder --ohne-logo)
+  stapel-NN.zip alle Motivordner eines Stapels in einer ZIP, zum Hineinziehen in „Mehrere Motive“
   motive.csv    ein Motiv je Zeile (Trennzeichen „;“): motiv, preis (Taler), hauptbild, sammlung, labels,
                 schlagworte, beschreibung, notizen, breite_mm, hoehe_mm, stiche, bloecke, stapel, slug
   motive.json   dasselbe mit allen Feldern
   bericht.md    was fehlt oder zu prüfen ist (Artikel ohne ZIP, Gratis, fehlende Formate, Texte, Preis bei Varianten)
 
 Der Ordner je Motiv ist das, was emborado unter „Meine Stickmotive“ → „Hochladen“ → „Mehrere Motive“ erwartet: ein
-Unterordner je Motiv, der Ordnername wird der Motivname, ZIPs werden im Browser entpackt. Stapel, weil die Seite
-höchstens 50 MB je Vorgang zeigt (unklar, ob je Vorgang oder je Datei).
+Unterordner je Motiv, der Ordnername wird der Motivname, ZIPs werden im Browser entpackt. Stapel, weil emborado höchstens
+100 MB je Upload-Vorgang und 50 MB je Einzeldatei erlaubt (Max, emborado, 18.12.2026). Je Stapel entsteht auch
+`stapel-NN.zip` mit allen Motivordnern: Max zieht Motive als ZIP gesammelt in den Mehrfachupload (die Seite entpackt
+ZIPs im Browser, auch verschachtelte), der Rest läuft dann in der Browser-Steuerung weiter.
 
 Nichts wird hochgeladen, nichts veröffentlicht; keine Zugangsdaten, kein Netz. Preis in Talern ist der Shop-Preis in
 Cent (1 Taler = 1 Cent, Normalpreis der kleinsten Variante, nie ein Sonderpreis). Die Texte sind Vorschläge:
@@ -308,7 +311,7 @@ def stapel_bilden(groessen: list[tuple[str, int]], grenze_mb: float) -> dict[str
 
 
 def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl: dict | None = None,
-                stapel_mb: float = 40, nur: set[str] | None = None, bilder_ordner: Path | None = None,
+                stapel_mb: float = 80, nur: set[str] | None = None, bilder_ordner: Path | None = None,
                 logo: Path | None = None, ohne_logo: bool = False, logo_breite: float = LOGO_BREITE,
                 logo_ecke: str = "auto") -> dict:
     if logo is None and not ohne_logo:
@@ -322,7 +325,8 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     ziel.mkdir(parents=True, exist_ok=True)
     index = zip_index(originale)
     bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
-               "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": []}
+               "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": [],
+               "zu_gross": []}
     vorbereitet, namen_belegt = [], {}
     for eintrag in auswahl:
         e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
@@ -420,6 +424,19 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
                         "notizen": v["notizen"], "breite_mm": v["breite_mm"], "hoehe_mm": v["hoehe_mm"],
                         "stiche": v["stiche"], "bloecke": v["bloecke"], "stapel": f"stapel-{nr:02d}", "slug": v["slug"],
                         "zips": [z.name for z in v["zips"]], "fotos": len(v["bilder"]), "logo_ecken": ecken})
+    for nr in sorted({m["stapel"] for m in ausgabe}):
+        ordner = ziel / nr
+        archiv = ziel / f"{nr}.zip"
+        with zipfile.ZipFile(archiv, "w", zipfile.ZIP_STORED) as z:     # Inhalt ist schon komprimiert (ZIP, JPEG)
+            for datei in sorted(ordner.rglob("*")):
+                if datei.is_file():
+                    z.write(datei, datei.relative_to(ordner).as_posix())
+        if archiv.stat().st_size > 100_000_000:
+            bericht["zu_gross"].append(f"{archiv.name}: {archiv.stat().st_size // 1_000_000} MB (Grenze 100 MB je Vorgang)")
+    for m in ausgabe:
+        for datei in (ziel / m["stapel"] / m["motiv"]).iterdir():
+            if datei.stat().st_size > 50_000_000:
+                bericht["zu_gross"].append(f"{m['motiv']}/{datei.name}: {datei.stat().st_size // 1_000_000} MB (Grenze 50 MB je Datei)")
     (ziel / "motive.json").write_text(json.dumps(ausgabe, ensure_ascii=False, indent=1), encoding="utf-8")
     with open(ziel / "motive.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter=";")
@@ -441,7 +458,7 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Preis prüfen", "preis_pruefen"), ("Formate fehlen in der ZIP", "formate"),
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
             ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
-            ("Ohne Text", "texte")):
+            ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross")):
         if b[schluessel]:
             z += [f"## {titel} ({len(b[schluessel])})", *(f"- {x}" for x in b[schluessel]), ""]
     z += ["Hinweis: Texte, Sammlung, Labels und Schlagworte sind Vorschläge aus dem Shop; Beate prüft und ändert sie "
@@ -463,7 +480,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--logo-breite", type=float, default=LOGO_BREITE, help="Logobreite als Anteil der Bildbreite (0,33)")
     ap.add_argument("--logo-ecke", choices=("auto",) + ECKEN, default="auto",
                     help="auto: dorthin, wo das Logo das Motiv nicht verdeckt (Standard)")
-    ap.add_argument("--stapel-mb", type=float, default=40)
+    ap.add_argument("--stapel-mb", type=float, default=80,
+                    help="Größe je Stapel in MB (emborado: 100 MB je Upload-Vorgang, 50 MB je Einzeldatei)")
     ap.add_argument("--nur", help="Slugs, durch Komma getrennt (Probelauf mit wenigen Artikeln)")
     a = ap.parse_args(argv)
     auswahl = json.loads(a.auswahl.read_text(encoding="utf-8"))
