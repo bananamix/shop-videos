@@ -11,13 +11,17 @@ Haupt-ZIPs; Namen werden wie in renderer.downloads gesucht, auch ohne WordPress-
 
 Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skript verweigert einen Zielordner darin):
 
-  stapel-NN/<Motivname>/<ZIP-Name>.zip   die ZIP(s) der kleinsten Variante, so wie sie im Shop geliefert werden
-  stapel-NN/<Motivname>/<Motivname>-NN.<jpg|png|webp>   die Shopfotos in Shop-Reihenfolge (das erste ist das Hauptbild);
+  stapel-NN/<Motivname>/<Datei>   die Dateien der ZIP(s) der kleinsten Variante, **flach entpackt** (kein Unterordner:
+                                  emborado legt für jeden Unterordner ein eigenes Motiv an; Formatordner wie PES/ entfallen)
+  stapel-NN/<Motivname>/<Motivname>_Foto.<jpg|png|webp>   das erste Shopfoto, Hauptbild: Max' Prompt nimmt das Bild
+                                                         mit „Foto“ im Dateinamen
+  stapel-NN/<Motivname>/<Motivname>-NN.<jpg|png|webp>   die weiteren Shopfotos in Shop-Reihenfolge;
                                                          Quelle `<artikel>/<slug>/bilder/` oder mit --bilder `<ordner>/<slug>/`.
                                                          Mit --logo liegt das elfenidee-Logo für emborado auf jedem Foto,
                                                          in der Ecke mit der geringsten Kantenstärke, also wo es das
                                                          Motiv nicht verdeckt (wie bei Beate); ohne --logo bricht das
                                                          Skript ab (oder --ohne-logo)
+  stapel-NN/Preise.csv  Preisliste für Max' Prompt (Trennzeichen „;“): Motiv, Preis (Taler); nur im Ordner, nicht in der ZIP
   stapel-NN.zip alle Motivordner eines Stapels in einer ZIP, zum Hineinziehen in „Mehrere Motive“
   motive.csv    ein Motiv je Zeile (Trennzeichen „;“): motiv, preis (Taler), hauptbild, sammlung, labels,
                 schlagworte, beschreibung, notizen, stapel, slug
@@ -26,10 +30,11 @@ Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skrip
   bericht.md    was fehlt oder zu prüfen ist (Artikel ohne ZIP, Gratis, fehlende Formate, Texte, Preis bei Varianten)
 
 Der Ordner je Motiv ist das, was emborado unter „Meine Stickmotive“ → „Hochladen“ → „Mehrere Motive“ erwartet: ein
-Unterordner je Motiv, der Ordnername wird der Motivname, ZIPs werden im Browser entpackt. Stapel, weil emborado höchstens
+Unterordner je Motiv, der Ordnername wird der Motivname. Stapel, weil emborado höchstens
 100 MB je Upload-Vorgang und 50 MB je Einzeldatei erlaubt (Max, emborado, 18.12.2026). Je Stapel entsteht auch
-`stapel-NN.zip` mit allen Motivordnern: Max zieht Motive als ZIP gesammelt in den Mehrfachupload (die Seite entpackt
-ZIPs im Browser, auch verschachtelte), der Rest läuft dann in der Browser-Steuerung weiter.
+`stapel-NN.zip` mit allen Motivordnern: Max zieht Motive als ZIP gesammelt in den Mehrfachupload, der Rest läuft dann
+in der Browser-Steuerung weiter. Die Shop-ZIP wird flach in den Motivordner entpackt: ein Unterordner (auch eine
+entpackte ZIP) würde als eigenes Motiv ohne Stickdateien angelegt (Test von Clemens, 18.12.2026).
 
 Nichts wird hochgeladen, nichts veröffentlicht; keine Zugangsdaten, kein Netz. Preis in Talern ist der Shop-Preis in
 Cent (1 Taler = 1 Cent, Normalpreis der kleinsten Variante, nie ein Sonderpreis). Die Texte sind Vorschläge:
@@ -39,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import re
 import shutil
@@ -393,6 +399,45 @@ def stapel_bilden(groessen: list[tuple[str, int]], grenze_mb: float) -> dict[str
     return ergebnis
 
 
+JUNK = {".ds_store", "thumbs.db", "desktop.ini"}
+MAX_TIEFE = 2          # ZIP in ZIP: höchstens so oft entpacken
+
+
+def entpacken_flach(quelle, mappe: Path, belegt: dict[str, int], hinweise: list[str], tiefe: int = 0) -> int:
+    """Packt eine ZIP **flach** in den Motivordner (alle Dateien direkt darin, keine Unterordner), weil emborado jeden
+    Unterordner als eigenes Motiv anlegt (Max, 18.12.2026). Ordner innerhalb der ZIP (PES/, DST/ …), __MACOSX und
+    Systemdateien entfallen; ZIPs in der ZIP werden ebenfalls entpackt. Gleicher Name und gleicher Inhalt: nur einmal.
+    Gleicher Name, anderer Inhalt: „name (2).ext“, dazu ein Hinweis. `belegt`: Dateiname (klein) → CRC. Gibt die
+    Zahl der geschriebenen Dateien zurück."""
+    n = 0
+    with zipfile.ZipFile(quelle) as z:
+        for i in z.infolist():
+            pfad = i.filename.replace("\\", "/")
+            name = pfad.rsplit("/", 1)[-1]
+            if i.is_dir() or not name or "__macosx" in pfad.lower() or name.startswith(".") or name.lower() in JUNK:
+                continue
+            if name.lower().endswith(".zip") and tiefe < MAX_TIEFE:
+                n += entpacken_flach(io.BytesIO(z.read(i)), mappe, belegt, hinweise, tiefe + 1)
+                continue
+            ziel_name, nr = name, 1
+            while ziel_name.lower() in belegt:
+                if belegt[ziel_name.lower()] == i.CRC:
+                    ziel_name = ""
+                    break
+                nr += 1
+                stamm, punkt, endung = name.rpartition(".")
+                ziel_name = f"{stamm} ({nr}).{endung}" if punkt else f"{name} ({nr})"
+            if not ziel_name:
+                continue
+            if ziel_name != name:
+                hinweise.append(f"{name} kommt mit anderem Inhalt mehrfach vor, gespeichert als {ziel_name}")
+            belegt[ziel_name.lower()] = i.CRC
+            with z.open(i) as src, open(mappe / ziel_name, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            n += 1
+    return n
+
+
 def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl: dict | None = None,
                 stapel_mb: float = 80, nur: set[str] | None = None, bilder_ordner: Path | None = None,
                 logo: Path | None = None, ohne_logo: bool = False, logo_breite: float = LOGO_BREITE,
@@ -409,7 +454,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     index = zip_index(originale)
     bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
                "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": [],
-               "zu_gross": [], "tabellen": [], "haupt": []}
+               "zu_gross": [], "tabellen": [], "haupt": [], "entpackt": [], "foto_im_namen": []}
     vorbereitet, namen_belegt = [], {}
     for eintrag in auswahl:
         e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
@@ -502,16 +547,21 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     for v in vorbereitet:
         mappe = arbeit / v["motiv"]
         mappe.mkdir(parents=True)
-        for z in v["zips"]:
-            shutil.copy2(z, mappe / z.name)
+        belegt, hinweise = {}, []
+        for z in v["zips"]:                         # flach entpacken: kein Unterordner, sonst legt emborado ein Motiv an
+            entpacken_flach(z, mappe, belegt, hinweise)
+        bericht["entpackt"] += [f"{v['slug']}: {h}" for h in hinweise]
+        if "foto" in v["motiv"].lower():
+            bericht["foto_im_namen"].append(f"{v['slug']}: „{v['motiv']}“ enthält „Foto“; Claude könnte jede Datei als Foto nehmen")
         hauptbild = ""
         ecken = []
         for i, (b, endung) in enumerate(v["bilder"], 1):
+            ende = ".jpg" if logo is not None else endung
+            # das erste Bild heißt „<Motiv>_Foto“: Max' Prompt nimmt das Bild mit „Foto“ im Namen als Hauptbild
+            datei = f"{v['motiv']}_Foto{ende}" if i == 1 else f"{v['motiv']}-{i:02d}{ende}"
             if logo is not None:
-                datei = f"{v['motiv']}-{i:02d}.jpg"
                 ecken.append(logo_auflegen(b, logo, mappe / datei, logo_breite, ecke=logo_ecke))
             else:
-                datei = f"{v['motiv']}-{i:02d}{endung}"
                 shutil.copy2(b, mappe / datei)
             hauptbild = hauptbild or datei
         v["hauptbild"], v["ecken"] = hauptbild, ecken
@@ -534,9 +584,15 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     for nr in sorted({m["stapel"] for m in ausgabe}):
         ordner = ziel / nr
         archiv = ziel / f"{nr}.zip"
-        with zipfile.ZipFile(archiv, "w", zipfile.ZIP_STORED) as z:     # Inhalt ist schon komprimiert (ZIP, JPEG)
+        with open(ordner / "Preise.csv", "w", encoding="utf-8-sig", newline="") as f:     # Max' Preisliste: Motiv;Preis
+            w = csv.writer(f, delimiter=";")
+            w.writerow(("Motiv", "Preis"))
+            for m in ausgabe:
+                if m["stapel"] == nr:
+                    w.writerow((m["motiv"], m["preis"]))
+        with zipfile.ZipFile(archiv, "w", zipfile.ZIP_DEFLATED) as z:      # Stickdateien sind jetzt entpackt
             for datei in sorted(ordner.rglob("*")):
-                if datei.is_file():
+                if datei.is_file() and datei.parent != ordner:              # Preise.csv liegt nur neben der ZIP im Ordner
                     z.write(datei, datei.relative_to(ordner).as_posix())
         if archiv.stat().st_size > 100_000_000:
             bericht["zu_gross"].append(f"{archiv.name}: {archiv.stat().st_size // 1_000_000} MB (Grenze 100 MB je Vorgang)")
@@ -564,7 +620,8 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Mehrere ZIPs in einer Variante (Sets, zweites Format)", "mehrere_zips"),
             ("Preis prüfen", "preis_pruefen"), ("Formate fehlen in der ZIP", "formate"),
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
-            ("Maße und Stichzahl aus der Hauptdatei (bitte prüfen)", "haupt"), ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
+            ("Maße und Stichzahl aus der Hauptdatei (bitte prüfen)", "haupt"), ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"), ("Dateien beim Entpacken umbenannt", "entpackt"),
+            ("„Foto“ im Motivnamen", "foto_im_namen"),
             ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross"),
             ("Bilder übersprungen (Tabellen, Doppelte)", "tabellen")):
         if b[schluessel]:

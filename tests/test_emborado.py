@@ -118,11 +118,17 @@ class TestVorbereiten(unittest.TestCase):
         m = erg["motive"][0]
         mappe = self.ziel / "stapel-01" / "Stickdatei Elfenkritzeleien Christbäumchen"
         self.assertEqual(m["motiv"], "Stickdatei Elfenkritzeleien Christbäumchen")
-        self.assertTrue((mappe / "5667-Happy-Christbaeume-10x10-1.zip").is_file())     # Original mit WordPress-Zusatz
-        self.assertTrue((mappe / f"{m['motiv']}-01.jpg").is_file())
-        self.assertEqual(m["hauptbild"], f"{m['motiv']}-01.jpg")
+        # flach entpackt: keine ZIP, kein Unterordner, Formatordner (PES/, DST/ …) entfallen
+        self.assertFalse(list(mappe.glob("*.zip")))
+        self.assertEqual([p for p in mappe.iterdir() if p.is_dir()], [])
+        for datei in ("Happy-Christbaeume-10x10.pes", "Happy-Christbaeume-10x10.dst", "Happy-Christbaeume-10x10.jef",
+                      "Datei-Info.pdf", "Happy-Christbaeume-10x10.inf"):
+            self.assertTrue((mappe / datei).is_file(), datei)
+        self.assertTrue((mappe / f"{m['motiv']}_Foto.jpg").is_file())          # Hauptbild: „Foto“ im Dateinamen
+        self.assertTrue((mappe / f"{m['motiv']}-02.jpg").is_file())
+        self.assertEqual(m["hauptbild"], f"{m['motiv']}_Foto.jpg")
         # Reihenfolge wie im Shop: Bild 2 zuerst (rotanteil 100), dann Bild 1 (50)
-        erstes = Image.open(mappe / f"{m['motiv']}-01.jpg").getpixel((0, 0))[0]
+        erstes = Image.open(mappe / f"{m['motiv']}_Foto.jpg").getpixel((0, 0))[0]
         self.assertGreater(erstes, 80)
         self.assertEqual((m["preis"], m["fotos"], m["stapel"]), (490, 2, "stapel-01"))
         self.assertEqual((m["breite_mm"], m["hoehe_mm"], m["bloecke"]), (20, 9, 2))
@@ -133,12 +139,39 @@ class TestVorbereiten(unittest.TestCase):
         archiv = self.ziel / "stapel-01.zip"                       # alle Motivordner des Stapels in einer ZIP
         with zipfile.ZipFile(archiv) as z:
             namen = z.namelist()
-        self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen/5667-Happy-Christbaeume-10x10-1.zip", namen)
+        self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen/Happy-Christbaeume-10x10.pes", namen)
         self.assertIn(f"{m['motiv']}/{m['hauptbild']}", namen)
+        self.assertFalse([n for n in namen if n.endswith("Preise.csv")])        # Preisliste nur im Ordner, nicht in der ZIP
+        preise = (self.ziel / "stapel-01" / "Preise.csv").read_text(encoding="utf-8-sig").splitlines()
+        self.assertEqual(preise, ["Motiv;Preis", "Stickdatei Elfenkritzeleien Christbäumchen;490"])
         bericht = (self.ziel / "bericht.md").read_text(encoding="utf-8")
         self.assertIn("Formate fehlen in der ZIP", bericht)       # nur PES, DST, JEF vorhanden
         self.assertIn("VP3, EXP, HUS, SEW, XXX, VIP", bericht)
         self.assertNotIn("Kein PDF", bericht)
+
+    def test_entpacken_flach_doppelte_und_verschachtelte(self):
+        import io
+        from renderer.emborado import entpacken_flach
+        innen = io.BytesIO()
+        with zipfile.ZipFile(innen, "w") as z:
+            z.writestr("tief/Innen.pes", b"innen")
+        z = Path(self.tmp.name) / "wirr.zip"
+        with zipfile.ZipFile(z, "w") as arch:
+            arch.writestr("A/Motiv.pes", b"eins")
+            arch.writestr("B/Motiv.pes", b"zwei")            # gleicher Name, anderer Inhalt
+            arch.writestr("C/Motiv.pes", b"eins")            # gleicher Name, gleicher Inhalt: nur einmal
+            arch.writestr("__MACOSX/A/._Motiv.pes", b"x")
+            arch.writestr(".DS_Store", b"x")
+            arch.writestr("Unterordner/", b"")
+            arch.writestr("eingebettet.zip", innen.getvalue())
+        mappe = Path(self.tmp.name) / "flach"
+        mappe.mkdir()
+        hinweise = []
+        n = entpacken_flach(z, mappe, {}, hinweise)
+        self.assertEqual(sorted(p.name for p in mappe.iterdir()), ["Innen.pes", "Motiv (2).pes", "Motiv.pes"])
+        self.assertEqual(n, 3)
+        self.assertEqual(len(hinweise), 1)
+        self.assertIn("Motiv (2).pes", hinweise[0])
 
     def test_zip_aus_wahl_und_ausgelassene_artikel(self):
         gratis = produkt(slug="gratis", prices={"regular_price": "0", "price": "0", "currency_minor_unit": 2})
