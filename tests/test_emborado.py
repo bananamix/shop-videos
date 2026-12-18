@@ -264,6 +264,14 @@ class DoppelteBilder(unittest.TestCase):
             self.assertTrue(ist_doppelt(gleich, [a]))
             self.assertFalse(ist_doppelt(anders, [a]))
 
+class Hauptdatei(unittest.TestCase):
+    def test_zwei_dateien_mit_zusatz_und_echte_sets(self):
+        from renderer.emborado import hauptdatei
+        self.assertEqual(hauptdatei(["Mohnblume-10x10", "Mohnblume-10x10-Name"]), "Mohnblume-10x10")
+        self.assertEqual(hauptdatei(["Mohn", "Mohn mit Latein"]), "Mohn")
+        self.assertIsNone(hauptdatei(["Blatt1", "Blatt2"]))
+        self.assertIsNone(hauptdatei(["a", "b", "c"]))
+
 
 if __name__ == "__main__":
     unittest.main()
