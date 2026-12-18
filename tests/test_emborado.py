@@ -244,6 +244,26 @@ class TabellenErkennung(unittest.TestCase):
             self.assertTrue(ist_tabelle(Path(t) / "tab.jpg"))
             self.assertFalse(ist_tabelle(Path(t) / "foto.jpg"))
 
+class DoppelteBilder(unittest.TestCase):
+    def test_gleiche_anordnung_ist_doppelt_anderer_ausschnitt_nicht(self):
+        from PIL import Image, ImageDraw
+        from renderer.emborado import ist_doppelt, kantenmerkmal
+        with tempfile.TemporaryDirectory() as t:
+            def bild(name, grund, versatz=0, kreise=((60, 60, 200, 200), (150, 150, 330, 300))):
+                b = Image.new("RGB", (400, 400), grund)
+                d = ImageDraw.Draw(b)
+                for k in kreise:
+                    d.ellipse([k[0] + versatz, k[1], k[2] + versatz, k[3]], outline=(20, 20, 20), width=6,
+                              fill=(200, 40, 40))
+                d.line([100, 380, 220, 120], fill=(30, 120, 30), width=8)
+                b.save(Path(t) / name)
+                return Path(t) / name
+            a = kantenmerkmal(bild("a.jpg", (250, 250, 250)))
+            gleich = kantenmerkmal(bild("b.jpg", (255, 255, 255)))
+            anders = kantenmerkmal(bild("c.jpg", (250, 250, 250), versatz=90, kreise=((30, 200, 120, 300),)))
+            self.assertTrue(ist_doppelt(gleich, [a]))
+            self.assertFalse(ist_doppelt(anders, [a]))
+
 
 if __name__ == "__main__":
     unittest.main()
