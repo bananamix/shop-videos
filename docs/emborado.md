@@ -128,7 +128,7 @@ Aufruf siehe `renderer/emborado.py` (Kopfkommentar); Test `tests/test_emborado.p
 
 **Stapel und Bilder (Probelauf 18.12.2026):** Die Stapelgröße wird nach den fertigen Motivordnern gemessen (ZIPs plus Fotos mit Logo), nicht nach den Shop-Bildern: Der erste Lauf kam so auf 137–162 MB je Stapel statt 80. Maßtabellen (fast nur weißer Grund, kaum Farbe) kommen nicht mit; übersprungene Bilder stehen im Bericht unter „Bilder übersprungen (Tabellen)“ (Entscheidung Clemens).
 
-**Technische Details bei mehreren Stickdateien (Entscheidung Clemens, 18.12.2026):** Echte Sets (mehrere verschiedene Motive) bleiben leer, Beate trägt bei Bedarf nach. Bei genau zwei Dateien, von denen eine nur ein Zusatz ist (z. B. Klatschmohn mit und ohne Namen), stehen Maße und Stiche der Hauptdatei; der Bericht nennt die gewählte Datei zur Prüfung.
+**Technische Details bei mehreren Stickdateien (Entscheidung Clemens, 18.12.2026):** Echte Sets (mehrere verschiedene Motive) bleiben leer, Beate trägt bei Bedarf nach. Bei genau zwei Dateien, von denen eine nur ein Zusatz ist (Namensregel oder mindestens dreimal so viele Stiche, z. B. Klatschmohn und „Papaver-rhoeas“), stehen Maße und Stiche der Hauptdatei; der Bericht nennt die gewählte Datei zur Prüfung.
 
 **Logo:** Beates Logo (PNG 1039×500 mit Transparenz, ovaler Sandfleck, „Elfenidee®“, rotes Herz) wird mit `--logo` übergeben, 33 % der Bildbreite, in der Ecke mit der ruhigsten Fläche (Probe an Beispielbildern: sitzt auf glatter Fläche; bei Nahaufnahmen ohne freie Ecke bleibt es Beates Sichtprüfung). Die Datei liegt nur bei `adm-cab`, nicht im Repo.
 

@@ -222,16 +222,7 @@ def hauptdatei(namen: list[str]) -> str | None:
     return next(n for n in namen if n not in zusatz) if len(zusatz) == 1 else None
 
 
-def technik(pfad: Path) -> tuple[dict | None, str]:
-    """Breite, Höhe (mm), Stiche und Farbblöcke des Motivs; bei Sets mit mehreren Motiven nichts (Beate trägt ein)."""
-    from . import sticksim                                   # braucht pyembroidery (nur Server und Tests)
-    namen = sticksim.motive(pfad)
-    haupt = namen[0] if len(namen) == 1 else hauptdatei(namen)
-    if haupt is None:
-        return None, f"{len(namen)} Motive in der ZIP (Set): Maße und Stichzahl nicht berechnet"
-    muster = sticksim._lesen(pfad, haupt)
-    if muster is None or not muster.stitches:
-        return None, "Stickdatei nicht lesbar"
+def _stiche_und_bloecke(muster) -> tuple[int, int]:
     import pyembroidery
     stiche, block, belegt = 0, 0, set()
     for _, _, befehl in muster.stitches:
@@ -241,9 +232,33 @@ def technik(pfad: Path) -> tuple[dict | None, str]:
             belegt.add(block)
         elif art == pyembroidery.COLOR_CHANGE:
             block += 1
+    return stiche, len(belegt)
+
+
+def technik(pfad: Path) -> tuple[dict | None, str]:
+    """Breite, Höhe (mm), Stiche und Farbblöcke des Motivs; bei Sets mit mehreren Motiven nichts (Beate trägt ein).
+    Bei genau zwei Dateien gilt die Hauptdatei: nach Name (`hauptdatei`), sonst die mit mindestens dreimal so vielen
+    Stichen (z. B. Blume und lateinischer Name „Papaver-rhoeas“)."""
+    from . import sticksim                                   # braucht pyembroidery (nur Server und Tests)
+    namen = sticksim.motive(pfad)
+    haupt = namen[0] if len(namen) == 1 else hauptdatei(namen)
+    muster = None
+    if haupt is None and len(namen) == 2:
+        gelesen = {n: sticksim._lesen(pfad, n) for n in namen}
+        zahlen = {n: (_stiche_und_bloecke(m)[0] if m is not None and m.stitches else 0) for n, m in gelesen.items()}
+        gross, klein = sorted(namen, key=lambda n: -zahlen[n])
+        if zahlen[gross] >= 3 * max(1, zahlen[klein]):
+            haupt, muster = gross, gelesen[gross]
+    if haupt is None:
+        return None, f"{len(namen)} Motive in der ZIP (Set): Maße und Stichzahl nicht berechnet"
+    if muster is None:
+        muster = sticksim._lesen(pfad, haupt)
+    if muster is None or not muster.stitches:
+        return None, "Stickdatei nicht lesbar"
+    stiche, bloecke = _stiche_und_bloecke(muster)
     x0, y0, x1, y1 = muster.bounds()                          # Zehntelmillimeter
     werte = {"breite_mm": round((x1 - x0) / 10), "hoehe_mm": round((y1 - y0) / 10), "stiche": stiche,
-             "bloecke": len(belegt)}
+             "bloecke": bloecke}
     if len(namen) > 1:
         werte["_haupt"] = f"{haupt} (von {len(namen)} Dateien: {', '.join(namen)})"
     return werte, ""

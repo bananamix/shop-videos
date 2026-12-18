@@ -272,6 +272,27 @@ class Hauptdatei(unittest.TestCase):
         self.assertIsNone(hauptdatei(["Blatt1", "Blatt2"]))
         self.assertIsNone(hauptdatei(["a", "b", "c"]))
 
+class HauptdateiNachStichen(unittest.TestCase):
+    def test_zwei_dateien_ohne_namensregel_nach_stichzahl(self):
+        from unittest import mock
+        from renderer import emborado
+        class M:
+            def __init__(self, n): self.stitches = [(0, 0, 0)] * n
+            def bounds(self): return (0, 0, 950, 970)
+        mustern = {"5525-Mohnblume-10x10": M(17000), "Papaver-rhoeas-1010": M(800)}
+        with mock.patch("renderer.sticksim.motive", return_value=sorted(mustern)), \
+             mock.patch("renderer.sticksim._lesen", side_effect=lambda p, n: mustern[n]), \
+             mock.patch.object(emborado, "_stiche_und_bloecke", side_effect=lambda m: (len(m.stitches), 6)):
+            werte, grund = emborado.technik(Path("x.zip"))
+        self.assertEqual((werte["stiche"], werte["breite_mm"], werte["hoehe_mm"]), (17000, 95, 97))
+        self.assertIn("5525-Mohnblume-10x10", werte["_haupt"])
+        mustern["Papaver-rhoeas-1010"] = M(15000)                # ähnlich groß: echtes Set, nichts eintragen
+        with mock.patch("renderer.sticksim.motive", return_value=sorted(mustern)), \
+             mock.patch("renderer.sticksim._lesen", side_effect=lambda p, n: mustern[n]), \
+             mock.patch.object(emborado, "_stiche_und_bloecke", side_effect=lambda m: (len(m.stitches), 6)):
+            werte, grund = emborado.technik(Path("x.zip"))
+        self.assertIsNone(werte)
+
 
 if __name__ == "__main__":
     unittest.main()
