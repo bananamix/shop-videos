@@ -127,7 +127,7 @@ class TestVorbereiten(unittest.TestCase):
         self.assertEqual((m["preis"], m["fotos"], m["stapel"]), (490, 2, "stapel-01"))
         self.assertEqual((m["breite_mm"], m["hoehe_mm"], m["bloecke"]), (20, 9, 2))
         self.assertGreater(m["stiche"], 20)
-        csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8").splitlines()
+        csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8-sig").splitlines()
         self.assertTrue(csv_text[0].startswith("motiv;preis;hauptbild;sammlung"))
         self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen;490;", csv_text[1])
         archiv = self.ziel / "stapel-01.zip"                       # alle Motivordner des Stapels in einer ZIP
@@ -243,6 +243,34 @@ class TabellenErkennung(unittest.TestCase):
             foto.save(Path(t) / "foto.jpg")
             self.assertTrue(ist_tabelle(Path(t) / "tab.jpg"))
             self.assertFalse(ist_tabelle(Path(t) / "foto.jpg"))
+
+class DoppelteBilder(unittest.TestCase):
+    def test_gleiche_anordnung_ist_doppelt_anderer_ausschnitt_nicht(self):
+        from PIL import Image, ImageDraw
+        from renderer.emborado import ist_doppelt, kantenmerkmal
+        with tempfile.TemporaryDirectory() as t:
+            def bild(name, grund, versatz=0, kreise=((60, 60, 200, 200), (150, 150, 330, 300))):
+                b = Image.new("RGB", (400, 400), grund)
+                d = ImageDraw.Draw(b)
+                for k in kreise:
+                    d.ellipse([k[0] + versatz, k[1], k[2] + versatz, k[3]], outline=(20, 20, 20), width=6,
+                              fill=(200, 40, 40))
+                d.line([100, 380, 220, 120], fill=(30, 120, 30), width=8)
+                b.save(Path(t) / name)
+                return Path(t) / name
+            a = kantenmerkmal(bild("a.jpg", (250, 250, 250)))
+            gleich = kantenmerkmal(bild("b.jpg", (255, 255, 255)))
+            anders = kantenmerkmal(bild("c.jpg", (250, 250, 250), versatz=90, kreise=((30, 200, 120, 300),)))
+            self.assertTrue(ist_doppelt(gleich, [a]))
+            self.assertFalse(ist_doppelt(anders, [a]))
+
+class Hauptdatei(unittest.TestCase):
+    def test_zwei_dateien_mit_zusatz_und_echte_sets(self):
+        from renderer.emborado import hauptdatei
+        self.assertEqual(hauptdatei(["Mohnblume-10x10", "Mohnblume-10x10-Name"]), "Mohnblume-10x10")
+        self.assertEqual(hauptdatei(["Mohn", "Mohn mit Latein"]), "Mohn")
+        self.assertIsNone(hauptdatei(["Blatt1", "Blatt2"]))
+        self.assertIsNone(hauptdatei(["a", "b", "c"]))
 
 
 if __name__ == "__main__":

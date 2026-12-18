@@ -207,13 +207,29 @@ def zip_inhalt(pfad: Path) -> dict:
     return {"formate": sorted(formate), "pdf": pdf, "inf": inf, "fotos": fotos}
 
 
+NEBENDATEI = re.compile(r"schrift|name|latein|text|lat$|ohne|mit", re.I)
+
+
+def hauptdatei(namen: list[str]) -> str | None:
+    """Bei genau zwei Stickdateien in der ZIP die Hauptdatei: die kürzere, wenn die andere mit ihrem Namen beginnt
+    (z. B. „Mohnblume“ und „Mohnblume-Name“), oder die ohne Zusatz wie Schrift, Name, Latein. Sonst keine (echtes Set)."""
+    if len(namen) != 2:
+        return None
+    a, b = sorted(namen, key=len)
+    if b.lower().startswith(a.lower()):
+        return a
+    zusatz = [n for n in namen if NEBENDATEI.search(n)]
+    return next(n for n in namen if n not in zusatz) if len(zusatz) == 1 else None
+
+
 def technik(pfad: Path) -> tuple[dict | None, str]:
     """Breite, Höhe (mm), Stiche und Farbblöcke des Motivs; bei Sets mit mehreren Motiven nichts (Beate trägt ein)."""
     from . import sticksim                                   # braucht pyembroidery (nur Server und Tests)
     namen = sticksim.motive(pfad)
-    if len(namen) != 1:
+    haupt = namen[0] if len(namen) == 1 else hauptdatei(namen)
+    if haupt is None:
         return None, f"{len(namen)} Motive in der ZIP (Set): Maße und Stichzahl nicht berechnet"
-    muster = sticksim._lesen(pfad, namen[0])
+    muster = sticksim._lesen(pfad, haupt)
     if muster is None or not muster.stitches:
         return None, "Stickdatei nicht lesbar"
     import pyembroidery
@@ -226,8 +242,11 @@ def technik(pfad: Path) -> tuple[dict | None, str]:
         elif art == pyembroidery.COLOR_CHANGE:
             block += 1
     x0, y0, x1, y1 = muster.bounds()                          # Zehntelmillimeter
-    return {"breite_mm": round((x1 - x0) / 10), "hoehe_mm": round((y1 - y0) / 10), "stiche": stiche,
-            "bloecke": len(belegt)}, ""
+    werte = {"breite_mm": round((x1 - x0) / 10), "hoehe_mm": round((y1 - y0) / 10), "stiche": stiche,
+             "bloecke": len(belegt)}
+    if len(namen) > 1:
+        werte["_haupt"] = f"{haupt} (von {len(namen)} Dateien: {', '.join(namen)})"
+    return werte, ""
 
 
 def shopbilder_dateien(produkt: dict, ordner: Path) -> list[Path]:
@@ -317,6 +336,25 @@ def ist_tabelle(pfad: Path) -> bool:
     return bool((tief > 225).mean() > 0.76 and ((hoch - tief) > 60).mean() < 0.095)
 
 
+def kantenmerkmal(pfad: Path):
+    """Grobes Kantenbild (64×64, Betrag der Helligkeitsverläufe, mittelwertfrei, auf Länge 1) zum Vergleichen von Bildern."""
+    import numpy as np
+    from PIL import Image, ImageOps
+    with Image.open(pfad) as b:
+        g = np.asarray(ImageOps.exif_transpose(b).convert("L").resize((64, 64), Image.LANCZOS), dtype=float)
+    m = np.abs(np.diff(g, axis=1))[:-1, :] + np.abs(np.diff(g, axis=0))[:, :-1]
+    m = m - m.mean()
+    return m / (np.linalg.norm(m) + 1e-9)
+
+
+DOPPELT_AB = 0.5      # Probe: Foto und Sticksimulation derselben Stickerei 0,60; verschiedene Ausschnitte höchstens 0,39
+
+
+def ist_doppelt(merkmal, vorhandene: list) -> bool:
+    """Zeigt das Bild dasselbe Motiv in derselben Anordnung wie ein schon gewähltes (z. B. Foto und Simulation)?"""
+    return any(float((merkmal * v).sum()) >= DOPPELT_AB for v in vorhandene)
+
+
 def bilder_endung(pfad: Path) -> str | None:
     from PIL import Image
     try:
@@ -355,7 +393,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
     index = zip_index(originale)
     bericht = {"ohne_zip": [], "gratis": [], "ohne_produkt": [], "ohne_bilder": [], "formate": [], "ohne_pdf_inf": [],
                "preis_pruefen": [], "ohne_technik": [], "namen": [], "mehrere_zips": [], "doppelt": [], "texte": [],
-               "zu_gross": [], "tabellen": []}
+               "zu_gross": [], "tabellen": [], "haupt": []}
     vorbereitet, namen_belegt = [], {}
     for eintrag in auswahl:
         e = {"slug": eintrag} if isinstance(eintrag, str) else dict(eintrag)
@@ -404,6 +442,8 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             werte, grund = technik(zips[0])
         except Exception as fehler:                           # fehlende Bibliothek, kaputte Datei
             werte, grund = None, f"nicht berechnet ({type(fehler).__name__}: {fehler})"
+        if werte and "_haupt" in werte:
+            bericht["haupt"].append(f"{slug}: Maße und Stiche aus {werte.pop('_haupt')}")
         if werte is None:
             bericht["ohne_technik"].append(f"{slug}: {grund}")
             werte = {"breite_mm": "", "hoehe_mm": "", "stiche": "", "bloecke": ""}
@@ -415,12 +455,21 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             bericht["doppelt"].append(f"{slug}: Motivname „{ordner}“ gibt es schon ({namen_belegt[ordner.lower()]})")
             continue
         namen_belegt[ordner.lower()] = slug
-        bilder = []
+        bilder, merkmale = [], []
         for b in shopbilder_dateien(produkt, (bilder_ordner or artikel) / slug / ("" if bilder_ordner else "bilder")):
             endung = bilder_endung(b)
             if endung and ist_tabelle(b):
                 bericht["tabellen"].append(f"{slug}: Bild {b.name} übersprungen (sieht nach Maßtabelle aus)")
             elif endung:
+                try:
+                    mm = kantenmerkmal(b)
+                except Exception:
+                    mm = None
+                if mm is not None and ist_doppelt(mm, merkmale):
+                    bericht["tabellen"].append(f"{slug}: Bild {b.name} übersprungen (zeigt dasselbe wie ein früheres Bild)")
+                    continue
+                if mm is not None:
+                    merkmale.append(mm)
                 bilder.append((b, endung))
         if not bilder:
             bericht["ohne_bilder"].append(slug)
@@ -480,7 +529,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             if datei.stat().st_size > 50_000_000:
                 bericht["zu_gross"].append(f"{m['motiv']}/{datei.name}: {datei.stat().st_size // 1_000_000} MB (Grenze 50 MB je Datei)")
     (ziel / "motive.json").write_text(json.dumps(ausgabe, ensure_ascii=False, indent=1), encoding="utf-8")
-    with open(ziel / "motive.csv", "w", encoding="utf-8", newline="") as f:
+    with open(ziel / "motive.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(SPALTEN)
         for m in ausgabe:
@@ -499,9 +548,9 @@ def bericht_text(ausgabe: list[dict], b: dict, n: int) -> str:
             ("Mehrere ZIPs in einer Variante (Sets, zweites Format)", "mehrere_zips"),
             ("Preis prüfen", "preis_pruefen"), ("Formate fehlen in der ZIP", "formate"),
             ("Kein PDF oder keine INF-Datei in der ZIP", "ohne_pdf_inf"), ("Ohne Shopbilder", "ohne_bilder"),
-            ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
+            ("Maße und Stichzahl aus der Hauptdatei (bitte prüfen)", "haupt"), ("Maße und Stichzahl nicht berechnet", "ohne_technik"), ("Ordnername geändert", "namen"),
             ("Ohne Text", "texte"), ("Zu groß für emborado", "zu_gross"),
-            ("Bilder übersprungen (Tabellen)", "tabellen")):
+            ("Bilder übersprungen (Tabellen, Doppelte)", "tabellen")):
         if b[schluessel]:
             z += [f"## {titel} ({len(b[schluessel])})", *(f"- {x}" for x in b[schluessel]), ""]
     z += ["Hinweis: Texte, Sammlung, Labels und Schlagworte sind Vorschläge aus dem Shop; Beate prüft und ändert sie "
