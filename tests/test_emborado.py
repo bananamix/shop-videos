@@ -12,7 +12,7 @@ try:
 except ImportError as fehler:                                  # pragma: no cover
     FEHLT = str(fehler)
 
-from renderer.emborado import (logo_auflegen, motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
+from renderer.emborado import (beste_ecke, logo_auflegen, motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
 
 BESCHREIBUNG = (
     "<p>Die Stickdatei Elfenkritzeleien Christbäumchen ist ein witziges Stickdesign für allerlei Weihnachtsgrüße. "
@@ -184,6 +184,21 @@ class TestVorbereiten(unittest.TestCase):
         m = erg["motive"][0]
         mit_logo = Image.open(self.ziel / m["stapel"] / m["motiv"] / m["hauptbild"])
         self.assertGreater(mit_logo.getpixel((3, 3))[1], 150)       # Logo oben links im Hauptbild
+
+    def test_logo_auto_meidet_das_motiv(self):
+        import random
+        zufall = random.Random(1)
+        foto = Image.new("RGB", (200, 200), (235, 235, 235))
+        for x in range(200):                                        # kantenreiches „Motiv“ überall außer oben rechts
+            for y in range(200):
+                if not (x >= 120 and y < 60):
+                    foto.putpixel((x, y), tuple(zufall.randrange(0, 255) for _ in range(3)))
+        logo = (100, 50)
+        self.assertEqual(beste_ecke(foto, logo), "oben-rechts")
+        self.assertEqual(beste_ecke(foto.transpose(Image.FLIP_TOP_BOTTOM), logo), "unten-rechts")
+        self.assertEqual(beste_ecke(foto.transpose(Image.FLIP_LEFT_RIGHT), logo), "oben-links")
+        glatt = Image.new("RGB", (100, 100), (250, 250, 250))
+        self.assertEqual(beste_ecke(glatt, logo), "oben-links")      # Gleichstand: erste Ecke
 
     def test_zip_nicht_gefunden(self):
         erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["gibt-es-nicht.zip"]}], self.orig, self.art, self.ziel, ohne_logo=True)
