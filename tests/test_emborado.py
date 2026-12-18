@@ -127,7 +127,7 @@ class TestVorbereiten(unittest.TestCase):
         self.assertEqual((m["preis"], m["fotos"], m["stapel"]), (490, 2, "stapel-01"))
         self.assertEqual((m["breite_mm"], m["hoehe_mm"], m["bloecke"]), (20, 9, 2))
         self.assertGreater(m["stiche"], 20)
-        csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8").splitlines()
+        csv_text = (self.ziel / "motive.csv").read_text(encoding="utf-8-sig").splitlines()
         self.assertTrue(csv_text[0].startswith("motiv;preis;hauptbild;sammlung"))
         self.assertIn("Stickdatei Elfenkritzeleien Christbäumchen;490;", csv_text[1])
         archiv = self.ziel / "stapel-01.zip"                       # alle Motivordner des Stapels in einer ZIP

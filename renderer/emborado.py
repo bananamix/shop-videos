@@ -508,7 +508,7 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             if datei.stat().st_size > 50_000_000:
                 bericht["zu_gross"].append(f"{m['motiv']}/{datei.name}: {datei.stat().st_size // 1_000_000} MB (Grenze 50 MB je Datei)")
     (ziel / "motive.json").write_text(json.dumps(ausgabe, ensure_ascii=False, indent=1), encoding="utf-8")
-    with open(ziel / "motive.csv", "w", encoding="utf-8", newline="") as f:
+    with open(ziel / "motive.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(SPALTEN)
         for m in ausgabe:
