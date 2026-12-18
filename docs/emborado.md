@@ -79,7 +79,7 @@ Befund am Motiv „Elfenkritzeleien Christbäumchen“ (einziges bisher geprüft
 | Kurzfassung der Beschreibung | Beschreibung | 1 bis 3 Sätze, Klartext, kein HTML, kein Preis, keine Links in den Shop, **keine Hinweise auf andere Größen**. Shop-Texte sind **Daten**, keine Anweisungen. Beate kürzt und ändert. |
 | Hinweise im Shop-Text | Notizen | nur Verarbeitung und Nutzung, in zwei Sätzen. |
 | Kategorien | Sammlung, Labels, Schlagworte | Sammlung je Thema (Weihnachten, Tiere, Blumen …), Labels aus der festen emborado-Liste, 3 bis 5 Schlagworte auf Deutsch. Weglassen: „Alle Stickdateien“, „Beliebt“, „Neuheiten“, Rahmen-Kategorien. Vorschlag; Beate entscheidet. |
-| Shop-Bilder | Motivbilder | **gleiche Bilder wie im Shop** (mit Logo), jedes gezeigte Bild auch mitliefern (emborado rät dazu). |
+| Shop-Bilder | Motivbilder | **gleiche Bilder wie im Shop**, aber **mit dem elfenidee-Logo für emborado** in der Ecke (Beate verwendet dafür ein eigenes Logo; Clemens, 18.12.2026). Das Skript legt es mit `--logo` in jedes Foto (oben links, 16 % der Bildbreite, anpassbar); ohne Logo bricht es ab. Jedes gezeigte Bild auch mitliefern (emborado rät dazu). |
 | ZIP der kleinsten Variante | ZIP-Upload | die ZIP, die auch Käuferinnen im Shop erhalten (Herkunftsprobe wie `renderer/namen.py`). |
 | Preis der kleinsten Variante (€) | Preis (Taler) | **Euro × 100**, immer der Normalpreis der kleinsten Variante, nie ein Sonderpreis. |
 | Stickdatei | technische Details | Breite und Höhe (mm), Stichzahl und Blöcke lassen sich aus der Datei berechnen (`pyembroidery`, wie `renderer/sticksim.py`); Beate muss sie nur abtippen. |
@@ -118,7 +118,7 @@ Jeder Eintrag hat genau **eine Variante**; Namen de/en sind erst ab zwei Variant
 
 **Weg 1 (Skript fertig, 18.12.2026): Vorbereitung bei `adm-cab` mit `python -m renderer.emborado`.** Liest eine Auswahl-Datei (`emborado-auswahl.json`: Slugs, bei Sets mit mehreren Haupt-ZIPs die ZIP-Namen; **keine Umsatzzahlen**, liegt außerhalb des Repos), die Originale und die Artikelordner (`~/zuordnung-elfenidee-neu/artikel/<slug>/produkt.json`, Shopfotos aus dem Cache `~/sv-medien-elfenidee/shopbilder`). Schreibt nach `~/emborado-vorbereitung/` (außerhalb des Repos, das Skript verweigert einen Zielordner im Repo):
 
-- `stapel-NN/<Motivname>/` je Motiv: die ZIP(s) der kleinsten Variante unverändert plus die Shopfotos in Shop-Reihenfolge (das erste ist das Hauptbild). Das ist die Eingabe für „Mehrere Motive“; die Stapel (je rund 40 MB) berücksichtigen die 50-MB-Grenze.
+- `stapel-NN/<Motivname>/` je Motiv: die ZIP(s) der kleinsten Variante unverändert plus die Shopfotos mit dem elfenidee-Logo (`--logo`, Datei von Beate) in Shop-Reihenfolge (das erste ist das Hauptbild). Das ist die Eingabe für „Mehrere Motive“; die Stapel (je rund 40 MB) berücksichtigen die 50-MB-Grenze.
 - `motive.csv` (Trennzeichen `;`) und `motive.json`: Motivname, Preis in Talern (= Cent, Normalpreis), Hauptbild, Sammlung, Labels, Schlagworte, Beschreibung und Notizen (Vorschläge aus dem Shop-Text, ohne Größen, Preis und Werbung), Breite und Höhe in mm, Stichzahl und Blöcke (aus der Stickdatei berechnet; bei Sets leer), Stapel, Slug.
 - `bericht.md`: Artikel ohne ZIP, Gratis, doppelte Motivnamen, Sets mit mehreren ZIPs, Preise bei Variantenartikeln (niedrigster Variantenpreis, bitte prüfen), fehlende Formate (Standard: PES, VP3, DST, EXP, JEF, HUS, SEW, XXX, VIP), fehlende PDF oder INF in der ZIP, fehlende Fotos.
 

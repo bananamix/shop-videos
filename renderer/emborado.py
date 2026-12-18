@@ -2,7 +2,7 @@
 
 Aufruf (bei adm-cab; liest die Originale und die Artikelordner nur, schreibt nur in --ziel):
   python -m renderer.emborado <auswahl.json> <originale> --artikel <ordner mit slug/produkt.json und slug/bilder/>
-      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] [--stapel-mb 40] [--nur slug,slug]
+      --ziel <ordner außerhalb des Repos> [--wahl download-wahl.json] [--bilder <ordner>] --logo <png> [--stapel-mb 40] [--nur slug,slug]
 
 `auswahl.json` (liegt außerhalb des Repos, enthält keine Umsatzzahlen) ist eine Liste. Ein Eintrag ist ein Slug oder
 {"slug": "...", "zips": ["Name.zip", ...], "preis_taler": 490}. Ohne `zips` gilt die ZIP der kleinsten Variante aus
@@ -13,7 +13,9 @@ Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skrip
 
   stapel-NN/<Motivname>/<ZIP-Name>.zip   die ZIP(s) der kleinsten Variante, so wie sie im Shop geliefert werden
   stapel-NN/<Motivname>/<Motivname>-NN.<jpg|png|webp>   die Shopfotos in Shop-Reihenfolge (das erste ist das Hauptbild);
-                                                         Quelle `<artikel>/<slug>/bilder/` oder mit --bilder `<ordner>/<slug>/`
+                                                         Quelle `<artikel>/<slug>/bilder/` oder mit --bilder `<ordner>/<slug>/`.
+                                                         Mit --logo liegt das elfenidee-Logo für emborado in der Ecke jedes Fotos
+                                                         (Beates Logo, JPEG); ohne --logo bricht das Skript ab (oder --ohne-logo)
   motive.csv    ein Motiv je Zeile (Trennzeichen „;“): motiv, preis (Taler), hauptbild, sammlung, labels,
                 schlagworte, beschreibung, notizen, breite_mm, hoehe_mm, stiche, bloecke, stapel, slug
   motive.json   dasselbe mit allen Feldern
@@ -228,6 +230,27 @@ def shopbilder_dateien(produkt: dict, ordner: Path) -> list[Path]:
     return gefunden or dateien
 
 
+ECKEN = ("oben-links", "oben-rechts", "unten-links", "unten-rechts")
+
+
+def logo_auflegen(bild: Path, logo: Path, ziel: Path, breite: float = 0.16, rand: float = 0.03,
+                  ecke: str = "oben-links") -> None:
+    """Legt das elfenidee-Logo für emborado in eine Ecke des Shopfotos und schreibt ein JPEG (Qualität 92).
+    `breite` und `rand` als Anteil der Bildbreite. Das Logo (PNG mit Transparenz) liefert Beate."""
+    from PIL import Image, ImageOps
+    if ecke not in ECKEN:
+        raise ValueError(f"Ecke {ecke!r} unbekannt: {', '.join(ECKEN)}")
+    foto = ImageOps.exif_transpose(Image.open(bild)).convert("RGBA")
+    zeichen = Image.open(logo).convert("RGBA")
+    b = max(1, round(foto.width * breite))
+    zeichen = zeichen.resize((b, max(1, round(zeichen.height * b / zeichen.width))), Image.LANCZOS)
+    abstand = round(foto.width * rand)
+    x = abstand if "links" in ecke else foto.width - zeichen.width - abstand
+    y = abstand if "oben" in ecke else foto.height - zeichen.height - abstand
+    foto.alpha_composite(zeichen, (max(0, x), max(0, y)))
+    foto.convert("RGB").save(ziel, "JPEG", quality=92)
+
+
 def bilder_endung(pfad: Path) -> str | None:
     from PIL import Image
     try:
@@ -251,7 +274,14 @@ def stapel_bilden(groessen: list[tuple[str, int]], grenze_mb: float) -> dict[str
 
 
 def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl: dict | None = None,
-                stapel_mb: float = 40, nur: set[str] | None = None, bilder_ordner: Path | None = None) -> dict:
+                stapel_mb: float = 40, nur: set[str] | None = None, bilder_ordner: Path | None = None,
+                logo: Path | None = None, ohne_logo: bool = False, logo_breite: float = 0.16,
+                logo_ecke: str = "oben-links") -> dict:
+    if logo is None and not ohne_logo:
+        raise SystemExit("Kein Logo angegeben: die Fotos für emborado tragen das elfenidee-Logo (--logo <png>), "
+                         "ohne Logo nur mit --ohne-logo.")
+    if logo is not None and not logo.is_file():
+        raise SystemExit(f"Logo nicht gefunden: {logo}")
     ziel = ziel.resolve()
     if ziel == REPO or REPO in ziel.parents:
         raise SystemExit(f"Zielordner {ziel} liegt im Repo: die Stickdateien sind das bezahlte Produkt, nie ins Repo.")
@@ -343,8 +373,12 @@ def vorbereiten(auswahl: list, originale: Path, artikel: Path, ziel: Path, wahl:
             shutil.copy2(z, mappe / z.name)
         hauptbild = ""
         for i, (b, endung) in enumerate(v["bilder"], 1):
-            datei = f"{v['motiv']}-{i:02d}{endung}"
-            shutil.copy2(b, mappe / datei)
+            if logo is not None:
+                datei = f"{v['motiv']}-{i:02d}.jpg"
+                logo_auflegen(b, logo, mappe / datei, logo_breite, ecke=logo_ecke)
+            else:
+                datei = f"{v['motiv']}-{i:02d}{endung}"
+                shutil.copy2(b, mappe / datei)
             hauptbild = hauptbild or datei
         ausgabe.append({"motiv": v["motiv"], "preis": v["preis"], "hauptbild": hauptbild, "sammlung": v["sammlung"],
                         "labels": v["labels"], "schlagworte": v["schlagworte"], "beschreibung": v["beschreibung"],
@@ -389,13 +423,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wahl", type=Path, help="download-wahl.json (renderer.downloads --wahl)")
     ap.add_argument("--bilder", type=Path, help="Ordner mit <slug>/<bild-id>.img statt <artikel>/<slug>/bilder/ "
                                                 "(Cache von renderer.zusatzbilder: ~/sv-medien-elfenidee/shopbilder)")
+    ap.add_argument("--logo", type=Path, help="elfenidee-Logo für emborado (PNG mit Transparenz), wird in jedes Foto gelegt")
+    ap.add_argument("--ohne-logo", action="store_true", help="Fotos ohne Logo kopieren (nur zum Ausprobieren)")
+    ap.add_argument("--logo-breite", type=float, default=0.16, help="Logobreite als Anteil der Bildbreite (0,16)")
+    ap.add_argument("--logo-ecke", choices=ECKEN, default="oben-links")
     ap.add_argument("--stapel-mb", type=float, default=40)
     ap.add_argument("--nur", help="Slugs, durch Komma getrennt (Probelauf mit wenigen Artikeln)")
     a = ap.parse_args(argv)
     auswahl = json.loads(a.auswahl.read_text(encoding="utf-8"))
     wahl = json.loads(a.wahl.read_text(encoding="utf-8")) if a.wahl else None
     nur = set(a.nur.split(",")) if a.nur else None
-    erg = vorbereiten(auswahl, a.originale, a.artikel, a.ziel, wahl, a.stapel_mb, nur, a.bilder)
+    erg = vorbereiten(auswahl, a.originale, a.artikel, a.ziel, wahl, a.stapel_mb, nur, a.bilder,
+                      a.logo, a.ohne_logo, a.logo_breite, a.logo_ecke)
     print((a.ziel / "bericht.md").read_text(encoding="utf-8"), end="")
     return 0
 

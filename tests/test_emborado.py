@@ -12,7 +12,7 @@ try:
 except ImportError as fehler:                                  # pragma: no cover
     FEHLT = str(fehler)
 
-from renderer.emborado import (motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
+from renderer.emborado import (logo_auflegen, motivname, ordnername, saetze, stapel_bilden, taler, texte, vorbereiten, zuordnung)
 
 BESCHREIBUNG = (
     "<p>Die Stickdatei Elfenkritzeleien Christbäumchen ist ein witziges Stickdesign für allerlei Weihnachtsgrüße. "
@@ -114,7 +114,7 @@ class TestVorbereiten(unittest.TestCase):
 
     def test_ordner_csv_und_bericht(self):
         erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["5667-Happy-Christbaeume-10x10.zip"]}],
-                          self.orig, self.art, self.ziel)
+                          self.orig, self.art, self.ziel, ohne_logo=True)
         m = erg["motive"][0]
         mappe = self.ziel / "stapel-01" / "Stickdatei Elfenkritzeleien Christbäumchen"
         self.assertEqual(m["motiv"], "Stickdatei Elfenkritzeleien Christbäumchen")
@@ -140,7 +140,7 @@ class TestVorbereiten(unittest.TestCase):
         (self.art / "gratis").mkdir()
         (self.art / "gratis" / "produkt.json").write_text(json.dumps(gratis), encoding="utf-8")
         erg = vorbereiten(["test-baeumchen", "gratis", "fehlt", "ohne-zip"], self.orig, self.art, self.ziel,
-                          wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()})
+                          wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()}, ohne_logo=True)
         self.assertEqual([m["slug"] for m in erg["motive"]], ["test-baeumchen"])
         b = erg["bericht"]
         self.assertEqual(len(b["gratis"]), 1)
@@ -152,27 +152,55 @@ class TestVorbereiten(unittest.TestCase):
         Image.new("RGB", (8, 8), (250, 0, 0)).save(cache / "1.img", format="PNG")
         erg = vorbereiten(["test-baeumchen"], self.orig, self.art, self.ziel,
                           wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()},
-                          bilder_ordner=cache.parent)
+                          bilder_ordner=cache.parent, ohne_logo=True)
         m = erg["motive"][0]
         self.assertEqual(m["fotos"], 1)                           # nur Bild 1 gefunden, Bild 2 fehlt im Cache
         self.assertTrue(m["hauptbild"].endswith(".png"))
 
+    def test_ohne_logo_bricht_ab(self):
+        with self.assertRaises(SystemExit) as e:
+            vorbereiten(["test-baeumchen"], self.orig, self.art, self.ziel)
+        self.assertIn("Logo", str(e.exception))
+        with self.assertRaises(SystemExit):
+            vorbereiten(["test-baeumchen"], self.orig, self.art, self.ziel, logo=Path(self.tmp.name) / "fehlt.png")
+
+    def test_logo_in_ecke_und_im_ergebnis(self):
+        logo = Path(self.tmp.name) / "logo.png"
+        Image.new("RGBA", (40, 20), (255, 255, 255, 255)).save(logo)
+        foto = Path(self.tmp.name) / "foto.jpg"
+        Image.new("RGB", (100, 80), (200, 0, 0)).save(foto)
+        out = Path(self.tmp.name) / "aus.jpg"
+        logo_auflegen(foto, logo, out)                              # 16 % von 100 = 16 Pixel breit, Rand 3
+        b = Image.open(out)
+        self.assertEqual(b.size, (100, 80))
+        self.assertGreater(b.getpixel((10, 8))[1], 200)             # im Logo: weiß
+        self.assertLess(b.getpixel((90, 70))[1], 60)                # sonst unverändert rot
+        logo_auflegen(foto, logo, out, ecke="unten-rechts")
+        self.assertGreater(Image.open(out).getpixel((90, 70))[1], 200)
+        with self.assertRaises(ValueError):
+            logo_auflegen(foto, logo, out, ecke="mitte")
+        erg = vorbereiten(["test-baeumchen"], self.orig, self.art, self.ziel,
+                          wahl={"test-baeumchen": self.zip.relative_to(self.orig).as_posix()}, logo=logo)
+        m = erg["motive"][0]
+        mit_logo = Image.open(self.ziel / m["stapel"] / m["motiv"] / m["hauptbild"])
+        self.assertGreater(mit_logo.getpixel((3, 3))[1], 150)       # Logo oben links im Hauptbild
+
     def test_zip_nicht_gefunden(self):
-        erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["gibt-es-nicht.zip"]}], self.orig, self.art, self.ziel)
+        erg = vorbereiten([{"slug": "test-baeumchen", "zips": ["gibt-es-nicht.zip"]}], self.orig, self.art, self.ziel, ohne_logo=True)
         self.assertEqual(erg["motive"], [])
         self.assertIn("gibt-es-nicht.zip", erg["bericht"]["ohne_zip"][0])
 
     def test_ziel_im_repo_wird_verweigert(self):
         from renderer.emborado import REPO
         with self.assertRaises(SystemExit):
-            vorbereiten(["test-baeumchen"], self.orig, self.art, REPO / "emborado-test")
+            vorbereiten(["test-baeumchen"], self.orig, self.art, REPO / "emborado-test", ohne_logo=True)
         self.assertFalse((REPO / "emborado-test").exists())
 
     def test_doppelter_motivname(self):
         (self.art / "zwei").mkdir()
         (self.art / "zwei" / "produkt.json").write_text(json.dumps(produkt(slug="zwei")), encoding="utf-8")
         wahl = {s: self.zip.relative_to(self.orig).as_posix() for s in ("test-baeumchen", "zwei")}
-        erg = vorbereiten(["test-baeumchen", "zwei"], self.orig, self.art, self.ziel, wahl=wahl)
+        erg = vorbereiten(["test-baeumchen", "zwei"], self.orig, self.art, self.ziel, wahl=wahl, ohne_logo=True)
         self.assertEqual(len(erg["motive"]), 1)
         self.assertEqual(len(erg["bericht"]["doppelt"]), 1)
 
