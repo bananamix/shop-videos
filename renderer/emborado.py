@@ -20,7 +20,8 @@ Ergebnis in --ziel (der Ordner ist das bezahlte Produkt: nie ins Repo, das Skrip
                                                          Skript ab (oder --ohne-logo)
   stapel-NN.zip alle Motivordner eines Stapels in einer ZIP, zum Hineinziehen in „Mehrere Motive“
   motive.csv    ein Motiv je Zeile (Trennzeichen „;“): motiv, preis (Taler), hauptbild, sammlung, labels,
-                schlagworte, beschreibung, notizen, breite_mm, hoehe_mm, stiche, bloecke, stapel, slug
+                schlagworte, beschreibung, notizen, bloecke, stapel, slug
+                (Breite, Höhe und Stichzahl erzeugt emborado selbst; sie stehen nur in motive.json)
   motive.json   dasselbe mit allen Feldern
   bericht.md    was fehlt oder zu prüfen ist (Artikel ohne ZIP, Gratis, fehlende Formate, Texte, Preis bei Varianten)
 
@@ -52,7 +53,7 @@ from .downloads import beste_kopie, ohne_zusatz
 REPO = Path(__file__).resolve().parent.parent
 FORMATE = ("pes", "vp3", "dst", "exp", "jef", "hus", "sew", "xxx", "vip")   # Standard bei elfenidee (Beates Beispiel)
 SPALTEN = ("motiv", "preis", "hauptbild", "sammlung", "labels", "schlagworte", "beschreibung", "notizen",
-           "breite_mm", "hoehe_mm", "stiche", "bloecke", "stapel", "slug")
+           "bloecke", "stapel", "slug")   # Breite, Höhe, Stiche berechnet emborado selbst (Beate, 18.12.2026): nur in motive.json
 
 # Kategorien des Shops, die als Schlagwort nichts sagen
 KEIN_SCHLAGWORT = re.compile(r"^(alle stickdateien|beliebt|neuheiten?|aktuelles|sticktechniken|jahreszeiten|"
