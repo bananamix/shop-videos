@@ -119,7 +119,7 @@ def saetze(html_text: str) -> list[list[str]]:
 
 
 def texte(produkt: dict) -> tuple[str, str]:
-    """Vorschlag für Beschreibung (bis 3 Sätze) und Notizen (bis 2 Sätze zur Nutzung), ohne Größen, Preis und Werbung."""
+    """Kurzer Vorschlag für Beschreibung (bis 2 Sätze, höchstens 220 Zeichen) und Notizen (1 Satz zur Nutzung, höchstens 150 Zeichen), ohne Größen, Preis und Werbung. Kürzer als im Shop (Wunsch Clemens, 18.12.2026)."""
     absaetze = [[s for s in a if not UNERWUENSCHT.search(s)] for a in saetze(produkt.get("description", ""))]
     absaetze = [a for a in absaetze if a]
     if not absaetze:
@@ -128,12 +128,26 @@ def texte(produkt: dict) -> tuple[str, str]:
     beschreibung: list[str] = []
     for a in absaetze[:2]:
         for s in a:
-            if len(beschreibung) < 3:
+            if len(beschreibung) < 2:
                 beschreibung.append(s)
     benutzt = set(beschreibung)
-    notizen = [s for a in absaetze for s in a if s not in benutzt and NUTZUNG.search(s)][:2]
-    kappen = lambda xs, n: " ".join(xs)[:n].rsplit(" ", 1)[0] if len(" ".join(xs)) > n else " ".join(xs)
-    return kappen(beschreibung, 420), kappen(notizen, 300)
+    notizen = [s for a in absaetze for s in a if s not in benutzt and NUTZUNG.search(s)][:1]
+
+    def glatt(t: str) -> str:
+        return re.sub(r"\s+([.,;:!?])", r"\1", t)          # „Farbverlauf .“ -> „Farbverlauf.“
+
+    def kappen(xs: list[str], n: int) -> str:
+        """Ganze Sätze, solange sie passen; ist schon der erste zu lang, am Wortende mit „…“ kürzen."""
+        text = ""
+        for x in xs:
+            neu = (text + " " + x).strip()
+            if len(neu) > n:
+                break
+            text = neu
+        if not text and xs:
+            text = xs[0][:n].rsplit(" ", 1)[0].rstrip(",;: ") + "…"
+        return glatt(text)
+    return kappen(beschreibung, 220), kappen(notizen, 150)
 
 
 def zuordnung(produkt: dict) -> dict:
