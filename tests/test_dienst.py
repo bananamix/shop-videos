@@ -208,6 +208,25 @@ class TestPinterest(Basis):
         self.assertEqual(dienst.board_waehlen(["Tiere"], einst, "hase"), "Tiere")
         self.assertEqual(dienst.board_waehlen(["Tiere"], einst), "Tiere")
 
+    def test_ohne_pin(self):
+        from renderer.daten import Produkt
+        einst = dict(self.EINST, ohne=["hase"])
+        p = Produkt.aus_store_api(dict(produkt(7, "hase"), categories=[{"name": "Tiere"}]))
+        seo = {"dateien": {"reel": {"video": "v.mp4", "poster": "p.jpg"}},
+               "pinterest": {"titel": "T", "beschreibung": "B", "link": "https://x/hase/"}}
+        self.assertIsNone(dienst.pin_bauen(seo, p, einst))
+        self.assertEqual(dienst.pinterest_fuer_artikel(produkt(7, "hase"), einst), {"reel": False})
+        self.assertIsNone(dienst.pinterest_fuer_artikel(produkt(7, "hase"), {"aktiv": False}))
+
+    def test_fingerabdruck_nur_eigener_pinterest_teil(self):
+        a = produkt(1, "a")
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=self.EINST):
+            vorher = dienst.fingerabdruck(a, "elfenidee", "v")
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, ohne=["b"], artikel={"c": "X"})):
+            self.assertEqual(dienst.fingerabdruck(a, "elfenidee", "v"), vorher)
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, ohne=["a"])):
+            self.assertNotEqual(dienst.fingerabdruck(a, "elfenidee", "v"), vorher)
+
     def test_board_gedankenstrich(self):
         einst = {"boards": {"Kostenlose Stickdateien \u2013 Kostproben": "Gratis"}}
         self.assertEqual(dienst.board_waehlen(["Kostenlose Stickdateien - Kostproben"], einst), "Gratis")

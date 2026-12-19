@@ -23,7 +23,7 @@ Modellneutral: Claude Code, OpenCode, Codex usw. lesen diese Datei.
 - `beispiele/<slug>/` – öffentliche Testdaten (Store API + verkleinerte Bilder)
 - `renderer/seo.py` – Dateinamen, Titel, Alt-Text, VideoObject-Vorlage
 - `renderer/pinliste.py` – Prüfseite für Pin-Texte und Board-Zuordnung (Phase 6) aus Store-API-Dateien; Boards in `pinterest/<shop>.yml`, Reihenfolge = Vorrang
-- `renderer/boardseite.py` – Prüfseite für die Boards (alle Artikel mit Vorschaubild, umbenennen, verschieben, YAML-Block zum Kopieren)
+- `renderer/boardseite.py` – Prüfseite für die Boards (alle Artikel mit Vorschaubild, umbenennen, verschieben, YAML-Block zum Kopieren); mit `--umsatz` Auswahl nach mittlerem Jahresumsatz (`ohne:`). Die Umsatzdatei und die Seite mit Umsätzen nie ins Repo
 - `renderer/sticksim.py`, `renderer/motivwahl.py` – Sticksimulation aus den Stickdatei-ZIPs; Vorschlag für Motiv und Drehung je Artikel (Phase 5, `docs/qualitaet-phase5.md`). Die ZIPs sind das bezahlte Produkt: nie ins Repo, auch keine Kontaktbögen
 - `renderer/drehbogen.py` – Seiten mit allen Animationsbildern (Foto und Sticksimulation, gedreht wie im Video), um Drehungen vorab zu entscheiden; außerhalb des Repos (bezahlte Motive)
 - `renderer/pruefseite.py` – HTML-Seite zum Prüfen der Motivwahl (Bögen, Entscheidungen je Artikel); der Ordner zeigt bezahlte Motive und bleibt außerhalb des Repos

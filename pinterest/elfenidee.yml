@@ -27,3 +27,6 @@ boards:
   Vatertag: Feste & Anlässe
 # Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`. Prüfseite: python3 -m renderer.boardseite
 artikel: {}
+# Artikel ohne Pin (schwacher Umsatz, Größen-Duplikate; Clemens 19.12.2026). Erzeugt mit der Prüfseite
+# renderer.boardseite --umsatz; hier stehen nur Slugs, nie Umsatzzahlen. Ohne Eintrag bekommt jeder Artikel einen Pin.
+ohne: []
