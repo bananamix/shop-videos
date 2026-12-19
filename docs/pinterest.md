@@ -53,6 +53,10 @@ python3 -m renderer.pinliste prod1.json prod2.json … --shop elfenidee --anzahl
 
 Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/products?per_page=100&page=N`, öffentliche Daten). Die Seite zeigt je Board die Zahl der Artikel mit Beispielen und für `--anzahl` Artikel (reihum aus allen Boards) Titel, Beschreibung, Alt-Text und Link mit Zeichenzahl, so wie sie in `pin.json` stünden. Artikel, deren Texte die Grenzen reißen, stehen am Ende (Stand 19.12.2026: keiner von 465).
 
+**Boards prüfen:** `python3 -m renderer.boardseite prod1.json … --shop elfenidee --ziel boards.html` erzeugt eine Seite mit allen Artikeln nach Board (Vorschaubild, Name, Themenkategorien). Im Browser lassen sich Boards umbenennen, Artikel einzeln verschieben und neue Boards anlegen; unten steht der fertige Block für `pinterest/<shop>.yml` zum Kopieren. Der Stand bleibt im Browser (localStorage), die Seite sendet nichts.
+
+**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Wie die ganze Pinterest-Einstellung zählt er nur bei `aktiv: true` zum Fingerabdruck.
+
 **Board-Zuordnung:** `pinterest/<shop>.yml: boards` bildet Shop-Kategorien auf Boardnamen ab; die **Reihenfolge ist der Vorrang** (seit 19.12.2026; vorher entschied die zufällige Reihenfolge der Kategorien am Artikel). Gedankenstrich und Bindestrich gelten als gleich (Store API liefert „-“). Anlässe wie Muttertag stehen zuletzt, weil der Shop viele Blumen und Tiere auch dort einordnet.
 
 Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & Halloween 67, Tiere 51, Ostern 49, Stickdateien (Rest) 45, Blumen & Pflanzen 41, Kelten & Ornamente 26, Feste & Anlässe 16, Gratis-Stickdateien 9.

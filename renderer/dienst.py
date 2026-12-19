@@ -63,12 +63,16 @@ def _kategorie_schluessel(name: str) -> str:
     return " ".join(str(name).replace("\u2013", "-").replace("\u2014", "-").lower().split())
 
 
-def board_waehlen(kategorien: list[str], einstellung: dict) -> str:
-    """Boardname nach der ersten Zeile in `boards`, deren Kategorie der Artikel hat, sonst standard_board (kann leer sein).
+def board_waehlen(kategorien: list[str], einstellung: dict, slug: str = "") -> str:
+    """Boardname: zuerst `artikel` (Slug -> Board, einzeln festgelegt), dann die erste Zeile in `boards`, deren Kategorie
+    der Artikel hat, sonst standard_board (kann leer sein).
 
     Maßgeblich ist die Reihenfolge in pinterest/<shop>.yml (Vorrang, z. B. Weihnachten vor Tiere), nicht die Reihenfolge
     der Kategorien am Artikel: die ist zufällig.
     """
+    einzeln = (einstellung.get("artikel") or {}).get(slug) if slug else None
+    if einzeln:
+        return str(einzeln)
     vorhanden = {_kategorie_schluessel(k) for k in kategorien}
     for kategorie, board in (einstellung.get("boards") or {}).items():
         if _kategorie_schluessel(kategorie) in vorhanden:
@@ -84,7 +88,7 @@ def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict) -> dict | None:
         return None
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
             "alt_text": pin.get("alt_text", ""), "link": pin["link"], "video": reel["video"], "poster": reel["poster"],
-            "board": board_waehlen(produkt.kategorien, einstellung)}
+            "board": board_waehlen(produkt.kategorien, einstellung, produkt.slug)}
 
 
 # --- Hilfen ------------------------------------------------------------------

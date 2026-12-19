@@ -202,6 +202,12 @@ class TestPinterest(Basis):
         self.assertEqual(dienst.board_waehlen(["Tiere", "Weihnachten"], einst), "Weihnachten")
         self.assertEqual(dienst.board_waehlen(["Vögel", "Tiere"], einst), "Tiere")
 
+    def test_board_einzeln_nach_slug(self):
+        einst = {"standard_board": "Stickdateien", "boards": {"Tiere": "Tiere"}, "artikel": {"fuchs": "Herbst"}}
+        self.assertEqual(dienst.board_waehlen(["Tiere"], einst, "fuchs"), "Herbst")
+        self.assertEqual(dienst.board_waehlen(["Tiere"], einst, "hase"), "Tiere")
+        self.assertEqual(dienst.board_waehlen(["Tiere"], einst), "Tiere")
+
     def test_board_gedankenstrich(self):
         einst = {"boards": {"Kostenlose Stickdateien \u2013 Kostproben": "Gratis"}}
         self.assertEqual(dienst.board_waehlen(["Kostenlose Stickdateien - Kostproben"], einst), "Gratis")

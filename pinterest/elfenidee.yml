@@ -25,3 +25,5 @@ boards:
   Geburtstag: Feste & Anlässe                                    # 16, zuletzt: der Shop führt viele Blumen und Tiere auch unter Muttertag
   Muttertag: Feste & Anlässe
   Vatertag: Feste & Anlässe
+# Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`. Prüfseite: python3 -m renderer.boardseite
+artikel: {}

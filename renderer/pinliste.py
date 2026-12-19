@@ -54,7 +54,7 @@ def pins(produkte: list[Produkt], stil: dict, einstellung: dict) -> list[dict]:
             fehler.append(f"Beschreibung {len(texte['beschreibung'])} Zeichen")
         if not texte["link"]:
             fehler.append("kein Link")
-        ergebnis.append(dict(texte, slug=p.slug, name=p.name, board=board_waehlen(p.kategorien, einstellung),
+        ergebnis.append(dict(texte, slug=p.slug, name=p.name, board=board_waehlen(p.kategorien, einstellung, p.slug),
                              fehler=fehler))
     return ergebnis
 
