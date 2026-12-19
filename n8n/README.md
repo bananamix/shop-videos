@@ -10,6 +10,7 @@ Nach jeder Änderung `python3 n8n/bauen.py` ausführen. Die Tests (`tests/test_n
 
 | `workflows/video-abgleich-elfenidee.json` | Shop elfenidee – Video Abgleich | täglich 00:40 | wie oben, für elfenidee (seit 15.12.2026, `docs/elfenidee.md`) |
 | `workflows/video-galerie-elfenidee.json` | Shop elfenidee – Video Galerie | täglich 01:40 | wie oben, Endpunkt `elfenidee/v1/produktvideo` |
+| `workflows/pinterest-posten-elfenidee.json` | Shop elfenidee – Pinterest posten | täglich 19:10 | höchstens ein freigegebener Pin je Tag (`jobs/pinterest/freigabe.txt`), Details in `docs/pinterest.md`; Credential „Pinterest elfenidee – Zugang“ (Header Auth) |
 
 Was sich je Shop unterscheidet (URL, `jobs`, Zeiten, Zugangsdaten), steht in `SHOPS` in `bauen.py`. Für elfenidee liegt `jobs/` unter `/home/node/.n8n-files/shop-video/elfenidee`.
 

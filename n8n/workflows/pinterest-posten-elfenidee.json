@@ -60,6 +60,12 @@
               "name": "start",
               "value": "={{ $now.toISO() }}",
               "type": "string"
+            },
+            {
+              "id": "de09ed25-1f26-5bf4-acd6-024e769a57fc",
+              "name": "api",
+              "value": "https://api-sandbox.pinterest.com/v5",
+              "type": "string"
             }
           ]
         },
@@ -198,9 +204,9 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "https://api.pinterest.com/v5/boards",
+        "url": "={{ $('Einstellungen').first().json.api }}/boards",
         "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "timeout": 60000
         },
@@ -222,11 +228,11 @@
         2200,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee (OAuth2). Pinterest-Angaben ungeprüft."
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
-        "jsCode": "// Pinterest posten: Board-ID zum Boardnamen des Pins suchen (Antwort von GET /v5/boards).\nconst pin = $('Pin wählen').first().json;\nconst boards = [];\nfor (const i of $input.all()) for (const b of (i.json.items || [])) boards.push(b);\nconst gesucht = String(pin.board || '').trim().toLowerCase();\nconst b = boards.find(x => String(x.name || '').trim().toLowerCase() === gesucht);\nif (!b) throw new Error(`Pinterest-Board „${pin.board}“ gibt es im Konto nicht (Artikel ${pin.slug}). Vorhanden: ${boards.map(x => x.name).join(', ') || '–'}`);\nreturn [{ json: { ...pin, board_id: b.id } }];\n"
+        "jsCode": "// Pinterest posten: Board zum Boardnamen des Pins suchen (Antwort von GET /boards).\n// Im Live-Konto ist ein fehlendes Board ein Fehler; nur in der Sandbox (Trial) darf ein Testboard angelegt werden.\nconst e = $('Einstellungen').first().json;\nconst pin = $('Pin wählen').first().json;\nconst boards = [];\nfor (const i of $input.all()) for (const b of (i.json.items || [])) boards.push(b);\nconst gesucht = String(pin.board || '').trim().toLowerCase();\nconst b = boards.find(x => String(x.name || '').trim().toLowerCase() === gesucht);\nif (!b && !String(e.api).includes('sandbox')) {\n  throw new Error(`Pinterest-Board „${pin.board}“ gibt es im Konto nicht (Artikel ${pin.slug}). Vorhanden: ${boards.map(x => x.name).join(', ') || '–'}`);\n}\nreturn [{ json: { ...pin, hat_board: Boolean(b), board_id: b ? b.id : null, board_name: b ? b.name : (pin.board || 'Test Shop-Videos') } }];\n"
       },
       "id": "b7b1dad4-e727-5917-8f4a-49e8d1bb9307",
       "name": "Board suchen",
@@ -235,14 +241,85 @@
       "position": [
         2420,
         100
+      ],
+      "notes": "Ohne passendes Board: im Live-Konto Fehler, nur in der Sandbox wird ein Testboard angelegt"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ebbd91e2-3aaf-5cab-bfaf-ca3f6b5ef914",
+              "leftValue": "={{ $json.hat_board }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "25f67a95-ca12-5a8c-8dfe-f6f95e73ff8e",
+      "name": "Board vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        100
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.pinterest.com/v5/media",
+        "url": "={{ $('Einstellungen').first().json.api }}/boards",
         "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Board suchen').first().json.board_name, privacy: 'SECRET' }) }}"
+      },
+      "id": "7bb27b0c-73fb-5d19-93c0-563322a8ae5d",
+      "name": "Testboard anlegen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        220
+      ],
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Board-ID: gefundenes oder in der Sandbox neu angelegtes Board\nlet id = null;\ntry { id = $('Testboard anlegen').first().json.id; } catch (err) { /* Knoten lief nicht */ }\nif (!id) id = $('Board suchen').first().json.board_id;\nif (!id) throw new Error('Kein Board: weder gefunden noch angelegt');\nreturn [{ json: { board_id: String(id) } }];\n"
+      },
+      "id": "f3769cdb-9bc7-5ca8-a734-7cc945e04240",
+      "name": "Board festlegen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.api }}/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "timeout": 60000
         },
@@ -255,10 +332,23 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2640,
+        3300,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee (OAuth2). Pinterest-Angaben ungeprüft."
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: Antwort auf „Medium anmelden“ prüfen. Die Upload-Felder (S3-Formular) stehen fest im Knoten „Video hochladen“.\nconst erwartet = ['x-amz-date', 'x-amz-signature', 'x-amz-security-token', 'x-amz-algorithm', 'key', 'policy', 'x-amz-credential', 'Content-Type'];\nconst r = $input.first().json;\nconst felder = r.upload_parameters || {};\nconst fehlt = erwartet.filter((k) => !(k in felder));\nconst neu = Object.keys(felder).filter((k) => !erwartet.includes(k));\nif (!r.media_id || !r.upload_url || fehlt.length || neu.length) {\n  throw new Error(`Pinterest-Upload hat sich geändert (fehlt: ${fehlt.join(', ') || '-'}; neu: ${neu.join(', ') || '-'})`);\n}\nreturn [{ json: { media_id: String(r.media_id) } }];\n"
+      },
+      "id": "3dc3ac4a-c782-57b8-952a-48b952532e5a",
+      "name": "Upload prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        100
+      ]
     },
     {
       "parameters": {
@@ -272,7 +362,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        2860,
+        3740,
         100
       ]
     },
@@ -317,10 +407,6 @@
               "value": "={{ $('Medium anmelden').first().json.upload_parameters['Content-Type'] }}"
             },
             {
-              "name": "success_action_status",
-              "value": "={{ $('Medium anmelden').first().json.upload_parameters['success_action_status'] }}"
-            },
-            {
               "parameterType": "formBinaryData",
               "name": "file",
               "inputDataFieldName": "data"
@@ -336,21 +422,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3080,
+        3960,
         100
       ],
-      "notes": "Upload an die von Pinterest genannte Adresse, ohne Anmeldung. Feldnamen ungeprüft; fehlende Felder bleiben leer."
+      "notes": "Formular für den Speicher von Pinterest, ohne eigene Zugangsdaten; die Datei muss das letzte Feld sein (im Test-Workflow geprüft)"
     },
     {
       "parameters": {
-        "amount": 30
+        "amount": 10
       },
       "id": "19bcbefb-52e9-559c-bc83-66c0a2958a2d",
       "name": "Verarbeitung abwarten",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        3300,
+        4180,
         100
       ],
       "webhookId": "f25cd708-3228-5974-95b0-3dc4250bfb07"
@@ -358,9 +444,9 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.pinterest.com/v5/media/{{ $('Medium anmelden').first().json.media_id }}",
+        "url": "={{ $('Einstellungen').first().json.api }}/media/{{ $('Upload prüfen').first().json.media_id }}",
         "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "timeout": 60000
         }
@@ -370,21 +456,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3520,
+        4400,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee (OAuth2). Pinterest-Angaben ungeprüft."
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
-        "jsCode": "// Pinterest posten: Verarbeitung des Videos prüfen. Fertig -> weiter, gescheitert oder zu lang -> Fehler (kein stilles Wiederholen).\nconst s = String($json.status || '').toLowerCase();\nconst versuche = $runIndex + 1;\nif (['failed', 'error'].includes(s)) throw new Error(`Pinterest hat das Video nicht verarbeitet (${$('Pin wählen').first().json.slug}): ${JSON.stringify($json).slice(0, 300)}`);\nif (['succeeded', 'success', 'ready', 'completed'].includes(s)) return [{ json: { fertig: true, media_id: $('Medium anmelden').first().json.media_id } }];\nif (versuche >= 20) throw new Error(`Pinterest verarbeitet das Video noch nach ${versuche} Prüfungen (${$('Pin wählen').first().json.slug}), Status ${s}`);\nreturn [{ json: { fertig: false, status: s, versuche } }];\n"
+        "jsCode": "// Pinterest posten: Verarbeitung des Videos. Fertig -> weiter; failed oder nach 40 Abfragen (rund 7 Minuten) -> Fehler, kein stilles Wiederholen.\nconst s = $input.first().json;\nconst st = String(s.status || '');\nconst slug = $('Pin wählen').first().json.slug;\nif (st === 'failed') throw new Error(`Pinterest hat das Video nicht angenommen (${slug}, Status failed)`);\nconst fertig = st === 'succeeded';\nif (!fertig && $runIndex >= 40) throw new Error(`Pinterest verarbeitet das Video zu lange (${slug}, Status ${st})`);\nreturn [{ json: { fertig, status: st, versuch: $runIndex + 1 } }];\n"
       },
       "id": "3331bbbc-df15-5d7c-8746-846381907e27",
       "name": "Status auswerten",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3740,
+        4620,
         100
       ]
     },
@@ -418,32 +504,32 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3960,
+        4840,
         100
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.pinterest.com/v5/pins",
+        "url": "={{ $('Einstellungen').first().json.api }}/pins",
         "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "timeout": 60000
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ board_id: $('Board suchen').first().json.board_id, title: $('Board suchen').first().json.titel, description: $('Board suchen').first().json.beschreibung, link: $('Board suchen').first().json.link, alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Medium anmelden').first().json.media_id, cover_image_key_frame_time: 3 } }) }}"
+        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Board suchen').first().json.titel, description: $('Board suchen').first().json.beschreibung, link: $('Board suchen').first().json.link, alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: 3 } }) }}"
       },
       "id": "ea6c3611-ca4e-56af-a6d0-ed421229eb45",
       "name": "Pin anlegen",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4180,
+        5060,
         0
       ],
-      "notes": "Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus. Zugangsdaten: Pinterest elfenidee (OAuth2). Pinterest-Angaben ungeprüft."
+      "notes": "Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus. Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
@@ -454,7 +540,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4400,
+        5280,
         0
       ]
     },
@@ -470,7 +556,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        4620,
+        5500,
         0
       ]
     }
@@ -612,6 +698,46 @@
       "main": [
         [
           {
+            "node": "Board vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Board festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Testboard anlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testboard anlegen": {
+      "main": [
+        [
+          {
+            "node": "Board festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board festlegen": {
+      "main": [
+        [
+          {
             "node": "Medium anmelden",
             "type": "main",
             "index": 0
@@ -620,6 +746,17 @@
       ]
     },
     "Medium anmelden": {
+      "main": [
+        [
+          {
+            "node": "Upload prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload prüfen": {
       "main": [
         [
           {

@@ -100,14 +100,19 @@ class TestPinterestBau(unittest.TestCase):
                 if n["name"] == "Video hochladen":
                     self.assertIn("upload_url", p["url"])
                 else:
-                    self.assertTrue(p["url"].startswith("https://api.pinterest.com/v5/"), n["name"])
-                    self.assertEqual(p["genericAuthType"], "oAuth2Api")
+                    self.assertTrue(p["url"].startswith("={{ $('Einstellungen').first().json.api }}/"), n["name"])
+                    self.assertEqual(p["genericAuthType"], "httpHeaderAuth")
+                    self.assertIn("Pinterest elfenidee – Zugang", n["notes"])
+        werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+        self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5", "Trial: Sandbox, bis Standard-Zugang da ist")
 
     def test_schleife_und_zweige(self):
         c = self.w["connections"]
         self.assertEqual(c["Fertig?"]["main"][0][0]["node"], "Pin anlegen")
         self.assertEqual(c["Fertig?"]["main"][1][0]["node"], "Verarbeitung abwarten")
         self.assertEqual(c["Pin wählen"]["main"][0][0]["node"], "Boards laden")
+        self.assertEqual(c["Board vorhanden?"]["main"][1][0]["node"], "Testboard anlegen")
+        self.assertEqual(c["Medium anmelden"]["main"][0][0]["node"], "Upload prüfen")
 
     def test_pin_nur_nach_freigabe_gelesen(self):
         self.assertIn("pinterest/freigabe.txt", self.k["Freigabe-Datei"]["parameters"]["fileSelector"])
@@ -203,26 +208,38 @@ class TestPinterestCode(unittest.TestCase):
     def test_unvollstaendiger_entwurf_wird_ignoriert(self):
         self.assertEqual(self.waehlen(entwuerfe=[dict(self.PIN, video=None)]), [])
 
-    def board(self, name):
+    def board(self, name, api="https://api.pinterest.com/v5"):
         pin = it(**dict(self.PIN, board=name))
         return lauf("pinterest_board.js", [it(items=[{"id": "1", "name": "Tiere"}, {"id": "2", "name": "Stickdateien"}])],
-                    {"Pin wählen": [pin]})
+                    {"Pin wählen": [pin], "Einstellungen": [it(**dict(EIN, api=api))]})
 
     def test_board_nach_name_ohne_gross_klein(self):
-        self.assertEqual(self.board("stickdateien")["ok"][0]["json"]["board_id"], "2")
+        r = self.board("stickdateien")["ok"][0]["json"]
+        self.assertEqual((r["hat_board"], r["board_id"]), (True, "2"))
 
-    def test_unbekanntes_board_ist_fehler(self):
+    def test_unbekanntes_board_ist_im_live_konto_fehler(self):
         self.assertIn("gibt es im Konto nicht", self.board("Ostern")["fehler"])
 
+    def test_unbekanntes_board_in_der_sandbox_wird_testboard(self):
+        r = self.board("Ostern", "https://api-sandbox.pinterest.com/v5")["ok"][0]["json"]
+        self.assertEqual((r["hat_board"], r["board_name"]), (False, "Ostern"))
+
+    def test_upload_antwort(self):
+        felder = {k: "x" for k in ["x-amz-date", "x-amz-signature", "x-amz-security-token", "x-amz-algorithm", "key",
+                                   "policy", "x-amz-credential", "Content-Type"]}
+        ok = lauf("pinterest_upload.js", [it(media_id=5, upload_url="https://s3/x", upload_parameters=felder)])["ok"]
+        self.assertEqual(ok[0]["json"], {"media_id": "5"})
+        schlecht = lauf("pinterest_upload.js", [it(media_id=5, upload_url="u", upload_parameters=dict(felder, neu="1"))])
+        self.assertIn("neu: neu", schlecht["fehler"])
+
     def status(self, s, nr=0):
-        return lauf("pinterest_status.js", json_={"status": s}, lauf_nr=nr, knoten={
-            "Pin wählen": [it(slug="a")], "Medium anmelden": [it(media_id="m1")]})
+        return lauf("pinterest_status.js", [it(status=s)], lauf_nr=nr, knoten={"Pin wählen": [it(slug="a")]})
 
     def test_status(self):
-        self.assertEqual(self.status("succeeded")["ok"][0]["json"], {"fertig": True, "media_id": "m1"})
-        self.assertFalse(self.status("processing")["ok"][0]["json"]["fertig"])
-        self.assertIn("nicht verarbeitet", self.status("failed")["fehler"])
-        self.assertIn("noch nach 20", self.status("processing", 19)["fehler"])
+        self.assertTrue(self.status("succeeded")["ok"][0]["json"]["fertig"])
+        self.assertFalse(self.status("processing", 39)["ok"][0]["json"]["fertig"])
+        self.assertIn("nicht angenommen", self.status("failed")["fehler"])
+        self.assertIn("zu lange", self.status("processing", 40)["fehler"])
 
     def test_gepostet(self):
         r = lauf("pinterest_gepostet.js", json_={"id": "p9"}, knoten={
