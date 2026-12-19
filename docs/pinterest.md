@@ -1,6 +1,6 @@
 # Pinterest (Phase 6): Arbeitsplan
 
-Stand: 17.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
+Stand: 19.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
 
 Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die im Stand-Abschnitt genannten (Test-Workflow, Sandbox). Offen: `link` im Pin und Verhalten im Live-Konto. Vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
 
@@ -8,7 +8,8 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 
 | Baustein | Stand |
 |---|---|
-| Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Freigabe der deutschen Texte durch Clemens offen |
+| Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
+| Boards | 🟡 Vorschlag in `pinterest/elfenidee.yml` nach den echten Shop-Kategorien (10 Boards, 19.12.2026), von Clemens zu bestätigen; danach im Konto anlegen |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
@@ -42,13 +43,23 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 
 Video-Pin in vier Schritten: Medien-Upload anmelden (`POST /v5/media`, Typ video), Datei an die zurückgegebene Upload-URL schicken, Status abfragen bis fertig, dann `POST /v5/pins` mit `media_source` (`source_type: video_id`, `cover_image_url` oder Titelbild, `media_id`), `board_id`, `title`, `description`, `link`, `alt_text`. Titel höchstens 100, Beschreibung höchstens 800 Zeichen (die Grenzen sind in `seo.py` schon eingehalten). Die Videodatei muss für den Upload nicht öffentlich erreichbar sein. Werte vor dem Bauen gegen die Entwicklerdoku prüfen.
 
-## Prüfen der Texte
+## Prüfen der Texte und Boards
 
-`renderer.render` schreibt je Artikel eine `seo.json` mit dem Block `pinterest`. Ein eigenes Werkzeug, das die Pin-Texte vieler Artikel als Liste zum Ansehen ausgibt (wie `renderer.pruefen` für die Videotexte), gibt es noch nicht; es ist der erste kleine Bauschritt in Schritt 3, damit Clemens die deutschen Texte freigeben kann.
+`renderer.render` schreibt je Artikel eine `seo.json` mit dem Block `pinterest`. Zum Ansehen vieler Artikel auf einmal:
+
+```
+python3 -m renderer.pinliste prod1.json prod2.json … --shop elfenidee --anzahl 12 --ziel pinliste.html
+```
+
+Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/products?per_page=100&page=N`, öffentliche Daten). Die Seite zeigt je Board die Zahl der Artikel mit Beispielen und für `--anzahl` Artikel (reihum aus allen Boards) Titel, Beschreibung, Alt-Text und Link mit Zeichenzahl, so wie sie in `pin.json` stünden. Artikel, deren Texte die Grenzen reißen, stehen am Ende (Stand 19.12.2026: keiner von 465).
+
+**Board-Zuordnung:** `pinterest/<shop>.yml: boards` bildet Shop-Kategorien auf Boardnamen ab; die **Reihenfolge ist der Vorrang** (seit 19.12.2026; vorher entschied die zufällige Reihenfolge der Kategorien am Artikel). Gedankenstrich und Bindestrich gelten als gleich (Store API liefert „-“). Anlässe wie Muttertag stehen zuletzt, weil der Shop viele Blumen und Tiere auch dort einordnet.
+
+Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & Halloween 67, Tiere 51, Ostern 49, Stickdateien (Rest) 45, Blumen & Pflanzen 41, Kelten & Ornamente 26, Feste & Anlässe 16, Gratis-Stickdateien 9.
 
 ## Offene Entscheidungen für Clemens
 
-- Boards und Zuordnung Artikel → Board.
+- Boards und Zuordnung Artikel → Board: Vorschlag in `pinterest/elfenidee.yml` bestätigen oder ändern (Namen, Zusammenlegungen, Reihenfolge).
 - Freigabe über Mail oder Nextcloud-Ordner.
 - Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
