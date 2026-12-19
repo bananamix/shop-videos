@@ -3,8 +3,25 @@
 # (Stapel zu je 30 pro Nacht) und die Galerie-Videos neu zugeordnet. Deshalb erst einschalten, wenn die Boards stehen.
 aktiv: false
 # Boards sind im Konto elfenidee anzulegen; hier stehen nur ihre NAMEN (n8n sucht die ID über die API).
-# Schlüssel = Kategorie im Shop (Groß-/Kleinschreibung egal), die erste passende Kategorie des Artikels gewinnt.
-# VORSCHLAG, von Clemens noch nicht bestätigt; Kategorienamen mit dem Shop abgleichen.
-standard_board: Stickdateien
+# Schlüssel = Kategorie im Shop (Groß-/Kleinschreibung und – / - egal). Die REIHENFOLGE ist der Vorrang: die erste Zeile,
+# deren Kategorie der Artikel hat, gewinnt (Weihnachts-Rentier → Weihnachten, nicht Tiere). Sonst standard_board.
+# VORSCHLAG vom 19.12.2026 nach den Kategorien des Shops (Store API, 465 Artikel), von Clemens noch nicht bestätigt.
+# Zahl = Artikel je Board bei dieser Reihenfolge (Stand 19.12.2026).
+standard_board: Stickdateien                                     # 45 (u. a. Doodles, Urlaub, Länder, ITH, Essen)
 boards:
-  "free embroidery": Gratis-Stickdateien
+  "Kostenlose Stickdateien - Kostproben": Gratis-Stickdateien    # 9
+  Weihnachten: Weihnachten                                       # 87
+  Ostern: Ostern                                                 # 49
+  Halloween: Herbst & Halloween                                  # 67 zusammen mit Herbst
+  Herbst: Herbst & Halloween
+  Geburt: Baby & Kinder                                          # 74
+  Kinder: Baby & Kinder
+  Tiere: Tiere                                                   # 51
+  "Pflanzen - Früchte - Pilze": Blumen & Pflanzen                # 41
+  Pflanzen Blumen: Blumen & Pflanzen
+  Keltische Knoten: Kelten & Ornamente                           # 26
+  Ethno/Spiritual: Kelten & Ornamente
+  Ornamente: Kelten & Ornamente
+  Geburtstag: Feste & Anlässe                                    # 16, zuletzt: der Shop führt viele Blumen und Tiere auch unter Muttertag
+  Muttertag: Feste & Anlässe
+  Vatertag: Feste & Anlässe

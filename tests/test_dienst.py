@@ -197,6 +197,15 @@ class TestPinterest(Basis):
         self.assertEqual(dienst.board_waehlen(["Tiere"], self.EINST), "Stickdateien")
         self.assertEqual(dienst.board_waehlen([], {}), "")
 
+    def test_board_vorrang_nach_einstellung(self):
+        einst = {"standard_board": "Stickdateien", "boards": {"Weihnachten": "Weihnachten", "Tiere": "Tiere"}}
+        self.assertEqual(dienst.board_waehlen(["Tiere", "Weihnachten"], einst), "Weihnachten")
+        self.assertEqual(dienst.board_waehlen(["Vögel", "Tiere"], einst), "Tiere")
+
+    def test_board_gedankenstrich(self):
+        einst = {"boards": {"Kostenlose Stickdateien \u2013 Kostproben": "Gratis"}}
+        self.assertEqual(dienst.board_waehlen(["Kostenlose Stickdateien - Kostproben"], einst), "Gratis")
+
     def test_pin_bauen(self):
         from renderer.daten import Produkt
         p = Produkt.aus_store_api(dict(produkt(7, "hase"), categories=[{"name": "Free embroidery"}]))

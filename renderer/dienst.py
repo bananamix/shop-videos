@@ -58,12 +58,21 @@ def pinterest_aktiv(shop: str) -> bool:
     return bool(pinterest_einstellung(shop).get("aktiv"))
 
 
+def _kategorie_schluessel(name: str) -> str:
+    """Vergleichsform: Kleinschreibung, Gedankenstrich wie Bindestrich (Store API liefert „-“, die Kategorieliste „–“)."""
+    return " ".join(str(name).replace("\u2013", "-").replace("\u2014", "-").lower().split())
+
+
 def board_waehlen(kategorien: list[str], einstellung: dict) -> str:
-    """Boardname nach der ersten passenden Kategorie des Artikels, sonst standard_board (kann leer sein)."""
-    boards = {str(k).lower(): v for k, v in (einstellung.get("boards") or {}).items()}
-    for k in kategorien:
-        if k.lower() in boards:
-            return str(boards[k.lower()])
+    """Boardname nach der ersten Zeile in `boards`, deren Kategorie der Artikel hat, sonst standard_board (kann leer sein).
+
+    Maßgeblich ist die Reihenfolge in pinterest/<shop>.yml (Vorrang, z. B. Weihnachten vor Tiere), nicht die Reihenfolge
+    der Kategorien am Artikel: die ist zufällig.
+    """
+    vorhanden = {_kategorie_schluessel(k) for k in kategorien}
+    for kategorie, board in (einstellung.get("boards") or {}).items():
+        if _kategorie_schluessel(kategorie) in vorhanden:
+            return str(board)
     return str(einstellung.get("standard_board") or "")
 
 
