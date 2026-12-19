@@ -58,7 +58,7 @@ class PinterestDe(unittest.TestCase):
         b = pin["beschreibung"]
         self.assertTrue(b.startswith("Eine verschlafene Katze im Weidenkorb."))
         for teil in ("zum Sofort-Download", "2 Rahmengrößen: 10×10 · 13×18 cm.",
-                     "6 Farben · ca. 9.865 Stiche.", "Formate: dst, exp, hus, jef, pes, vp3.", "Von Elfenidee – elfenidee.com",
+                     "6 Farben · ca. 9.865 Stiche.", "Formate: dst, exp, hus, jef, pes, sew, vip, vp3, xxx.", "Von Elfenidee – elfenidee.com",
                      "#stickdatei #stickmaschine #embroidery #tiere"):
             self.assertIn(teil, b)
         self.assertNotIn("Machine embroidery", b)
@@ -107,4 +107,4 @@ class TestMarke(unittest.TestCase):
         for shop, erwartet in (("elfenidee", "von Elfenidee"), ("elvesideas", "by Elvesideas")):
             stil = yaml.safe_load((wurzel / "stil" / shop / "stil.yml").read_text(encoding="utf-8"))
             self.assertEqual(seo.von_marke(stil), erwartet)
-            self.assertEqual(stil["formate"], "dst · exp · hus · jef · pes · vp3")
+            self.assertEqual(stil["formate"], "dst · exp · hus · jef · pes · sew · vip · vp3 · xxx")

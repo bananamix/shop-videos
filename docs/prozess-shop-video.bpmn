@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="https://bananamix.github.io/shop-videos/bpmn">
+<collaboration id="Collab_1"><participant id="P_1" name="Shop-Video erstellen (Galerie-Video 1:1)" processRef="Process_1"/></collaboration>
+<process id="Process_1" isExecutable="false"><laneSet id="LS_1">
+<lane id="Lane_0" name="Clemens">
+<flowNodeRef>s_c</flowNodeRef>
+<flowNodeRef>t_med</flowNodeRef>
+</lane>
+<lane id="Lane_1" name="n8n">
+<flowNodeRef>s_t</flowNodeRef>
+<flowNodeRef>t_kat</flowNodeRef>
+<flowNodeRef>i_t</flowNodeRef>
+<flowNodeRef>t_bil</flowNodeRef>
+<flowNodeRef>t_up</flowNodeRef>
+<flowNodeRef>t_hoch</flowNodeRef>
+</lane>
+<lane id="Lane_2" name="Renderer (kein Netz)">
+<flowNodeRef>t_abg</flowNodeRef>
+<flowNodeRef>g_fp</flowNodeRef>
+<flowNodeRef>e_skip</flowNodeRef>
+<flowNodeRef>t_auf</flowNodeRef>
+<flowNodeRef>t_vor</flowNodeRef>
+<flowNodeRef>t_ren</flowNodeRef>
+<flowNodeRef>g_ok</flowNodeRef>
+<flowNodeRef>e_err</flowNodeRef>
+<flowNodeRef>t_erg</flowNodeRef>
+<flowNodeRef>t_stand</flowNodeRef>
+<flowNodeRef>e_ok</flowNodeRef>
+</lane>
+<lane id="Lane_3" name="Shop (WordPress)">
+<flowNodeRef>t_ep</flowNodeRef>
+</lane>
+</laneSet>
+<startEvent id="s_c" name="Artikel im Shop angelegt oder geändert"/>
+<userTask id="t_med" name="Optional: Medienordner vorbereiten, Motivwahl prüfen (renderer.medien, adm-cab)"/>
+<startEvent id="s_t" name="Täglich 03:40 (Abgleich)"><timerEventDefinition/></startEvent>
+<serviceTask id="t_kat" name="Katalog aus Store API holen, katalog.json schreiben"/>
+<scriptTask id="t_abg" name="Abgleich: Fingerabdruck mit stand.json vergleichen"/>
+<exclusiveGateway id="g_fp" name="Fingerabdruck geändert?"/>
+<endEvent id="e_skip" name="Übersprungen: Video ist aktuell"/>
+<scriptTask id="t_auf" name="auftraege.json schreiben (höchstens 30 je Lauf)"/>
+<intermediateCatchEvent id="i_t" name="Warten bis 04:40 (Galerie)"><timerEventDefinition/></intermediateCatchEvent>
+<serviceTask id="t_bil" name="Bilder in eingang/slug/ laden, Datei „bereit“ zuletzt schreiben"/>
+<scriptTask id="t_vor" name="Bilder wählen (Datenblätter weglassen), Vorlage wählen, Text füllen"/>
+<scriptTask id="t_ren" name="Video rendern (ffmpeg): 22,5 s, 1:1, Kamerafahrt, Sticksimulation, Abschluss"/>
+<exclusiveGateway id="g_ok" name="Prüfung bestanden?"/>
+<endEvent id="e_err" name="Fehler gemeldet (fehler/ergebnis.json, Neuauftrag erst nach Änderung)"/>
+<scriptTask id="t_erg" name="fertig/ ablegen: Video, Poster, Titel, Alt-Text"/>
+<serviceTask id="t_up" name="Video und Poster in die Mediathek hochladen"/>
+<serviceTask id="t_ep" name="Endpunkt produktvideo: Video in Produktgalerie setzen, altes entfernen"/>
+<serviceTask id="t_hoch" name="hochgeladen.json schreiben"/>
+<scriptTask id="t_stand" name="stand.json aktualisieren, Ordner aufräumen"/>
+<endEvent id="e_ok" name="Video steht in der Produktgalerie"/>
+<sequenceFlow id="f0" sourceRef="s_c" targetRef="t_med"/>
+<sequenceFlow id="f1" sourceRef="t_med" targetRef="t_kat"/>
+<sequenceFlow id="f2" sourceRef="s_t" targetRef="t_kat"/>
+<sequenceFlow id="f3" sourceRef="t_kat" targetRef="t_abg"/>
+<sequenceFlow id="f4" sourceRef="t_abg" targetRef="g_fp"/>
+<sequenceFlow id="f5" sourceRef="g_fp" targetRef="e_skip" name="nein"/>
+<sequenceFlow id="f6" sourceRef="g_fp" targetRef="t_auf" name="ja"/>
+<sequenceFlow id="f7" sourceRef="t_auf" targetRef="i_t"/>
+<sequenceFlow id="f8" sourceRef="i_t" targetRef="t_bil"/>
+<sequenceFlow id="f9" sourceRef="t_bil" targetRef="t_vor"/>
+<sequenceFlow id="f10" sourceRef="t_vor" targetRef="t_ren"/>
+<sequenceFlow id="f11" sourceRef="t_ren" targetRef="g_ok"/>
+<sequenceFlow id="f12" sourceRef="g_ok" targetRef="e_err" name="nein"/>
+<sequenceFlow id="f13" sourceRef="g_ok" targetRef="t_erg" name="ja"/>
+<sequenceFlow id="f14" sourceRef="t_erg" targetRef="t_up"/>
+<sequenceFlow id="f15" sourceRef="t_up" targetRef="t_ep"/>
+<sequenceFlow id="f16" sourceRef="t_ep" targetRef="t_hoch"/>
+<sequenceFlow id="f17" sourceRef="t_hoch" targetRef="t_stand"/>
+<sequenceFlow id="f18" sourceRef="t_stand" targetRef="e_ok"/>
+<textAnnotation id="note"><text>Einmalig je Vorlage: Stichprobe ansehen und freigeben.
+Einzelne Artikel sperren: auftraege/&lt;shop&gt;/&lt;slug&gt;.yml (video: false)</text></textAnnotation><association id="as1" sourceRef="note" targetRef="t_vor"/>
+</process><bpmndi:BPMNDiagram id="D1"><bpmndi:BPMNPlane id="Pl1" bpmnElement="Collab_1">
+<bpmndi:BPMNShape id="sh_p" bpmnElement="P_1" isHorizontal="true"><dc:Bounds x="40" y="40" width="3170" height="680"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_l0" bpmnElement="Lane_0" isHorizontal="true"><dc:Bounds x="70" y="40" width="3140" height="150"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_l1" bpmnElement="Lane_1" isHorizontal="true"><dc:Bounds x="70" y="190" width="3140" height="150"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_l2" bpmnElement="Lane_2" isHorizontal="true"><dc:Bounds x="70" y="340" width="3140" height="230"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_l3" bpmnElement="Lane_3" isHorizontal="true"><dc:Bounds x="70" y="570" width="3140" height="150"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_s_c" bpmnElement="s_c"><dc:Bounds x="132.0" y="97.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="80.0" y="137.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_med" bpmnElement="t_med"><dc:Bounds x="255.0" y="75.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_s_t" bpmnElement="s_t"><dc:Bounds x="317.0" y="247.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="265.0" y="287.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_kat" bpmnElement="t_kat"><dc:Bounds x="440.0" y="225.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_abg" bpmnElement="t_abg"><dc:Bounds x="625.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_g_fp" bpmnElement="g_fp" isMarkerVisible="true"><dc:Bounds x="865.0" y="390.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="820.0" y="444.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_e_skip" bpmnElement="e_skip"><dc:Bounds x="872.0" y="492.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="820.0" y="532.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_auf" bpmnElement="t_auf"><dc:Bounds x="995.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_i_t" bpmnElement="i_t"><dc:Bounds x="1242.0" y="247.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1190.0" y="287.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_bil" bpmnElement="t_bil"><dc:Bounds x="1365.0" y="225.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_vor" bpmnElement="t_vor"><dc:Bounds x="1550.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_ren" bpmnElement="t_ren"><dc:Bounds x="1735.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_g_ok" bpmnElement="g_ok" isMarkerVisible="true"><dc:Bounds x="1975.0" y="390.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1930.0" y="444.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_e_err" bpmnElement="e_err"><dc:Bounds x="1982.0" y="492.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1930.0" y="532.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_erg" bpmnElement="t_erg"><dc:Bounds x="2105.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_up" bpmnElement="t_up"><dc:Bounds x="2290.0" y="225.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_ep" bpmnElement="t_ep"><dc:Bounds x="2475.0" y="605.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_hoch" bpmnElement="t_hoch"><dc:Bounds x="2660.0" y="225.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_t_stand" bpmnElement="t_stand"><dc:Bounds x="2845.0" y="375.0" width="160" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_e_ok" bpmnElement="e_ok"><dc:Bounds x="3092.0" y="397.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="3040.0" y="437.0" width="140" height="40"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sh_note" bpmnElement="note"><dc:Bounds x="1510" y="65" width="300" height="70"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="e0" bpmnElement="f0"><di:waypoint x="168.0" y="115.0"/><di:waypoint x="255.0" y="115.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e1" bpmnElement="f1"><di:waypoint x="415.0" y="115.0"/><di:waypoint x="427.5" y="115.0"/><di:waypoint x="427.5" y="265.0"/><di:waypoint x="440.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e2" bpmnElement="f2"><di:waypoint x="353.0" y="265.0"/><di:waypoint x="440.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e3" bpmnElement="f3"><di:waypoint x="600.0" y="265.0"/><di:waypoint x="612.5" y="265.0"/><di:waypoint x="612.5" y="415.0"/><di:waypoint x="625.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e4" bpmnElement="f4"><di:waypoint x="785.0" y="415.0"/><di:waypoint x="865.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e5" bpmnElement="f5"><di:waypoint x="890.0" y="440.0"/><di:waypoint x="890.0" y="492.0"/><bpmndi:BPMNLabel><dc:Bounds x="898.0" y="422.0" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e6" bpmnElement="f6"><di:waypoint x="915.0" y="415.0"/><di:waypoint x="995.0" y="415.0"/><bpmndi:BPMNLabel><dc:Bounds x="921.0" y="421.0" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e7" bpmnElement="f7"><di:waypoint x="1155.0" y="415.0"/><di:waypoint x="1198.5" y="415.0"/><di:waypoint x="1198.5" y="265.0"/><di:waypoint x="1242.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e8" bpmnElement="f8"><di:waypoint x="1278.0" y="265.0"/><di:waypoint x="1365.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e9" bpmnElement="f9"><di:waypoint x="1525.0" y="265.0"/><di:waypoint x="1537.5" y="265.0"/><di:waypoint x="1537.5" y="415.0"/><di:waypoint x="1550.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e10" bpmnElement="f10"><di:waypoint x="1710.0" y="415.0"/><di:waypoint x="1735.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e11" bpmnElement="f11"><di:waypoint x="1895.0" y="415.0"/><di:waypoint x="1975.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e12" bpmnElement="f12"><di:waypoint x="2000.0" y="440.0"/><di:waypoint x="2000.0" y="492.0"/><bpmndi:BPMNLabel><dc:Bounds x="2008.0" y="422.0" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e13" bpmnElement="f13"><di:waypoint x="2025.0" y="415.0"/><di:waypoint x="2105.0" y="415.0"/><bpmndi:BPMNLabel><dc:Bounds x="2031.0" y="421.0" width="30" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e14" bpmnElement="f14"><di:waypoint x="2265.0" y="415.0"/><di:waypoint x="2277.5" y="415.0"/><di:waypoint x="2277.5" y="265.0"/><di:waypoint x="2290.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e15" bpmnElement="f15"><di:waypoint x="2450.0" y="265.0"/><di:waypoint x="2462.5" y="265.0"/><di:waypoint x="2462.5" y="645.0"/><di:waypoint x="2475.0" y="645.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e16" bpmnElement="f16"><di:waypoint x="2635.0" y="645.0"/><di:waypoint x="2647.5" y="645.0"/><di:waypoint x="2647.5" y="265.0"/><di:waypoint x="2660.0" y="265.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e17" bpmnElement="f17"><di:waypoint x="2820.0" y="265.0"/><di:waypoint x="2832.5" y="265.0"/><di:waypoint x="2832.5" y="415.0"/><di:waypoint x="2845.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e18" bpmnElement="f18"><di:waypoint x="3005.0" y="415.0"/><di:waypoint x="3092.0" y="415.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="eas" bpmnElement="as1"><di:waypoint x="1660.0" y="135"/><di:waypoint x="1630.0" y="375.0"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></definitions>

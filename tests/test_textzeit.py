@@ -14,7 +14,7 @@ from test_prototyp import bilder
 
 WURZEL = Path(__file__).resolve().parent.parent
 TEXTE = {"hook": ["Apfelblüte"], "info": ["Stickdatei für die Stickmaschine", "Größe: 8,4 × 9,7 cm",
-                                          "Formate: dst, exp, hus, jef, pes", "11.800 Stiche · 10 Farben"],
+                                          "Formate: dst, exp, hus, jef, pes", "ca. 11.800 Stiche · 10 Farben"],
          "ende": ["Zum Shop", "elfenidee.com"]}
 BEWERTUNG = {"text": "Wunderschön gestickt", "rating": 5, "verified": True}
 

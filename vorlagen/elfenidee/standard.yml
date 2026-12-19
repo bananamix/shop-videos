@@ -15,7 +15,7 @@ szenen:
     - text: "{art}"
     - text: "{varianten}"
     - text: "{masse}"
-    - text: "{formate_zeile}"
+    - text: ["{formate_zeile}", "{formate}"]   # neun Formate passen nur ohne Beschriftung auf 2 Zeilen
     - text: "{stiche}"
   ende:
     - text: "Zum Shop"         # Clemens, 14.12.2026 (statt „Jetzt herunterladen“)
