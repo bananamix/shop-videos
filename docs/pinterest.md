@@ -13,7 +13,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
-| Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); Upgrade auf Standard braucht Demo-Video |
+| Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
 | Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv` (steht auf `false`), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
 | Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
@@ -56,6 +56,13 @@ Video-Pin in vier Schritten: Medien-Upload anmelden (`POST /v5/media`, Typ video
 ## Upgrade auf Standard (Formular, 17.12.2026)
 
 Das Formular verlangt ein **Demo-Video**: wie die App Pinterest-Nutzer anmeldet, die Hauptfunktionen, optional Sprachausgabe. Außerdem Name, Unternehmen, Website, Datenschutz-Link, Zweck, Anwendungsfälle und Zielgruppe. Ehrlich ausfüllen: Anwendungsfälle nur **Erstellung und Planung von Pins** (und ggf. Berichte), nicht Anzeigenkampagnen oder Nutzer-App; Zielgruppe nur das eigene Unternehmen, nicht „Werbetreibende“ oder „Content-Creators“. Zweck sinngemäß: „Automatisches Veröffentlichen eigener Produkt-Video-Pins im eigenen Konto, nach manueller Freigabe, höchstens ein Pin pro Tag.“ Demo-Video: Anmeldung/Token erzeugen, Workflow starten, Pin im Konto zeigen.
+
+## Antrag vom 19.12.2026
+
+- Demo-Video (2:12, ohne Ton): App-Seite mit Trial-Zugriff und Sandbox, Credential-Liste in n8n, Workflow „Pinterest Test (Trial)“ bis „Pin anlegen“, englische Einblendungen nach `docs/pinterest-demo-skript.md`. Das Video liegt nicht im Repo.
+- Aufnahme mit der Xbox Game Bar (Win+Alt+R) nimmt das **gerade aktive Fenster** auf: vorher in die Titelleiste von Brave klicken, sonst landet das Chatfenster im Video.
+- Vor jedem Probelauf `gepostet.json` im Ordner des Testartikels löschen (Befehl: `sudo find /opt/stack/shop-video/jobs/elfenidee/pinterest/<slug> -name gepostet.json -print -delete`), sonst bricht „Doppelt verhindern“ ab; jeder erfolgreiche Lauf schreibt sie neu.
+- Nach der Freigabe: `api` auf `https://api.pinterest.com/v5`, Token für „Produktion“ neu erzeugen (das Sandbox-Token gilt dort nicht, *ungeprüft*) und im Credential ersetzen, Domain im Credential anpassen, `mit_link: true` testen.
 
 ## Ergebnis des Trial-Tests (17./18.12.2026)
 
