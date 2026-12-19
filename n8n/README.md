@@ -11,6 +11,7 @@ Nach jeder Änderung `python3 n8n/bauen.py` ausführen. Die Tests (`tests/test_n
 | `workflows/video-abgleich-elfenidee.json` | Shop elfenidee – Video Abgleich | täglich 00:40 | wie oben, für elfenidee (seit 15.12.2026, `docs/elfenidee.md`) |
 | `workflows/video-galerie-elfenidee.json` | Shop elfenidee – Video Galerie | täglich 01:40 | wie oben, Endpunkt `elfenidee/v1/produktvideo` |
 | `workflows/pinterest-posten-elfenidee.json` | Shop elfenidee – Pinterest posten | täglich 19:10 | höchstens ein freigegebener Pin je Tag (`jobs/pinterest/freigabe.txt`), Details in `docs/pinterest.md`; Credential „Pinterest elfenidee – Zugang“ (Header Auth) |
+| `workflows/pinterest-test-elfenidee.json` | Shop elfenidee – Pinterest Test (Trial) | nur von Hand | legt **einen** Pin aus `jobs/pinterest/<slug>/` an (Video + `seo.json`), in der Sandbox von Pinterest; kein Zeitplan (17.12.2026, Phase 6) |
 
 Was sich je Shop unterscheidet (URL, `jobs`, Zeiten, Zugangsdaten), steht in `SHOPS` in `bauen.py`. Für elfenidee liegt `jobs/` unter `/home/node/.n8n-files/shop-video/elfenidee`.
 
@@ -49,3 +50,16 @@ Beide Workflows sind in n8n veröffentlicht (Zeitplan an, Error-Workflow „VPS 
 - **Zweiter Abgleich:** nur noch 104 offen.
 - Ein Renderfehler wird als Fehler gemeldet.
 - **Nicht getestet:** Upload in den echten Shop (Rechte von `medien-bot`, Upload-Grenze) und die Fehler-Mail. Das zeigt der erste Lauf.
+
+## Pinterest Test (Trial), Einrichten
+
+Alle Pinterest-Angaben stammen aus dem Gedächtnis und sind **ungeprüft**; der erste Lauf zeigt, wo etwas abweicht (Fehlermeldungen nennen die Stelle).
+
+1. **Zugriff:** Pinterest-Entwicklerportal → Meine Apps → App `elfenidee.com` → Verwalten → Zugriffstoken erzeugen (Rechte: Boards lesen und schreiben, Pins lesen und schreiben). Trial-Zugriff arbeitet nur in der **Sandbox** (`api-sandbox.pinterest.com`), die Pins sieht nur das eigene Konto.
+2. **n8n (SSH-Tunnel zum Editor nötig):** Credentials → Add → „Header Auth“, Name `Pinterest elfenidee – Zugang`, Name des Headers `Authorization`, Wert `Bearer ` und dahinter das Zugriffstoken. Allowed Domains: `api-sandbox.pinterest.com`. Das Zugriffstoken nirgends sonst eintragen.
+3. **Importieren:** `workflows/pinterest-test-elfenidee.json` (Datei vom Merge-Commit). In den Knoten „Boards laden“, „Testboard anlegen“, „Medien anmelden“, „Status abfragen“ und „Pin anlegen“ die Zugangsdaten aus Schritt 2 wählen. „Video hochladen“ bekommt keine.
+4. **Artikel bereitlegen:** Ordner `/opt/stack/shop-video/jobs/elfenidee/pinterest/<slug>/` mit dem Galerie-Video und der `seo.json` desselben Rendervorgangs (beides erzeugt `renderer.render`).
+5. **Starten:** im Knoten „Einstellungen“ `slug` eintragen (optional `board`), „Execute workflow“. Fehlt in der Sandbox ein Board, legt der Workflow ein geheimes Testboard an (nur dort).
+6. **Ergebnis:** `gepostet.json` im Artikelordner. Ein zweiter Lauf mit demselben `slug` bricht ab, bis die Datei gelöscht ist.
+
+Nach dem Upgrade auf Standard: `api` in „Einstellungen“ auf `https://api.pinterest.com/v5` setzen und das Zugriffstoken im Credential ersetzen (Allowed Domains `api.pinterest.com`). Dann sucht der Workflow ein vorhandenes Board und legt keins mehr an. Außerdem `mit_link` auf `true` setzen: In der Sandbox lehnt Pinterest Pins mit Link ab (Test 17.12.2026, HTTP 400 „This site doesn't allow you to save Pins“), nach dem Upgrade ist der Link nötig und muss erneut geprüft werden. Zeitplan, Freigabe und Warteschlange folgen (`docs/pinterest.md`).

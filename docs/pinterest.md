@@ -12,19 +12,19 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
-| Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; **E-Mail unbestätigt**, Boards offen |
-| Pinterest-API-Zugang | 🟡 App mit Trial-Zugang, Token als n8n-Credential „Pinterest elfenidee – Zugang“ (Header Auth); Pins nur in der Sandbox `api-sandbox.pinterest.com`. Standard-Zugang offen |
-| Test-Workflow „Pinterest Test (Trial)“ (nur n8n, von Clemens) | ✅ Lauf am 18.12.2026 erfolgreich: Board, Medium anmelden, Upload, Status, Pin in der Sandbox. Damit geprüft: S3-Upload-Felder, Status `succeeded`/`failed`, `cover_image_key_frame_time` in Sekunden |
+| Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
+| Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); Upgrade auf Standard braucht Demo-Video |
+| Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
 | Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv` (steht auf `false`), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
-| Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau nach dem Test-Workflow), noch nicht importiert; `api` steht auf der Sandbox |
+| Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
 
 ## Reihenfolge
 
 1. **Clemens, ohne Code (jetzt):**
-   - E-Mail-Adresse des elfenidee-Kontos bestätigen.
+   - ~~E-Mail-Adresse bestätigen~~ erledigt (17.12.2026).
    - Boards festlegen (Vorschlag: ein Board je Motivgruppe wie Tiere, Weihnachten, Ostern, Blumen, Gratis-Stickdateien; je Artikel genau ein Board, Zuordnung über Kategorie oder Tag).
    - Deutsche Pin-Texte an 5 bis 10 Artikeln ansehen und freigeben (Liste kommt aus Schritt 3).
-2. **Clemens, Pinterest-Entwicklerportal:** App anlegen (Konto elfenidee), Zugriff beantragen. Vermutlich gilt zuerst „Trial“ (Pins nur im Sandbox-Modus sichtbar), echte Pins brauchen „Standard“ nach Prüfung durch Pinterest (meist mit Demo-Video). Das kann Tage dauern, deshalb früh beantragen. Token und App-Schlüssel nur in n8n eintragen, nirgends sonst (Regel 1).
+2. **Clemens, Pinterest-Entwicklerportal:** App anlegen **im Konto elfenidee** (Entscheidung 17.12.2026, nicht im Business „Elvesideas“), Zugriff beantragen. Vermutlich gilt zuerst „Trial“ (Pins nur im Sandbox-Modus sichtbar), echte Pins brauchen „Standard“ nach Prüfung durch Pinterest (meist mit Demo-Video). Das kann Tage dauern, deshalb früh beantragen. Token und App-Schlüssel nur in n8n eintragen, nirgends sonst (Regel 1).
 3. **Renderer/Dienst (Claude, ohne Server):**
    - Dienst rendert für Artikel mit Pinterest-Freigabe zusätzlich das Reel (`FORMATE` per Einstellung je Shop, Standard wie bisher nur Galerie) und legt `pin.json` neben `seo.json` ab (Titel, Beschreibung, Alt-Text, Link, Board, Dateiname des Reels, Poster als Titelbild).
    - Tests: Pin-Texte innerhalb der Grenzen, Reel 9:16 mit sicherem Bereich, `pin.json` vollständig.
@@ -52,6 +52,18 @@ Video-Pin in vier Schritten: Medien-Upload anmelden (`POST /v5/media`, Typ video
 - Freigabe über Mail oder Nextcloud-Ordner.
 - Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
+
+## Upgrade auf Standard (Formular, 17.12.2026)
+
+Das Formular verlangt ein **Demo-Video**: wie die App Pinterest-Nutzer anmeldet, die Hauptfunktionen, optional Sprachausgabe. Außerdem Name, Unternehmen, Website, Datenschutz-Link, Zweck, Anwendungsfälle und Zielgruppe. Ehrlich ausfüllen: Anwendungsfälle nur **Erstellung und Planung von Pins** (und ggf. Berichte), nicht Anzeigenkampagnen oder Nutzer-App; Zielgruppe nur das eigene Unternehmen, nicht „Werbetreibende“ oder „Content-Creators“. Zweck sinngemäß: „Automatisches Veröffentlichen eigener Produkt-Video-Pins im eigenen Konto, nach manueller Freigabe, höchstens ein Pin pro Tag.“ Demo-Video: Anmeldung/Token erzeugen, Workflow starten, Pin im Konto zeigen.
+
+## Ergebnis des Trial-Tests (17./18.12.2026)
+
+Von Hand in n8n, Sandbox, Artikel `3d-drachentriquetra`: Anmeldung mit dem Sandbox-Zugriffstoken (Header `Authorization: Bearer …`, in n8n als Credential), Board gefunden oder angelegt, Medien anmelden, Upload in den Speicher von Pinterest, Verarbeitung (Status `succeeded` nach 20 Abfragen à 10 s, rund 3,5 Minuten bei 5,6 MB), **Pin angelegt** (`is_standard: true`).
+
+- **Mit `link` lehnt Pinterest den Pin in der Sandbox ab:** HTTP 400, Code 1, „Sorry! This site doesn't allow you to save Pins.“ Die Produktseite ist erreichbar (200, auch für den Pinterest-Bot), `robots.txt` sperrt nichts, kein `nopin`. Ohne `link` klappt es. Ob es an der Sandbox liegt oder an der Domain, ist offen: nach dem Upgrade auf Standard mit `mit_link: true` erneut prüfen. Geht es auch dann nicht, Domain und Seitenmarkup (Pinterest-Tags, Sicherheits-Plugins) prüfen.
+- Der Workflow hat dafür die Einstellung `mit_link` (Standard `false`).
+- Fehler `Authorization failed` bei „Boards laden“ kam vom Wert des Credentials: `Bearer ` (mit Leerzeichen) plus Token.
 
 ## Workflow „Pinterest posten“ (Betrieb)
 

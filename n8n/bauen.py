@@ -234,7 +234,7 @@ def galerie(shop: Shop) -> dict:
 
 
 # --- Workflow 3: Pinterest posten --------------------------------------------------
-def pin_anfrage(w: Workflow, name: str, methode: str, pfad: str, pos, json_body: str | None = None,
+def pin_post(w: Workflow, name: str, methode: str, pfad: str, pos, json_body: str | None = None,
                 query: list[tuple[str, str]] | None = None, notes: str = "") -> str:
     p = {"method": methode, "url": f"={API_AUSDRUCK}{pfad}", "authentication": "genericCredentialType",
          "genericAuthType": "httpHeaderAuth", "options": {"timeout": 60000}}
@@ -249,7 +249,7 @@ def pin_anfrage(w: Workflow, name: str, methode: str, pfad: str, pos, json_body:
 def pinterest(shop: Shop, cron: str) -> dict:
     w = Workflow(f"Shop {shop.name} – Pinterest posten")
     z, h = ausloeser(w, cron)
-    e = einstellungen(w, shop, 1, extra=(("api", PIN_API, "string"),))
+    e = einstellungen(w, shop, 1, extra=(("api", PIN_API, "string"), ("mit_link", False, "boolean")))
     w.verbinde(z, e)
     w.verbinde(h, e)
     fd = datei_lesen(w, "Freigabe-Datei", f"={JOBS_AUSDRUCK}/pinterest/freigabe.txt", (440, 100))
@@ -263,7 +263,7 @@ def pinterest(shop: Shop, cron: str) -> dict:
     el = json_auspacken(w, "Entwürfe lesen", (1760, 100))
     pw = w.knoten("Pin wählen", "n8n-nodes-base.code", 2, (1980, 100), code("pinterest_waehlen.js"),
                   notes="Nur Artikel aus freigabe.txt, höchstens einer je Tag; sonst endet der Lauf ohne Fehler")
-    bl = pin_anfrage(w, "Boards laden", "GET", "/boards", (2200, 100), query=[("page_size", "250")])
+    bl = pin_post(w, "Boards laden", "GET", "/boards", (2200, 100), query=[("page_size", "250")])
     bs = w.knoten("Board suchen", "n8n-nodes-base.code", 2, (2420, 100), code("pinterest_board.js"),
                   notes="Ohne passendes Board: im Live-Konto Fehler, nur in der Sandbox wird ein Testboard angelegt")
     bv = w.knoten("Board vorhanden?", "n8n-nodes-base.if", 2.2, (2640, 100), {
@@ -271,7 +271,7 @@ def pinterest(shop: Shop, cron: str) -> dict:
                        "conditions": [{"id": str(uuid.uuid5(NS, f"{w.name}/board")), "leftValue": "={{ $json.hat_board }}",
                                        "rightValue": "", "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
                        "combinator": "and"}, "options": {}})
-    tb = pin_anfrage(w, "Testboard anlegen", "POST", "/boards", (2860, 220),
+    tb = pin_post(w, "Testboard anlegen", "POST", "/boards", (2860, 220),
                      json_body="={{ JSON.stringify({ name: $('Board suchen').first().json.board_name, privacy: 'SECRET' }) }}")
     bf = w.knoten("Board festlegen", "n8n-nodes-base.code", 2, (3080, 100), {"jsCode":
         "// Board-ID: gefundenes oder in der Sandbox neu angelegtes Board\nlet id = null;\n"
@@ -279,7 +279,7 @@ def pinterest(shop: Shop, cron: str) -> dict:
         "if (!id) id = $('Board suchen').first().json.board_id;\n"
         "if (!id) throw new Error('Kein Board: weder gefunden noch angelegt');\n"
         "return [{ json: { board_id: String(id) } }];\n"})
-    ma = pin_anfrage(w, "Medium anmelden", "POST", "/media", (3300, 100), json_body='={{ JSON.stringify({ media_type: "video" }) }}')
+    ma = pin_post(w, "Medium anmelden", "POST", "/media", (3300, 100), json_body='={{ JSON.stringify({ media_type: "video" }) }}')
     up = w.knoten("Upload prüfen", "n8n-nodes-base.code", 2, (3520, 100), code("pinterest_upload.js"))
     vl = datei_lesen(w, "Video lesen", "={{ $('Board suchen').first().json.ordner }}/{{ $('Board suchen').first().json.video }}", (3740, 100))
     felder = ["x-amz-date", "x-amz-signature", "x-amz-security-token", "x-amz-algorithm", "key", "policy",
@@ -294,7 +294,7 @@ def pinterest(shop: Shop, cron: str) -> dict:
     }, notes="Formular für den Speicher von Pinterest, ohne eigene Zugangsdaten; die Datei muss das letzte Feld sein (im Test-Workflow geprüft)")
     wa = w.knoten("Verarbeitung abwarten", "n8n-nodes-base.wait", 1.1, (4180, 100), {"amount": 10},
                   webhookId=str(uuid.uuid5(NS, f"{w.name}/wait")))
-    ms = pin_anfrage(w, "Status abfragen", "GET", "/media/{{ $('Upload prüfen').first().json.media_id }}", (4400, 100))
+    ms = pin_post(w, "Status abfragen", "GET", "/media/{{ $('Upload prüfen').first().json.media_id }}", (4400, 100))
     st = w.knoten("Status auswerten", "n8n-nodes-base.code", 2, (4620, 100), code("pinterest_status.js"))
     fe = w.knoten("Fertig?", "n8n-nodes-base.if", 2.2, (4840, 100), {
         "conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
@@ -303,10 +303,11 @@ def pinterest(shop: Shop, cron: str) -> dict:
                        "combinator": "and"}, "options": {}})
     # Titelbild: ein Standbild aus dem Video (Sekunde), weil das Poster nicht öffentlich erreichbar ist
     body = ("={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Board suchen').first().json.titel, "
-            "description: $('Board suchen').first().json.beschreibung, link: $('Board suchen').first().json.link, "
+            "description: $('Board suchen').first().json.beschreibung, "
+            "...($('Einstellungen').first().json.mit_link ? { link: $('Board suchen').first().json.link } : {}), "
             "alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', "
             "media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: 3 } }) }}")
-    pa = pin_anfrage(w, "Pin anlegen", "POST", "/pins", (5060, 0), json_body=body,
+    pa = pin_post(w, "Pin anlegen", "POST", "/pins", (5060, 0), json_body=body,
                      notes="Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus.")
     gp = w.knoten("gepostet bauen", "n8n-nodes-base.code", 2, (5280, 0), code("pinterest_gepostet.js"))
     gs = datei_schreiben(w, "gepostet schreiben", "={{ $json.pfad }}", (5500, 0))
@@ -316,8 +317,99 @@ def pinterest(shop: Shop, cron: str) -> dict:
     w.verbinde(tb, bf)
     w.kette(bf, ma, up, vl, vh, wa, ms, st, fe)
     w.verbinde(fe, pa, 0)
-    w.verbinde(fe, wa, 1)      # noch nicht fertig: nach 30 s erneut prüfen (höchstens 20 Mal, dann Fehler)
+    w.verbinde(fe, wa, 1)      # noch nicht fertig: nach 10 s erneut prüfen (höchstens 40 Mal, dann Fehler)
     w.kette(pa, gp, gs)
+    return w.json()
+
+
+# --- Workflow 3: Pinterest Test (Trial) -----------------------------------------------
+PIN_API = "https://api-sandbox.pinterest.com/v5"   # Trial-Zugriff: nur Sandbox; nach dem Upgrade https://api.pinterest.com/v5
+PIN_ANMELDUNG = "Pinterest elfenidee – Zugang"
+PIN_UPLOAD_FELDER = ("x-amz-date", "x-amz-signature", "x-amz-security-token", "x-amz-algorithm", "key", "policy",
+                     "x-amz-credential", "Content-Type")
+PIN_API_AUSDRUCK = "{{ $('Einstellungen').first().json.api }}"
+PIN_ORDNER = "{{ $('Pin vorbereiten').first().json.ordner }}"
+
+
+def pin_anfrage(w: Workflow, name: str, methode: str, pfad: str, pos, body: str | None = None, **extra) -> str:
+    p = {"method": methode, "url": f"={PIN_API_AUSDRUCK}{pfad}",
+         "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": {}}
+    if body:
+        p.update({"sendBody": True, "specifyBody": "json", "jsonBody": body})
+    return w.knoten(name, "n8n-nodes-base.httpRequest", 4.2, pos, p, notes=f"Zugangsdaten: {PIN_ANMELDUNG}", **extra)
+
+
+def wenn(w: Workflow, name: str, links: str, pos) -> str:
+    return w.knoten(name, "n8n-nodes-base.if", 2.2, pos, {
+        "conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose"},
+                       "conditions": [{"id": str(uuid.uuid5(NS, f"{w.name}/{name}")), "leftValue": links,
+                                       "rightValue": "", "operator": {"type": "boolean", "operation": "true",
+                                                                      "singleValue": True}}],
+                       "combinator": "and"}, "options": {}})
+
+
+def pinterest_test(shop: Shop) -> dict:
+    """Ein Pin von Hand, in der Sandbox (Trial). Liest Video und seo.json aus jobs/pinterest/<slug>/."""
+    w = Workflow(f"Shop {shop.name} – Pinterest Test (Trial)")
+    h = w.knoten("Von Hand starten", "n8n-nodes-base.manualTrigger", 1, (0, 0))
+    felder = [("api", PIN_API, "string"), ("jobs", shop.jobs, "string"), ("slug", "", "string"),
+              ("board", "", "string"), ("titelbild_sekunde", 3, "number"), ("mit_link", False, "boolean")]
+    e = w.knoten("Einstellungen", "n8n-nodes-base.set", 3.4, (220, 0), {
+        "mode": "manual",
+        "assignments": {"assignments": [
+            {"id": str(uuid.uuid5(NS, f"{w.name}/feld/{n}")), "name": n, "value": v, "type": t} for n, v, t in felder]},
+        "options": {},
+    }, notes="slug: Ordner unter jobs/pinterest/ (Video + seo.json). board: Name; leer = erstes Board. "
+             "api: Sandbox für Trial, nach dem Upgrade https://api.pinterest.com/v5. "
+             "mit_link: in der Sandbox lehnt Pinterest Pins mit Link ab (Test 17.12.2026), nach dem Upgrade auf true")
+    gm = w.knoten("Gepostet-Marke lesen", "n8n-nodes-base.readWriteFile", 1, (440, 0), {
+        "fileSelector": f"={JOBS_AUSDRUCK}/pinterest/{{{{ $json.slug }}}}/gepostet.json",
+        "options": {"dataPropertyName": "data"}}, alwaysOutputData=True)
+    dv = w.knoten("Doppelt verhindern", "n8n-nodes-base.code", 2, (660, 0), code("doppelt_verhindern.js"))
+    sl = datei_lesen(w, "Seo lesen", f"={JOBS_AUSDRUCK}/pinterest/{{{{ $('Einstellungen').first().json.slug }}}}/seo.json",
+                     (880, 0))
+    sx = json_auspacken(w, "Seo auspacken", (1100, 0))
+    pv = w.knoten("Pin vorbereiten", "n8n-nodes-base.code", 2, (1320, 0), code("pin_vorbereiten.js"))
+    bl = pin_anfrage(w, "Boards laden", "GET", "/boards?page_size=100", (1540, 0))
+    bw = w.knoten("Board wählen", "n8n-nodes-base.code", 2, (1760, 0), code("board_waehlen.js"))
+    bq = wenn(w, "Board vorhanden?", "={{ $json.hat_board }}", (1980, 0))
+    bt = pin_anfrage(w, "Testboard anlegen", "POST", "/boards", (2200, 120),
+                     "={{ JSON.stringify({ name: $('Board wählen').first().json.board_name, privacy: 'SECRET' }) }}")
+    bf = w.knoten("Board festlegen", "n8n-nodes-base.code", 2, (2420, 0), code("board_festlegen.js"))
+    ma = pin_anfrage(w, "Medien anmelden", "POST", "/media", (2640, 0), "={{ JSON.stringify({ media_type: 'video' }) }}")
+    up = w.knoten("Upload prüfen", "n8n-nodes-base.code", 2, (2860, 0), code("upload_pruefen.js"))
+    vl = datei_lesen(w, "Video lesen", f"={PIN_ORDNER}/{{{{ $('Pin vorbereiten').first().json.video }}}}", (3080, 0))
+    felder_upload = [{"name": k, "value": f"={{{{ $('Medien anmelden').first().json.upload_parameters['{k}'] }}}}"}
+                     for k in PIN_UPLOAD_FELDER]
+    felder_upload.append({"parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data"})
+    vh = w.knoten("Video hochladen", "n8n-nodes-base.httpRequest", 4.2, (3300, 0), {
+        "method": "POST", "url": "={{ $('Medien anmelden').first().json.upload_url }}",
+        "sendBody": True, "contentType": "multipart-form-data",
+        "bodyParameters": {"parameters": felder_upload}, "options": {"timeout": 300000}},
+        notes="Formular für den Speicher von Pinterest, ohne eigene Zugangsdaten; die Datei muss das letzte Feld sein")
+    wa = w.knoten("Warten", "n8n-nodes-base.wait", 1.1, (3520, 0), {"amount": 10},
+                  webhookId=str(uuid.uuid5(NS, f"{w.name}/wait")))
+    sa = pin_anfrage(w, "Status abfragen", "GET", "/media/{{ $('Upload prüfen').first().json.media_id }}", (3740, 0))
+    sp = w.knoten("Status prüfen", "n8n-nodes-base.code", 2, (3960, 0), code("status_pruefen.js"))
+    sf = wenn(w, "Video fertig?", "={{ $json.fertig }}", (4180, 0))
+    pa = pin_anfrage(w, "Pin anlegen", "POST", "/pins", (4400, 0),
+                     "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, "
+                     "title: $('Pin vorbereiten').first().json.titel, "
+                     "description: $('Pin vorbereiten').first().json.beschreibung, "
+                     "...($('Einstellungen').first().json.mit_link ? { link: $('Pin vorbereiten').first().json.link } : {}), "
+                     "alt_text: $('Pin vorbereiten').first().json.alt_text, "
+                     "media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, "
+                     "cover_image_key_frame_time: Number($('Einstellungen').first().json.titelbild_sekunde) } }) }}")
+    pe = w.knoten("gepostet.json bauen", "n8n-nodes-base.code", 2, (4620, 0), code("pin_ergebnis.js"))
+    ps = datei_schreiben(w, "gepostet.json schreiben", "={{ $json.pfad }}", (4840, 0))
+    w.kette(h, e, gm, dv, sl, sx, pv, bl, bw, bq)
+    w.verbinde(bq, bf, 0)
+    w.verbinde(bq, bt, 1)
+    w.kette(bt, bf)
+    w.kette(bf, ma, up, vl, vh, wa, sa, sp, sf)
+    w.verbinde(sf, pa, 0)
+    w.verbinde(sf, wa, 1)
+    w.kette(pa, pe, ps)
     return w.json()
 
 
@@ -328,6 +420,8 @@ def bauen() -> dict[str, str]:
             aus[name] = json.dumps(f(shop), ensure_ascii=False, indent=2) + "\n"
     for shop, cron, name in PIN_SHOPS:
         aus[name] = json.dumps(pinterest(shop, cron), ensure_ascii=False, indent=2) + "\n"
+    elfenidee = next(s for s in SHOPS if s.name == "elfenidee")
+    aus["pinterest-test-elfenidee.json"] = json.dumps(pinterest_test(elfenidee), ensure_ascii=False, indent=2) + "\n"
     return aus
 
 

@@ -66,6 +66,12 @@
               "name": "api",
               "value": "https://api-sandbox.pinterest.com/v5",
               "type": "string"
+            },
+            {
+              "id": "4196d148-d06b-5853-a2c1-e2b9fb548c0a",
+              "name": "mit_link",
+              "value": false,
+              "type": "boolean"
             }
           ]
         },
@@ -519,7 +525,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Board suchen').first().json.titel, description: $('Board suchen').first().json.beschreibung, link: $('Board suchen').first().json.link, alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: 3 } }) }}"
+        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Board suchen').first().json.titel, description: $('Board suchen').first().json.beschreibung, ...($('Einstellungen').first().json.mit_link ? { link: $('Board suchen').first().json.link } : {}), alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: 3 } }) }}"
       },
       "id": "ea6c3611-ca4e-56af-a6d0-ed421229eb45",
       "name": "Pin anlegen",
