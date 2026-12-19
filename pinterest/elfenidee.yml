@@ -1,0 +1,10 @@
+# Pinterest für elfenidee (Phase 6, docs/pinterest.md). Der Dienst rendert nur dann zusätzlich das Reel 9:16 und legt
+# pin.json an, wenn `aktiv: true` steht. Das ändert den Fingerabdruck: alle Artikel werden danach neu gerendert
+# (Stapel zu je 30 pro Nacht) und die Galerie-Videos neu zugeordnet. Deshalb erst einschalten, wenn die Boards stehen.
+aktiv: false
+# Boards sind im Konto elfenidee anzulegen; hier stehen nur ihre NAMEN (n8n sucht die ID über die API).
+# Schlüssel = Kategorie im Shop (Groß-/Kleinschreibung egal), die erste passende Kategorie des Artikels gewinnt.
+# VORSCHLAG, von Clemens noch nicht bestätigt; Kategorienamen mit dem Shop abgleichen.
+standard_board: Stickdateien
+boards:
+  "free embroidery": Gratis-Stickdateien

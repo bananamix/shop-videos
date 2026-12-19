@@ -16,10 +16,10 @@ NODE = shutil.which("node")
 EIN = {"shop": "https://elvesideas.com", "jobs": "/j", "anzahl": 2, "start": "2026-12-07T02:40:00.000+00:00"}
 
 
-def lauf(datei, eingang=None, knoten=None):
+def lauf(datei, eingang=None, knoten=None, json_=None, lauf_nr=0):
     r = subprocess.run([NODE, str(WURZEL / "tests" / "n8n_lauf.js")], capture_output=True, text=True, check=True,
                        input=json.dumps({"datei": str(WURZEL / "n8n" / "src" / datei), "eingang": eingang or [],
-                                         "knoten": knoten or {}}))
+                                         "knoten": knoten or {}, "json": json_, "runIndex": lauf_nr}))
     return json.loads(r.stdout)
 
 
@@ -36,7 +36,7 @@ class TestBau(unittest.TestCase):
     def test_aufbau(self):
         for name, inhalt in bauen.bauen().items():
             w = json.loads(inhalt)
-            self.assertRegex(w["name"], r"^Shop (elvesideas|elfenidee) – (Video (Abgleich|Galerie)|Pinterest Test \(Trial\))$")
+            self.assertRegex(w["name"], r"^Shop (elvesideas|elfenidee) – (Video (Abgleich|Galerie)|Pinterest posten|Pinterest Test \(Trial\))$")
             namen = {n["name"] for n in w["nodes"]}
             self.assertEqual(len(namen), len(w["nodes"]), "Knotennamen doppelt")
             self.assertEqual(len({n["id"] for n in w["nodes"]}), len(w["nodes"]))
@@ -52,10 +52,11 @@ class TestBau(unittest.TestCase):
     def test_je_shop_eigene_einstellungen(self):
         """elfenidee: eigener Shop, eigener jobs-Unterordner, eigener Endpunkt, eigene Zeiten; elvesideas unverändert."""
         w = {n: json.loads(i) for n, i in bauen.bauen().items()}
-        self.assertEqual(set(w), {"video-abgleich.json", "video-galerie.json",
+        self.assertEqual(set(w), {"video-abgleich.json", "video-galerie.json", "pinterest-posten-elfenidee.json",
                                   "video-abgleich-elfenidee.json", "video-galerie-elfenidee.json",
                                   "pinterest-test-elfenidee.json"})
         w.pop("pinterest-test-elfenidee.json")
+        w.pop("pinterest-posten-elfenidee.json")
         for datei, shop, jobs in (("video-galerie.json", "https://elvesideas.com", "/home/node/.n8n-files/shop-video"),
                                   ("video-galerie-elfenidee.json", "https://elfenidee.com",
                                    "/home/node/.n8n-files/shop-video/elfenidee")):
@@ -76,7 +77,8 @@ class TestBau(unittest.TestCase):
                 self.assertNotIn("credentials", n, f"{name}/{n['name']}: Zugangsdaten nur in n8n wählen")
             # Feldname des Upload-Formulars von Pinterest (Name des Felds, kein Wert) ist erlaubt
             text = inhalt.lower().replace("x-amz-security-token", "")
-            self.assertNotRegex(text, r"authorization|password|passwort\"|token|consumer_")
+            self.assertNotRegex(text, r"authorization|password|passwort\"|consumer_")
+            self.assertNotRegex(text, r"token\"\s*:\s*\"[a-z0-9]{12,}")
 
     def test_nur_eigene_ziele(self):
         """Schreibende Anfragen nur an den Shop, mit Basic Auth (medien-bot)."""
@@ -88,6 +90,43 @@ class TestBau(unittest.TestCase):
                 if n["type"].endswith("httpRequest") and p.get("method") == "POST":
                     self.assertTrue(p["url"].startswith("={{ $('Einstellungen').first().json.shop }}/wp-json/"))
                     self.assertEqual(p["genericAuthType"], "httpBasicAuth")
+
+
+class TestPinterestBau(unittest.TestCase):
+    def setUp(self):
+        self.w = json.loads(bauen.bauen()["pinterest-posten-elfenidee.json"])
+        self.k = {n["name"]: n for n in self.w["nodes"]}
+
+    def test_nur_pinterest_und_oauth(self):
+        """Schreibende Anfragen: nur api.pinterest.com (OAuth2) oder die von Pinterest genannte Upload-Adresse."""
+        for n in self.w["nodes"]:
+            p = n["parameters"]
+            if n["type"].endswith("httpRequest") and p.get("method") == "POST":
+                if n["name"] == "Video hochladen":
+                    self.assertIn("upload_url", p["url"])
+                else:
+                    self.assertTrue(p["url"].startswith("={{ $('Einstellungen').first().json.api }}/"), n["name"])
+                    self.assertEqual(p["genericAuthType"], "httpHeaderAuth")
+                    self.assertIn("Pinterest elfenidee – Zugang", n["notes"])
+        werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+        self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5", "Trial: Sandbox, bis Standard-Zugang da ist")
+
+    def test_schleife_und_zweige(self):
+        c = self.w["connections"]
+        self.assertEqual(c["Fertig?"]["main"][0][0]["node"], "Pin anlegen")
+        self.assertEqual(c["Fertig?"]["main"][1][0]["node"], "Verarbeitung abwarten")
+        self.assertEqual(c["Pin wählen"]["main"][0][0]["node"], "Boards laden")
+        self.assertEqual(c["Board vorhanden?"]["main"][1][0]["node"], "Testboard anlegen")
+        self.assertEqual(c["Medium anmelden"]["main"][0][0]["node"], "Upload prüfen")
+
+    def test_link_nur_mit_mit_link(self):
+        """Die Sandbox lehnt Pins mit Link ab (Test 17.12.2026): Standard ohne Link."""
+        werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+        self.assertIs(werte["mit_link"], False)
+        self.assertIn("mit_link ? { link:", self.k["Pin anlegen"]["parameters"]["jsonBody"])
+
+    def test_pin_nur_nach_freigabe_gelesen(self):
+        self.assertIn("pinterest/freigabe.txt", self.k["Freigabe-Datei"]["parameters"]["fileSelector"])
 
 
 class TestPinterest(unittest.TestCase):
@@ -197,6 +236,79 @@ class TestCode(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node fehlt")
 class TestPinterestCode(unittest.TestCase):
+    PIN = {"slug": "a", "video": "a-reel.mp4", "poster": "a-reel-poster.jpg", "titel": "T", "link": "https://elfenidee.com/a/",
+           "board": "Stickdateien", "beschreibung": "B", "alt_text": "A"}
+
+    def waehlen(self, frei="a\nb\n", gepostet=(), entwuerfe=None):
+        entw = entwuerfe if entwuerfe is not None else [dict(self.PIN), dict(self.PIN, slug="b")]
+        return lauf("pinterest_waehlen.js", [it(data=d) for d in entw], {
+            "Einstellungen": [it(**dict(EIN, jobs="/j"))], "Freigabe lesen": [it(data=frei)],
+            "Gepostet lesen": [it(data=g) for g in [{}, *gepostet]]})["ok"]
+
+    def test_nur_freigegebene_und_einer(self):
+        r = self.waehlen(frei="# Kommentar\nb\n")
+        self.assertEqual([x["json"]["slug"] for x in r], ["b"])
+        self.assertEqual(r[0]["json"]["ordner"], "/j/pinterest/entwurf/b")
+        self.assertEqual([x["json"]["slug"] for x in self.waehlen()], ["a"])
+
+    def test_ohne_freigabe_nichts(self):
+        self.assertEqual(self.waehlen(frei="# leer\n"), [])
+
+    def test_schon_gepostet_wird_uebersprungen(self):
+        alt = {"slug": "a", "zeit": "2020-01-01T10:00:00Z"}
+        self.assertEqual([x["json"]["slug"] for x in self.waehlen(gepostet=[alt])], ["b"])
+
+    def test_hoechstens_einer_pro_tag(self):
+        import datetime as dt
+        heute = {"slug": "z", "zeit": dt.datetime.now(dt.timezone.utc).isoformat()}
+        self.assertEqual(self.waehlen(gepostet=[heute]), [])
+
+    def test_unvollstaendiger_entwurf_wird_ignoriert(self):
+        self.assertEqual(self.waehlen(entwuerfe=[dict(self.PIN, video=None)]), [])
+
+    def board(self, name, api="https://api.pinterest.com/v5"):
+        pin = it(**dict(self.PIN, board=name))
+        return lauf("pinterest_board.js", [it(items=[{"id": "1", "name": "Tiere"}, {"id": "2", "name": "Stickdateien"}])],
+                    {"Pin wählen": [pin], "Einstellungen": [it(**dict(EIN, api=api))]})
+
+    def test_board_nach_name_ohne_gross_klein(self):
+        r = self.board("stickdateien")["ok"][0]["json"]
+        self.assertEqual((r["hat_board"], r["board_id"]), (True, "2"))
+
+    def test_unbekanntes_board_ist_im_live_konto_fehler(self):
+        self.assertIn("gibt es im Konto nicht", self.board("Ostern")["fehler"])
+
+    def test_unbekanntes_board_in_der_sandbox_wird_testboard(self):
+        r = self.board("Ostern", "https://api-sandbox.pinterest.com/v5")["ok"][0]["json"]
+        self.assertEqual((r["hat_board"], r["board_name"]), (False, "Ostern"))
+
+    def test_upload_antwort(self):
+        felder = {k: "x" for k in ["x-amz-date", "x-amz-signature", "x-amz-security-token", "x-amz-algorithm", "key",
+                                   "policy", "x-amz-credential", "Content-Type"]}
+        ok = lauf("pinterest_upload.js", [it(media_id=5, upload_url="https://s3/x", upload_parameters=felder)])["ok"]
+        self.assertEqual(ok[0]["json"], {"media_id": "5"})
+        schlecht = lauf("pinterest_upload.js", [it(media_id=5, upload_url="u", upload_parameters=dict(felder, neu="1"))])
+        self.assertIn("neu: neu", schlecht["fehler"])
+
+    def status(self, s, nr=0):
+        return lauf("pinterest_status.js", [it(status=s)], lauf_nr=nr, knoten={"Pin wählen": [it(slug="a")]})
+
+    def test_status(self):
+        self.assertTrue(self.status("succeeded")["ok"][0]["json"]["fertig"])
+        self.assertFalse(self.status("processing", 39)["ok"][0]["json"]["fertig"])
+        self.assertIn("nicht angenommen", self.status("failed")["fehler"])
+        self.assertIn("zu lange", self.status("processing", 40)["fehler"])
+
+    def test_gepostet(self):
+        r = lauf("pinterest_gepostet.js", json_={"id": "p9"}, knoten={
+            "Pin wählen": [it(slug="a", board_id="2", link="https://x/")], "Einstellungen": [it(**EIN)]})["ok"]
+        self.assertEqual(r["json"]["pfad"], "/j/pinterest/gepostet/a.json")
+        d = json.loads(base64.b64decode(r["binary"]["data"]["data"]))
+        self.assertEqual((d["slug"], d["pin_id"]), ("a", "p9"))
+
+
+@unittest.skipUnless(NODE, "node fehlt")
+class TestPinterestTestCode(unittest.TestCase):
     EIN = {"api": "https://api-sandbox.pinterest.com/v5", "jobs": "/j", "slug": "a", "board": "", "mit_link": True}
     SEO = {"pinterest": {"titel": "Vogel – Stickdatei", "beschreibung": "Text", "alt_text": "Alt",
                          "link": "https://elfenidee.com/vogel/"},

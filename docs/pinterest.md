@@ -2,7 +2,7 @@
 
 Stand: 17.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
 
-Pinterest-API-Angaben unten sind aus dem Gedächtnis und **ungeprüft**; vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
+Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die im Stand-Abschnitt genannten (Test-Workflow, Sandbox). Offen: `link` im Pin und Verhalten im Live-Konto. Vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
 
 ## Stand
 
@@ -14,7 +14,9 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis und **ungeprüft**; vor dem
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); Upgrade auf Standard braucht Demo-Video |
-| Workflow „Pinterest posten“ | 🟡 Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
+| Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
+| Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv` (steht auf `false`), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
+| Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
 
 ## Reihenfolge
 
@@ -62,3 +64,10 @@ Von Hand in n8n, Sandbox, Artikel `3d-drachentriquetra`: Anmeldung mit dem Sandb
 - **Mit `link` lehnt Pinterest den Pin in der Sandbox ab:** HTTP 400, Code 1, „Sorry! This site doesn't allow you to save Pins.“ Die Produktseite ist erreichbar (200, auch für den Pinterest-Bot), `robots.txt` sperrt nichts, kein `nopin`. Ohne `link` klappt es. Ob es an der Sandbox liegt oder an der Domain, ist offen: nach dem Upgrade auf Standard mit `mit_link: true` erneut prüfen. Geht es auch dann nicht, Domain und Seitenmarkup (Pinterest-Tags, Sicherheits-Plugins) prüfen.
 - Der Workflow hat dafür die Einstellung `mit_link` (Standard `false`).
 - Fehler `Authorization failed` bei „Boards laden“ kam vom Wert des Credentials: `Bearer ` (mit Leerzeichen) plus Token.
+
+## Workflow „Pinterest posten“ (Betrieb)
+
+- Freigabe: Slug des Artikels in `jobs/pinterest/freigabe.txt` eintragen (eine Zeile je Artikel, `#` = Kommentar). Der Dienst legt die Datei an, sobald `aktiv: true` gilt.
+- Höchstens ein Pin je Tag (MEZ), nie zweimal derselbe Artikel (`jobs/pinterest/gepostet/<slug>.json`).
+- Board: Name aus `pinterest/elfenidee.yml`; im Live-Konto muss es das Board geben, sonst Fehler. Nur in der Sandbox wird ein Testboard angelegt.
+- Umstellen auf Live: im Knoten „Einstellungen“ `api` auf `https://api.pinterest.com/v5` setzen, sobald der Standard-Zugang da ist.

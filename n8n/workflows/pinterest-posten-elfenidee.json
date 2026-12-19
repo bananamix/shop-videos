@@ -1,0 +1,879 @@
+{
+  "name": "Shop elfenidee – Pinterest posten",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "10 19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "18f499a2-5cd1-5cad-a973-c87df2a8c5ee",
+      "name": "Zeitplan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "76ecca51-18d7-5597-9a0f-41d40bc56160",
+      "name": "Von Hand starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e521879b-c3ff-5c50-ab6b-9911a963bcb6",
+              "name": "shop",
+              "value": "https://elfenidee.com",
+              "type": "string"
+            },
+            {
+              "id": "5807f25b-6da4-5ca9-9437-79f2ef70d7c2",
+              "name": "jobs",
+              "value": "/home/node/.n8n-files/shop-video/elfenidee",
+              "type": "string"
+            },
+            {
+              "id": "ec8d1be5-8a77-5711-bbaa-429d27cb7ccf",
+              "name": "anzahl",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "378daa40-5bda-5ca8-92ac-9988c05b37c9",
+              "name": "start",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "de09ed25-1f26-5bf4-acd6-024e769a57fc",
+              "name": "api",
+              "value": "https://api-sandbox.pinterest.com/v5",
+              "type": "string"
+            },
+            {
+              "id": "4196d148-d06b-5853-a2c1-e2b9fb548c0a",
+              "name": "mit_link",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "206dd608-0e8a-5fef-a8b1-1cb5f5e44dc2",
+      "name": "Einstellungen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "notes": "anzahl: höchstens so viele Artikel je Lauf (erst 10, später 30)"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/pinterest/freigabe.txt",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "fc73aca9-1827-584f-b6ed-decf169e5b84",
+      "name": "Freigabe-Datei",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "e27b70da-b6fa-586a-af14-0fb12f10063d",
+      "name": "Freigabe lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/pinterest/gepostet/*.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "1e725f0c-8e3a-5d97-a5d4-96a0bb04f05d",
+      "name": "Gepostet-Dateien",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "836f6880-6691-5aac-8e63-a2014621fb3a",
+      "name": "Gepostet lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { anzahl: $input.all().length } }];"
+      },
+      "id": "a86c2d33-65ce-5399-844c-8f713a576d5c",
+      "name": "Gepostet bündeln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/pinterest/entwurf/*/pin.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "4e677fae-d181-5097-a6a5-3dfc9054b35e",
+      "name": "Entwurf-Dateien",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "f04eccab-e6d3-54d8-ad4c-9dd6397a3426",
+      "name": "Entwürfe lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: freigegebenen Entwurf wählen. Freigabe = Slug in jobs/pinterest/freigabe.txt (eine Zeile je Artikel).\n// Höchstens ein Pin pro Tag (MEZ) und nie zweimal derselbe Artikel.\nconst e = $('Einstellungen').first().json;\nconst frei = new Set(String(($('Freigabe lesen').first().json.data || '')).split(/\\r?\\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')));\nconst gepostet = $('Gepostet lesen').all().map(i => i.json.data || {}).filter(d => d.slug);\nconst heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });\nconst schon = new Set(gepostet.map(d => d.slug));\nif (gepostet.some(d => d.zeit && new Date(d.zeit).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) === heute)) return [];\nconst kandidaten = $input.all().map(i => i.json.data || {})\n  .filter(d => d.slug && frei.has(d.slug) && !schon.has(d.slug) && d.video && d.poster && d.titel && d.link)\n  .sort((a, b) => a.slug.localeCompare(b.slug));\nif (!kandidaten.length) return [];\nconst d = kandidaten[0];\nreturn [{ json: { ...d, ordner: `${e.jobs}/pinterest/entwurf/${d.slug}` } }];\n"
+      },
+      "id": "f5de41e3-0395-5cca-97ee-a803f05cce5e",
+      "name": "Pin wählen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "notes": "Nur Artikel aus freigabe.txt, höchstens einer je Tag; sonst endet der Lauf ohne Fehler"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Einstellungen').first().json.api }}/boards",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "250"
+            }
+          ]
+        }
+      },
+      "id": "6af5b59e-4ee0-5fb1-b3c0-ccee6279db98",
+      "name": "Boards laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        100
+      ],
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: Board zum Boardnamen des Pins suchen (Antwort von GET /boards).\n// Im Live-Konto ist ein fehlendes Board ein Fehler; nur in der Sandbox (Trial) darf ein Testboard angelegt werden.\nconst e = $('Einstellungen').first().json;\nconst pin = $('Pin wählen').first().json;\nconst boards = [];\nfor (const i of $input.all()) for (const b of (i.json.items || [])) boards.push(b);\nconst gesucht = String(pin.board || '').trim().toLowerCase();\nconst b = boards.find(x => String(x.name || '').trim().toLowerCase() === gesucht);\nif (!b && !String(e.api).includes('sandbox')) {\n  throw new Error(`Pinterest-Board „${pin.board}“ gibt es im Konto nicht (Artikel ${pin.slug}). Vorhanden: ${boards.map(x => x.name).join(', ') || '–'}`);\n}\nreturn [{ json: { ...pin, hat_board: Boolean(b), board_id: b ? b.id : null, board_name: b ? b.name : (pin.board || 'Test Shop-Videos') } }];\n"
+      },
+      "id": "b7b1dad4-e727-5917-8f4a-49e8d1bb9307",
+      "name": "Board suchen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        100
+      ],
+      "notes": "Ohne passendes Board: im Live-Konto Fehler, nur in der Sandbox wird ein Testboard angelegt"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ebbd91e2-3aaf-5cab-bfaf-ca3f6b5ef914",
+              "leftValue": "={{ $json.hat_board }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "25f67a95-ca12-5a8c-8dfe-f6f95e73ff8e",
+      "name": "Board vorhanden?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.api }}/boards",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Board suchen').first().json.board_name, privacy: 'SECRET' }) }}"
+      },
+      "id": "7bb27b0c-73fb-5d19-93c0-563322a8ae5d",
+      "name": "Testboard anlegen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        220
+      ],
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Board-ID: gefundenes oder in der Sandbox neu angelegtes Board\nlet id = null;\ntry { id = $('Testboard anlegen').first().json.id; } catch (err) { /* Knoten lief nicht */ }\nif (!id) id = $('Board suchen').first().json.board_id;\nif (!id) throw new Error('Kein Board: weder gefunden noch angelegt');\nreturn [{ json: { board_id: String(id) } }];\n"
+      },
+      "id": "f3769cdb-9bc7-5ca8-a734-7cc945e04240",
+      "name": "Board festlegen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.api }}/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ media_type: \"video\" }) }}"
+      },
+      "id": "7030c58b-fcd3-536e-88a1-25e225d05dd3",
+      "name": "Medium anmelden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        100
+      ],
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: Antwort auf „Medium anmelden“ prüfen. Die Upload-Felder (S3-Formular) stehen fest im Knoten „Video hochladen“.\nconst erwartet = ['x-amz-date', 'x-amz-signature', 'x-amz-security-token', 'x-amz-algorithm', 'key', 'policy', 'x-amz-credential', 'Content-Type'];\nconst r = $input.first().json;\nconst felder = r.upload_parameters || {};\nconst fehlt = erwartet.filter((k) => !(k in felder));\nconst neu = Object.keys(felder).filter((k) => !erwartet.includes(k));\nif (!r.media_id || !r.upload_url || fehlt.length || neu.length) {\n  throw new Error(`Pinterest-Upload hat sich geändert (fehlt: ${fehlt.join(', ') || '-'}; neu: ${neu.join(', ') || '-'})`);\n}\nreturn [{ json: { media_id: String(r.media_id) } }];\n"
+      },
+      "id": "3dc3ac4a-c782-57b8-952a-48b952532e5a",
+      "name": "Upload prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Board suchen').first().json.ordner }}/{{ $('Board suchen').first().json.video }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "4237c945-5558-5815-90cc-0f4da6827883",
+      "name": "Video lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Medium anmelden').first().json.upload_url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "x-amz-date",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['x-amz-date'] }}"
+            },
+            {
+              "name": "x-amz-signature",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['x-amz-signature'] }}"
+            },
+            {
+              "name": "x-amz-security-token",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['x-amz-security-token'] }}"
+            },
+            {
+              "name": "x-amz-algorithm",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['x-amz-algorithm'] }}"
+            },
+            {
+              "name": "key",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['key'] }}"
+            },
+            {
+              "name": "policy",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['policy'] }}"
+            },
+            {
+              "name": "x-amz-credential",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['x-amz-credential'] }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "={{ $('Medium anmelden').first().json.upload_parameters['Content-Type'] }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "6bd7158d-d8aa-5afd-8801-a60cc4a4c04f",
+      "name": "Video hochladen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        100
+      ],
+      "notes": "Formular für den Speicher von Pinterest, ohne eigene Zugangsdaten; die Datei muss das letzte Feld sein (im Test-Workflow geprüft)"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "19bcbefb-52e9-559c-bc83-66c0a2958a2d",
+      "name": "Verarbeitung abwarten",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4180,
+        100
+      ],
+      "webhookId": "f25cd708-3228-5974-95b0-3dc4250bfb07"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Einstellungen').first().json.api }}/media/{{ $('Upload prüfen').first().json.media_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "e063309a-0e37-5cc7-8698-7d9498125250",
+      "name": "Status abfragen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        100
+      ],
+      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: Verarbeitung des Videos. Fertig -> weiter; failed oder nach 40 Abfragen (rund 7 Minuten) -> Fehler, kein stilles Wiederholen.\nconst s = $input.first().json;\nconst st = String(s.status || '');\nconst slug = $('Pin wählen').first().json.slug;\nif (st === 'failed') throw new Error(`Pinterest hat das Video nicht angenommen (${slug}, Status failed)`);\nconst fertig = st === 'succeeded';\nif (!fertig && $runIndex >= 40) throw new Error(`Pinterest verarbeitet das Video zu lange (${slug}, Status ${st})`);\nreturn [{ json: { fertig, status: st, versuch: $runIndex + 1 } }];\n"
+      },
+      "id": "3331bbbc-df15-5d7c-8746-846381907e27",
+      "name": "Status auswerten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4620,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "555a6a6a-be4d-5eac-8cf2-94c6f931a358",
+              "leftValue": "={{ $json.fertig }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "55d39f10-2da6-53c1-9154-8b407e7c6bbf",
+      "name": "Fertig?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4840,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Einstellungen').first().json.api }}/pins",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ board_id: $('Board festlegen').first().json.board_id, title: $('Board suchen').first().json.titel, description: $('Board suchen').first().json.beschreibung, ...($('Einstellungen').first().json.mit_link ? { link: $('Board suchen').first().json.link } : {}), alt_text: $('Board suchen').first().json.alt_text, media_source: { source_type: 'video_id', media_id: $('Upload prüfen').first().json.media_id, cover_image_key_frame_time: 3 } }) }}"
+      },
+      "id": "ea6c3611-ca4e-56af-a6d0-ed421229eb45",
+      "name": "Pin anlegen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5060,
+        0
+      ],
+      "notes": "Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus. Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pinterest posten: Ergebnis für den Renderer (der räumt danach den Entwurf auf) und für die Tageszählung.\nconst a = $('Pin wählen').first().json;\nconst daten = { slug: a.slug, pin_id: $json.id, board_id: a.board_id, link: a.link, zeit: new Date().toISOString() };\nreturn {\n  json: { pfad: `${$('Einstellungen').first().json.jobs}/pinterest/gepostet/${a.slug}.json`, ...daten },\n  binary: { data: { data: Buffer.from(JSON.stringify(daten)).toString('base64'), mimeType: 'application/json', fileName: 'pin_ergebnis.json' } },\n};\n"
+      },
+      "id": "7d5fb1f1-19bb-5ca6-ac64-4c5cbd84b1f2",
+      "name": "gepostet bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "3cbeda64-9d2c-54c9-bc14-e7ee0dbc865e",
+      "name": "gepostet schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        5500,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Zeitplan": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Von Hand starten": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Einstellungen": {
+      "main": [
+        [
+          {
+            "node": "Freigabe-Datei",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabe-Datei": {
+      "main": [
+        [
+          {
+            "node": "Freigabe lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabe lesen": {
+      "main": [
+        [
+          {
+            "node": "Gepostet-Dateien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet-Dateien": {
+      "main": [
+        [
+          {
+            "node": "Gepostet lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet lesen": {
+      "main": [
+        [
+          {
+            "node": "Gepostet bündeln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet bündeln": {
+      "main": [
+        [
+          {
+            "node": "Entwurf-Dateien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entwurf-Dateien": {
+      "main": [
+        [
+          {
+            "node": "Entwürfe lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entwürfe lesen": {
+      "main": [
+        [
+          {
+            "node": "Pin wählen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pin wählen": {
+      "main": [
+        [
+          {
+            "node": "Boards laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Boards laden": {
+      "main": [
+        [
+          {
+            "node": "Board suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board suchen": {
+      "main": [
+        [
+          {
+            "node": "Board vorhanden?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board vorhanden?": {
+      "main": [
+        [
+          {
+            "node": "Board festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Testboard anlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testboard anlegen": {
+      "main": [
+        [
+          {
+            "node": "Board festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board festlegen": {
+      "main": [
+        [
+          {
+            "node": "Medium anmelden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Medium anmelden": {
+      "main": [
+        [
+          {
+            "node": "Upload prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload prüfen": {
+      "main": [
+        [
+          {
+            "node": "Video lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video lesen": {
+      "main": [
+        [
+          {
+            "node": "Video hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video hochladen": {
+      "main": [
+        [
+          {
+            "node": "Verarbeitung abwarten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verarbeitung abwarten": {
+      "main": [
+        [
+          {
+            "node": "Status abfragen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status abfragen": {
+      "main": [
+        [
+          {
+            "node": "Status auswerten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status auswerten": {
+      "main": [
+        [
+          {
+            "node": "Fertig?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fertig?": {
+      "main": [
+        [
+          {
+            "node": "Pin anlegen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verarbeitung abwarten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pin anlegen": {
+      "main": [
+        [
+          {
+            "node": "gepostet bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gepostet bauen": {
+      "main": [
+        [
+          {
+            "node": "gepostet schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "saveManualExecutions": true
+  },
+  "tags": []
+}
