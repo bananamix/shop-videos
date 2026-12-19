@@ -189,5 +189,54 @@ class TestAufraeumen(Basis):
         self.assertTrue((self.jobs / "fertig" / "a").exists())
 
 
+class TestPinterest(Basis):
+    EINST = {"aktiv": True, "standard_board": "Stickdateien", "boards": {"Free Embroidery": "Gratis"}}
+
+    def test_board_nach_kategorie(self):
+        self.assertEqual(dienst.board_waehlen(["Tiere", "free embroidery"], self.EINST), "Gratis")
+        self.assertEqual(dienst.board_waehlen(["Tiere"], self.EINST), "Stickdateien")
+        self.assertEqual(dienst.board_waehlen([], {}), "")
+
+    def test_pin_bauen(self):
+        from renderer.daten import Produkt
+        p = Produkt.aus_store_api(dict(produkt(7, "hase"), categories=[{"name": "Free embroidery"}]))
+        seo = {"dateien": {"reel": {"video": "h-reel.mp4", "poster": "h-reel-poster.jpg"}},
+               "pinterest": {"titel": "T", "beschreibung": "B", "alt_text": "A", "link": "https://x/hase/"}}
+        pin = dienst.pin_bauen(seo, p, self.EINST)
+        self.assertEqual((pin["slug"], pin["produkt_id"], pin["board"], pin["video"]), ("hase", 7, "Gratis", "h-reel.mp4"))
+        self.assertIsNone(dienst.pin_bauen({"dateien": {}, "pinterest": seo["pinterest"]}, p, self.EINST))
+
+    def test_fingerabdruck_nur_bei_aktivem_pinterest(self):
+        a = produkt(1, "a")
+        aus = dienst.fingerabdruck(a, "elfenidee", "v")
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value={"aktiv": False}):
+            self.assertEqual(dienst.fingerabdruck(a, "elfenidee", "v"), aus)
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=self.EINST):
+            self.assertNotEqual(dienst.fingerabdruck(a, "elfenidee", "v"), aus)
+
+    def test_repo_einstellung_ist_aus(self):
+        self.assertFalse(dienst.pinterest_aktiv("elfenidee"), "erst nach Entscheidung der Boards einschalten")
+        self.assertFalse(dienst.pinterest_aktiv("elvesideas"))
+
+    def test_entwurf_bleibt_bis_gepostet(self):
+        fertig = self.jobs / "fertig" / "a"
+        fertig.mkdir(parents=True)
+        for n in ("a-reel.mp4", "a-reel-poster.jpg"):
+            (fertig / n).write_text("x")
+        dienst.schreibe_json(fertig / "ergebnis.json", {"produkt_id": 1, "fingerabdruck": "f"})
+        dienst.schreibe_json(fertig / "pin.json", {"video": "a-reel.mp4", "poster": "a-reel-poster.jpg"})
+        dienst.schreibe_json(fertig / "hochgeladen.json", {})
+        m = dienst.aufraeumen(self.jobs)
+        self.assertIn("ENTWURF a (Pinterest)", m)
+        entwurf = self.jobs / "pinterest" / "entwurf" / "a"
+        self.assertEqual(sorted(p.name for p in entwurf.iterdir()), ["a-reel-poster.jpg", "a-reel.mp4", "pin.json"])
+        self.assertFalse(fertig.exists())
+        dienst.aufraeumen(self.jobs)
+        self.assertTrue(entwurf.exists(), "ohne gepostet-Datei bleibt der Entwurf")
+        dienst.schreibe_json(self.jobs / "pinterest" / "gepostet" / "a.json", {"slug": "a"})
+        self.assertIn("GEPOSTET a (Entwurf entfernt)", dienst.aufraeumen(self.jobs))
+        self.assertFalse(entwurf.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
