@@ -12,7 +12,7 @@
 # - geprueft: true setzt Clemens nach Durchsicht (Prüfseite renderer.pinliste); gepostet wird ohnehin nur nach freigabe.txt.
 #
 # Reihenfolge: absteigend nach mittlerem Jahresumsatz (Stand 17.12.2026). Lieferung 1 und 2 (je 20 Artikel) am 20.12.2026,
-# dazu die 7 Gratis-Kostproben, dann Lieferung 3 (20 Artikel, 20.12.2026).
+# dazu die 7 Gratis-Kostproben, dann Lieferung 3 und 4 (je 20 Artikel, 20.12.2026).
 # Pinterest Trends (Clemens 20.12.2026): „sticken“ gleichmäßig hoch, „maschinensticken“ und „bollenhut“ ohne Daten
 # (zu selten), zu „stickdatei“ nur Vorschläge mit „kostenlos“/„free“; „brotbeutel nähen“ ganzjährig.
 
@@ -557,4 +557,166 @@ bollenhut-solo:
 
     #schwarzwald #heimat #stickdatei #sticken
   alt_text: "Gestickter roter Bollenhut mit runden Wollbollen"
+
+# --- Lieferung 4 (20.12.2026) ---
+
+stickdatei-brot-croissant-set-1010:
+  titel: "Küche Stickdateien: Brot, Brötchen, Croissant und Ähre als Linienstickerei"
+  beschreibung: |-
+    Vier Motive rund ums Backen – Brot, Brötchen, Croissant und Ähre –, einzeln zum Kombinieren. In reiner Linienstickerei, daher auch für feine Stoffe. Schön auf Brotbeuteln, Brotkorbtüchern und Geschirrtüchern. Für den 10×10-cm-Rahmen.
+
+    #brotbeutel #küche #stickdatei #sticken
+  alt_text: "Gestickte Linienmotive: Ähre, Croissant, Brot und Brötchen auf pastellfarbenen Stoffen"
+
+stickdatei-hippie-teddybaer:
+  titel: "Teddybär Stickdatei „Hippie-Teddy“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein knuddeliger Teddy mit Blüten und kleinem Herz, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Feine, in einem Zug gezeichnete Kontur, schnell gestickt, mit Varianten für glatte und hochflorige Stoffe. Schön für Kinderkleidung, Kuscheldecken und Kissen. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #teddybär #kinder #stickdatei #sticken
+  alt_text: "Gestickter Teddybär mit orangefarbenen Blüten und rotem Herz"
+
+hippie-lama-13x18:
+  titel: "Lama Stickdatei „Hippie-Lama“ – kunterbunte Stickkunst nach Sabine Weuthen"
+  beschreibung: |-
+    Ein kunterbuntes Lama mit wilder Mähne, nach einer Pastellkreide-Zeichnung von Sabine Weuthen (Smart-Thread). Der Zeichnungscharakter bleibt erhalten, gestickt in leichter Stickweise, auch für feinere Stoffe. Ein Blickfang auf Shirts, Taschen und Kissen. Für den 13×18-cm-Rahmen.
+
+    #lama #stickkunst #stickdatei #sticken
+  alt_text: "Gesticktes Lamagesicht in Regenbogenfarben mit bunter Mähne"
+
+kritzelvogelchor-weihnacht:
+  titel: "Weihnachtsvögel Stickdatei: Kritzelvogelchor im Stil der Nähmalerei"
+  beschreibung: |-
+    Drei schräge Vögel singen im Schnee – mit Mütze, Kerze und Rentiergeweih. Vollstich und Leichtstickerei im Stil einer Handzeichnung, mit vielen Farben zum Spielen. Schön auf Weihnachtskissen, Geschenkbeuteln und Weihnachtspullis. Vier Größen von 10×10 bis 20×30 cm.
+
+    #weihnachtsdeko #vögel #stickdatei #sticken
+  alt_text: "Drei gestickte Kritzelvögel im Schnee mit Weihnachtsmütze, Kerze und Geweih"
+
+stickdatei-hippie-fisch:
+  titel: "Fisch Stickdatei „Hippie-Fisch“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein lustiger Fisch mit Blüten, Seesternen und Wasserpflanzen, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Feine, in einem Zug gezeichnete Kontur, schnell gestickt, mit Varianten für glatte und hochflorige Stoffe. Schön für Badetücher, Kinderkleidung und Sommerdeko. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #fisch #maritim #stickdatei #sticken
+  alt_text: "Gestickter bunter Fisch mit Blüten, Seesternen und Wasserpflanzen"
+
+lace-ostereier-set:
+  titel: "Ostereier sticken: FSL Stickdatei Set mit 5 Spitzen-Ostereiern"
+  beschreibung: |-
+    Fünf filigrane Ostereier aus freier Spitze, jedes mit eigenem Muster. Für den Osterstrauch, als Mobile, Blumenstecker, Streudeko auf der Ostertafel oder auf Grußkarten. Bunt, pastellig oder einfarbig gestickt. Jedes Ei passt in den 10×10-cm-Rahmen.
+
+    #ostereier #freestandinglace #stickdatei #sticken
+  alt_text: "Fünf gestickte Spitzen-Ostereier mit Blumen- und Rankenmustern auf Holz"
+
+meeresbewohner-set-1010:
+  titel: "Maritime Stickdateien: Seestern, Herzmuschel und Meerschnecke im Wellenstich"
+  beschreibung: |-
+    Drei Meeresbewohner in luftiger Leichtstickerei, die mit glänzendem Garn je nach Blickwinkel schimmern. Ideal gegen Meerweh: auf Handtüchern, Strandtaschen und Kissen. Auf hellen und dunklen Stoffen, die Konturfarbe passt du an. Für den 10×10-cm-Rahmen.
+
+    #maritim #strand #stickdatei #sticken
+  alt_text: "Gestickte Meerschnecke, Muschel und Seestern auf dunklen Stoffen"
+
+kritzelvogel-e-gitarre:
+  titel: "Rocker Stickdatei: Kritzelvogel mit E-Gitarre – Geschenk für Männer"
+  beschreibung: |-
+    Ein abgefahrener Cartoonvogel mit E-Gitarre und Sonnenbrille – witzig und richtig männertauglich. In leichter Stickweise, daher nicht bretthart. Ein Grinsen garantiert auf Shirts, Taschen oder als Geschenk für Musik- und Metal-Fans und zum Vatertag. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #vatertag #musik #stickdatei #sticken
+  alt_text: "Gestickter blauer Kritzelvogel mit Sonnenbrille und roter E-Gitarre"
+
+christbaum-kugeln-set-10-dateien:
+  titel: "Christbaumkugeln Stickdateien: 10 Motive in 3D-Optik für den 10×10-Rahmen"
+  beschreibung: |-
+    Zehn Weihnachtskugeln mit feinen Linienmustern in 3D-Optik, in der Größe abgestuft. Besonders schön mit Stick-Effektfolie oder starken Kontrasten. Gestickt auf Stoff, Papier oder Karton – für Karten, Kissen und Weihnachtsbilder. Keine FSL-Dateien.
+
+    #christbaumschmuck #weihnachtsdeko #stickdatei #sticken
+  alt_text: "Gestickte Christbaumkugeln mit Linienmuster in Gold, Türkis, Silber und Pink auf Schwarz"
+
+kritzelvogel-chill-bert-1318:
+  titel: "Lustige Stickdatei: Kritzelvogel Chill-Bert in der Hängematte"
+  beschreibung: |-
+    Chill-Bert hängt mit Hut und Drink entspannt am Ast – die liebevolle Aufforderung, mal wieder zu entschleunigen. Typische Elfenidee-Kritzelzeichnung in leichter Stickweise, die je nach Licht schimmert. Schön auf Shirts, Kissen und Sommergeschenken. Ab dem 13×13-cm-Rahmen.
+
+    #entspannung #sommer #stickdatei #sticken
+  alt_text: "Gestickter gelber Kritzelvogel mit Strohhut und Drink, lässig an einem Ast"
+
+hippie-faultier:
+  titel: "Faultier Stickdatei „Hippie-Faultier“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein chilliges Faultier hängt an einem Ast, verziert mit Blüten, Kringeln und kleinem Herz, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Schnell gestickt, mit Varianten für glatte und hochflorige Stoffe. Schön für Kinderkleidung, Kissen und Decken. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #faultier #kinder #stickdatei #sticken
+  alt_text: "Gesticktes Faultier mit Blüten und Herz, das an einem Ast hängt"
+
+ith-becherteppich-kritzelvogel:
+  titel: "Untersetzer nähen: ITH Becherteppich Kritzelvogel „mehr Kaffee“"
+  beschreibung: |-
+    Ein lustiger Tassenuntersetzer, komplett im Rahmen genäht, ohne Wendenaht von Hand – ideal zur Resteverwertung. Mit bebilderter Schritt-für-Schritt-Anleitung, gut für ITH-Einsteiger. Ein kleines Geschenk für Kaffeefans. Für den 13×18-cm-Rahmen.
+
+    #inthehoop #kaffee #stickdatei #sticken
+  alt_text: "Gestickter Untersetzer mit Kritzelvogel und Schrift „mehr Kaffee“ unter einer orangefarbenen Tasse"
+
+kornblume-heimische-botanik:
+  titel: "Kornblume Stickdatei – blaue Wildblume im Stil botanischer Zeichnungen"
+  beschreibung: |-
+    Leuchtend blaue Kornblumen in Art der Nadelmalerei, leichter gestickt als gewöhnlicher Vollstich. Der lateinische Name Centaurea cyanus liegt als eigene Datei bei. Aus der Reihe „heimische Botanik“ – schön auf Kissen, Tischwäsche und Sommerdeko. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #kornblume #wildblumen #stickdatei #sticken
+  alt_text: "Gestickte blaue Kornblumen mit dem Schriftzug Centaurea cyanus"
+
+fruehlingsgnom-mini-set-13x18:
+  titel: "Wichtel Stickdatei: Frühlingsgnom mit Schmetterling für den 13×18-Rahmen"
+  beschreibung: |-
+    Ein knuffiger Gnom mit Blüte und ein graziler Schmetterling, zusammen oder einzeln zu sticken. In leichterer Stickweise, mit vielen Farben zum Spielen. Schön auf Frühlingsdeko, Kissen und Lichterbeuteln, durch die das Licht schimmert.
+
+    #frühlingsdeko #wichtel #stickdatei #sticken
+  alt_text: "Gestickter Gnom mit grüner Mütze und Blüte, daneben ein Schmetterling"
+
+happy-blumen-set:
+  titel: "Blumen Stickdateien für Kinder: Happy Blumen Set mit 6 Motiven"
+  beschreibung: |-
+    Fünf fröhlich lachende Blumen und ein Grasbüschel, einzeln zum Kombinieren. Die Stängel sind getrennt angelegt, so lassen sich die Blüten auch allein sticken – etwa, um Löcher in Kinderhosen witzig zu stopfen. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #kinder #blumen #stickdatei #sticken
+  alt_text: "Gestickte lachende Blumen in Gelb, Lila, Rosa, Rot und Blau mit Gras"
+
+kamera-kunst:
+  titel: "Kamera Stickdatei – Nähmalerei für Fotografen, mit Filmstreifen"
+  beschreibung: |-
+    Eine Spiegelreflexkamera auf Negativ-Filmstreifen, in Leichtstickerei mit liebevollen Details. Zwei Ausführungen: schlicht oder mit glänzendem Strahlenkranz und zwei Filmstreifen. Ein Geschenk für Fotofans auf Taschen, Kissen oder Shirts. Je für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #fotografie #geschenkidee #stickdatei #sticken
+  alt_text: "Gestickte Spiegelreflexkamera vor Negativ-Filmstreifen"
+
+stickdatei-herbst-graffiti-set:
+  titel: "Herbstdeko sticken: Stickdatei Herbst Graffiti mit „Farben“ und „Zauber“"
+  beschreibung: |-
+    Der Schriftzug „Herbst“ im Graffiti-Stil und die verschnörkelten Wörter „Farben“ und „Zauber“, einzeln zum Kombinieren. Lockerer als Vollstich, mit Stick-Effektfolie besonders wirkungsvoll. Für Kissen, Tischläufer und Herbstdeko. Für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #herbstdeko #herbst #stickdatei #sticken
+  alt_text: "Gestickter Graffiti-Schriftzug „Herbst“ in Rot und Orange, darunter „Farben“ und „Zauber“"
+
+fsl-3d-stern-blume-triqueta-set-1318:
+  titel: "FSL Stickdateien 3D: Stern, Blume und Triqueta aus Spitze"
+  beschreibung: |-
+    Drei Spitzenobjekte mit verblüffender 3D-Optik: Jedes entsteht aus einer einzigen Lace-Stickerei und wird verschlungen, mit ausführlicher bebilderter Anleitung. Als Christbaumschmuck, Fensterdeko oder Anhänger, fertig etwa 8 bis 15 cm. Für den 13×18-cm-Rahmen.
+
+    #christbaumschmuck #freestandinglace #stickdatei #sticken
+  alt_text: "Gestickte 3D-Spitzenobjekte: Stern, Blume und Triqueta in Weiß mit farbigem Rand"
+
+herbst-set-1318-9-dateien:
+  titel: "Herbst Stickdateien: Set mit Vogelscheuche, Kürbis und Sonnenblume"
+  beschreibung: |-
+    Neun Motive zum Kombinieren: Vogelscheuche, Rabe, Sonnenblume und je zwei Strohballen, Drachen und Kürbisse. Daraus entstehen große Herbstbilder – auf Lichterbeuteln, Platzsets und Kissen. Für den 13×18-cm-Rahmen, die kleinen Motive passen auch in den 10×10-Rahmen.
+
+    #herbstdeko #kürbis #stickdatei #sticken
+  alt_text: "Gestickte Vogelscheuche mit Raben, Sonnenblumen, Kürbissen und Strohballen"
+
+lilly-wolly-mit-schultuete:
+  titel: "Einschulung Stickdatei: Lilly und Wolly mit Schultüte"
+  beschreibung: |-
+    Stolz halten Herzlilly und ihr bester Freund Wolly die Schultüte im Arm – zwei Motive für den Schulanfang. Schön auf Schultüten, Kinderkleidung, Mäppchen und Turnbeuteln. Für den 10×10-cm-Rahmen.
+
+    #einschulung #schultüte #stickdatei #sticken
+  alt_text: "Gesticktes Mädchen und Junge mit Schultüte zwischen Buchstaben und Zahlen"
 
