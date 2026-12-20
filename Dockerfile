@@ -16,6 +16,7 @@ COPY renderer/ renderer/
 COPY vorlagen/ vorlagen/
 COPY stil/ stil/
 COPY auftraege/ auftraege/
+COPY pinterest/ pinterest/
 
 # Gleiche UID wie der Benutzer "node" im n8n-Container, damit beide in jobs/ schreiben dürfen
 USER 1000:1000

@@ -239,10 +239,11 @@ class TestPinterestCode(unittest.TestCase):
     PIN = {"slug": "a", "video": "a-reel.mp4", "poster": "a-reel-poster.jpg", "titel": "T", "link": "https://elfenidee.com/a/",
            "board": "Stickdateien", "beschreibung": "B", "alt_text": "A"}
 
-    def waehlen(self, frei="a\nb\n", gepostet=(), entwuerfe=None):
+    def waehlen(self, frei="a\nb\n", gepostet=(), entwuerfe=None, heute=None):
         entw = entwuerfe if entwuerfe is not None else [dict(self.PIN), dict(self.PIN, slug="b")]
+        ein = dict(EIN, jobs="/j", **({"heute": heute} if heute else {}))
         return lauf("pinterest_waehlen.js", [it(data=d) for d in entw], {
-            "Einstellungen": [it(**dict(EIN, jobs="/j"))], "Freigabe lesen": [it(data=frei)],
+            "Einstellungen": [it(**ein)], "Freigabe lesen": [it(data=frei)],
             "Gepostet lesen": [it(data=g) for g in [{}, *gepostet]]})["ok"]
 
     def test_nur_freigegebene_und_einer(self):
@@ -250,6 +251,54 @@ class TestPinterestCode(unittest.TestCase):
         self.assertEqual([x["json"]["slug"] for x in r], ["b"])
         self.assertEqual(r[0]["json"]["ordner"], "/j/pinterest/entwurf/b")
         self.assertEqual([x["json"]["slug"] for x in self.waehlen()], ["a"])
+
+    def test_reihenfolge_der_freigabe(self):
+        self.assertEqual([x["json"]["slug"] for x in self.waehlen(frei="b\na\n")], ["b"])
+
+    def saison_pins(self):
+        weih = {"name": "Weihnachten", "von": "10-01", "bis": "12-20"}
+        herbst = {"name": "Herbst", "von": "08-15", "bis": "10-31"}
+        ostern = {"name": "Ostern", "von": "ostern-56", "bis": "ostern-3"}
+        winter = {"name": "Winter", "von": "11-15", "bis": "02-28"}
+        return [dict(self.PIN, slug="tier"), dict(self.PIN, slug="weih", saison=weih), dict(self.PIN, slug="herbst", saison=herbst),
+                dict(self.PIN, slug="ostern", saison=ostern), dict(self.PIN, slug="winter", saison=winter)]
+
+    def test_saison_kalender(self):
+        frei = "tier\nweih\nherbst\nostern\nwinter\n"
+        def wahl(heute, ohne=()):
+            pins = [p for p in self.saison_pins() if p["slug"] not in ohne]
+            r = self.waehlen(frei=frei, entwuerfe=pins, heute=heute)
+            return r[0]["json"]["slug"] if r else None
+        self.assertEqual(wahl("2027-06-10"), "tier")                    # keine Saison: ganzjährige
+        self.assertEqual(wahl("2027-06-10", ohne=["tier"]), None)       # Saisonartikel warten
+        self.assertEqual(wahl("2027-10-10"), "herbst")                  # Herbst endet vor Weihnachten
+        self.assertEqual(wahl("2027-11-02"), "weih")
+        self.assertEqual(wahl("2027-12-21", ohne=["tier"]), "winter")   # Fenster über den Jahreswechsel
+        self.assertEqual(wahl("2028-01-20", ohne=["tier"]), "winter")
+        self.assertEqual(wahl("2027-02-15"), "winter")                  # endet 28.02., vor dem Osterfenster
+        self.assertEqual(wahl("2027-02-15", ohne=["winter"]), "ostern") # Ostern 2027: 28.03.
+        self.assertEqual(wahl("2027-03-26", ohne=["winter"]), "tier")   # 2 Tage vor Ostern vorbei
+        self.assertEqual(wahl("2028-03-20", ohne=["winter"]), "ostern") # Ostern 2028: 16.04.
+
+    def test_saison_gleichmaessig_verteilt(self):
+        weih = {"name": "Weihnachten", "von": "10-01", "bis": "12-20"}
+        pins = [dict(self.PIN, slug=f"w{i}", saison=weih) for i in range(3)] + [dict(self.PIN, slug="tier")]
+        frei = "w0\nw1\nw2\ntier\n"
+        erster = {"slug": "wx", "zeit": "2027-10-01T17:10:00Z", "saison": "Weihnachten"}
+        def wahl(heute, gepostet=(), ohne=()):
+            r = self.waehlen(frei=frei, entwuerfe=[p for p in pins if p["slug"] not in ohne], gepostet=gepostet, heute=heute)
+            return r[0]["json"]["slug"] if r else None
+        self.assertEqual(wahl("2027-10-01"), "w0")                         # Fensterbeginn: im Plan
+        self.assertEqual(wahl("2027-10-02", [erster]), "tier")             # vor dem Plan: ganzjährig
+        self.assertEqual(wahl("2027-10-02", [erster], ohne=["tier"]), "w0")  # kein ganzjähriger mehr: kein leerer Tag
+        self.assertEqual(wahl("2027-11-20", [erster]), "w0")               # wieder hinter dem Plan
+        alt = {"slug": "wy", "zeit": "2026-12-01T17:10:00Z", "saison": "Weihnachten"}
+        self.assertEqual(wahl("2027-10-02", [alt, erster]), "tier")        # Vorjahr zählt nicht mit
+
+    def test_gepostet_merkt_saison(self):
+        r = lauf("pinterest_gepostet.js", json_={"id": "9"}, knoten={"Pin wählen": [it(**dict(self.PIN, saison={"name": "Ostern"}))],
+                                                                     "Einstellungen": [it(**EIN)]})["ok"]["json"]
+        self.assertEqual((r["saison"], r["pin_id"]), ("Ostern", "9"))
 
     def test_ohne_freigabe_nichts(self):
         self.assertEqual(self.waehlen(frei="# leer\n"), [])

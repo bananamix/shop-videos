@@ -176,3 +176,30 @@ class NaehvideoTest(unittest.TestCase):
             frames = clip.naehvideo_bilder(v, kante=200)
         self.assertGreaterEqual(len(frames), int(clip.NAEHVIDEO_DAUER * clip.FPS))
         self.assertEqual(Image.open(__import__("io").BytesIO(frames[0])).size, (200, 200))
+
+
+class TestReelHochformat(unittest.TestCase):
+    """Pinterest-Reel 9:16 bildfüllend (Clemens, 20.12.2026)."""
+
+    def setUp(self):
+        self.basis = Image.new("RGB", (1400, 1400), (200, 30, 30))
+        for x in range(0, 1400, 2):                       # links rot, rechts blau: zeigt, wohin die Kamera fährt
+            if x >= 700:
+                self.basis.paste((30, 30, 200), (x, 0, x + 2, 1400))
+
+    def test_groesse_und_schwenk(self):
+        bewegung = (1.0, 1.0, (0.0, 0.5), (1.0, 0.5))
+        anfang = clip.kamera_hoch(self.basis, 0.0, (1080, 1920), bewegung)
+        ende = clip.kamera_hoch(self.basis, 1.0, (1080, 1920), bewegung)
+        self.assertEqual(anfang.size, (1080, 1920))
+        self.assertGreater(anfang.getpixel((60, 960))[0], 150)       # beginnt links (rot)
+        self.assertGreater(ende.getpixel((1020, 960))[2], 150)       # endet rechts (blau)
+
+    def test_bildfuellend_ohne_unscharfen_rand(self):
+        import yaml
+        stil = yaml.safe_load((WURZEL / "stil" / "elfenidee" / "stil.yml").read_text(encoding="utf-8"))
+        z = clip.Zeichner(stil, WURZEL / "stil" / "elfenidee")
+        sz = clip.Szene(self.basis, 3.0, [], "info", (1.0, 1.05, (0.5, 0.5), (0.5, 0.5)))
+        bild = clip.bild_der_szene(z, sz, "reel", 0.5, 1.5)
+        self.assertEqual(bild.size, (1080, 1920))
+        self.assertGreater(bild.getpixel((540, 40))[0] + bild.getpixel((540, 40))[2], 150)   # oben Foto, kein Rand

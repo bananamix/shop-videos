@@ -1,0 +1,174 @@
+# Eigene Pin-Texte für elfenidee (Phase 6). Slug -> titel, beschreibung, alt_text.
+# Haben Vorrang vor den automatischen Texten (renderer/seo.py: pinterest_de). Fehlt ein Feld, gilt das automatische.
+# Änderungen brauchen kein neues Video: der Dienst schreibt sie in jeder Runde in die Entwürfe (pin.json).
+#
+# Regeln (docs/pinterest.md, „Pin-Texte“):
+# - Titel ≤ 100 Zeichen, Suchbegriff vorn (die ersten ~40 Zeichen sieht man), kein Preis.
+# - Beschreibung ≤ 500 Zeichen mit Hashtags: 2–3 natürliche Sätze (was ist es, wofür, was ist besonders),
+#   keine Formatliste, nichts doppelt, höchstens 4 Hashtags am Ende.
+# - Alt-Text beschreibt das Bild (für Screenreader und Bildersuche), nicht den Verkauf.
+# - Nur Angaben, die im Artikel stehen; Alt-Texte bitte am Bild prüfen (geschrieben ohne Bildansicht).
+#   Suchbegriffe sind ungeprüft (keine Pinterest-Trends-Abfrage).
+# - geprueft: true setzt Clemens nach Durchsicht (Prüfseite renderer.pinliste); gepostet wird ohnehin nur nach freigabe.txt.
+#
+# Reihenfolge: absteigend nach mittlerem Jahresumsatz (Stand 17.12.2026), Lieferung 1 von 20 Artikeln am 20.12.2026.
+
+stickdatei-lace-herbstlaub-mega-set:
+  titel: "Herbstblätter sticken: FSL Stickdatei Set Herbstlaub – Lace für die Stickmaschine"
+  beschreibung: |-
+    Bunte Herbstblätter aus Free Standing Lace: Das Herbstlaub Mega Set stickst du ohne Stoff, nur auf wasserlöslichem Vlies. Jedes Blatt kann bis zu drei Farben im Verlauf tragen – so fängst du alle Töne des goldenen Herbstes ein. Schön als Tischdeko, Fensterschmuck oder Geschenkanhänger. Jede Datei passt in den 10×10-cm-Rahmen.
+
+    #herbstdeko #freestandinglace #stickdatei #maschinensticken
+  alt_text: "Gestickte bunte Herbstblätter aus Spitze"
+
+fsl-christbaumhaenger-riesen-set-17-motive:
+  titel: "Christbaumschmuck sticken: 17 FSL Stickdateien Weihnachtsanhänger"
+  beschreibung: |-
+    17 weihnachtliche Lace-Anhänger in einem Set: Christbaumschmuck, Geschenkanhänger, Deko für den Türkranz oder Verzierung für selbst gemachte Weihnachtskarten. Free Standing Lace wird auf wasserlöslichem Vlies gestickt und steht danach von allein. Alle Motive passen in den 10×10-cm-Rahmen.
+
+    #christbaumschmuck #weihnachtsdeko #freestandinglace #stickdatei
+  alt_text: "Gestickte Weihnachtsanhänger aus Spitze am Christbaum"
+
+murphy-die-coole-socke:
+  titel: "Vogel Stickdatei Murphy – die coole Socke, nach einem Gemälde von Sabine Weuthen"
+  beschreibung: |-
+    Murphy ist ein Charakterkopf mit Federn: ein frecher Vogel als detailreiches Vollstickmotiv, entstanden nach einem Acrylgemälde von Sabine Weuthen (Smart-Thread). Ein Hingucker auf Kissen, Taschen und Shirts. Wählbar für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #vogel #stickdatei #maschinensticken #sticken
+  alt_text: "Gestickter bunter Vogelkopf, detailreich wie ein Gemälde"
+
+stickdatei-schwarzwaldliebe-kuckucksuhr:
+  titel: "Schwarzwald Stickdatei: Kuckucksuhr vor Schwarzwaldkulisse für die Stickmaschine"
+  beschreibung: |-
+    Das Wahrzeichen des Schwarzwalds zum Sticken: eine Kuckucksuhr vor Schwarzwaldkulisse, als Zeichnung in leichterer Stickdichte gehalten, damit der Stoff weich bleibt. Ein Gruß aus der Heimat auf Kissen, Taschen oder Geschirrtüchern. Für den 13×18- oder 15×25-cm-Rahmen.
+
+    #schwarzwald #kuckucksuhr #stickdatei #maschinensticken
+  alt_text: "Gestickte Kuckucksuhr vor einer Schwarzwaldkulisse"
+
+stickdatei-hippie-erdmaennchen:
+  titel: "Erdmännchen Stickdatei „Hippie“ – Aquarell-Tier in Nähmalerei-Optik"
+  beschreibung: |-
+    Ein knuddeliges Erdmännchen aus der Reihe „Hippie-Tiere“, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Besonders ist die feine, in einem Zug gezeichnete Kontur, in leichter Stickweise umgesetzt. Schön auf Kinderkleidung, Kissen und Taschen. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #erdmännchen #stickdatei #maschinensticken #nähmalerei
+  alt_text: "Gesticktes Erdmännchen mit feiner Kontur und bunten Aquarellflächen"
+
+fsl-christbaum-schmuck-gesamtpaket:
+  titel: "FSL Christbaumschmuck Gesamtpaket: alle 21 Weihnachtsanhänger als Stickdatei"
+  beschreibung: |-
+    Alle 21 weihnachtlichen Free-Standing-Lace-Anhänger in einem Paket. Gestickt auf wasserlöslichem Vlies, werden sie zu filigranem Christbaumschmuck, Geschenkanhängern oder Schmuck für Weihnachtskarten und Türkranz. Jede Datei passt in den 10×10-cm-Rahmen.
+
+    #christbaumschmuck #weihnachten #freestandinglace #stickdatei
+  alt_text: "Viele gestickte Spitzenanhänger für den Weihnachtsbaum"
+
+obst-kritzelkringel-set-1:
+  titel: "Obst Stickdateien für Marmeladengläser: 10 Kritzelkringel-Motive"
+  beschreibung: |-
+    Apfel, Brombeere, Erdbeere, Heidelbeere, Himbeere, Johannisbeere, Kirsche, Quitte, Stachelbeere und Zwetschge: 10 Obstmotive im Kritzelstil. Ideal für Gläserhauben auf selbst gemachter Marmelade – so wird jedes Glas zum Geschenk. Jede Datei passt in den 10×10-cm-Rahmen.
+
+    #marmelade #geschenkidee #stickdatei #maschinensticken
+  alt_text: "Gestickte Obstmotive auf Stoffhauben über Marmeladengläsern"
+
+hippie-katze:
+  titel: "Katzen Stickdatei „Hippie-Katze“ – Aquarell-Motiv in leichter Stickweise"
+  beschreibung: |-
+    Ein allerliebstes Kätzchen nach einem Aquarell von Sabine Weuthen (Smart-Thread). Die feine, in einem Zug gezeichnete Kontur und die leichten Farbflächen wirken wie Nähmalerei. Für Kinderkleidung, Kissen und Geschenke für Katzenfreunde. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #katze #stickdatei #maschinensticken #nähmalerei
+  alt_text: "Gesticktes Kätzchen mit feiner Kontur und zarten Aquarellfarben"
+
+elfenkritzeleien-vogelturm:
+  titel: "Vögel Stickdatei Vogelturm – Elfenkritzeleien im Stil der Nähmalerei"
+  beschreibung: |-
+    Drei übereinandersitzende Vögelchen (zwei in der kleinsten Größe): ein farbenfrohes, witziges Motiv aus der Reihe Elfenkritzeleien, nach einem Aquarell von Elfenidee. Ein Herzensbrecher auf Kissen, Taschen und Kinderkleidung. Wählbar für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #vögel #stickdatei #maschinensticken #nähmalerei
+  alt_text: "Gestickter Turm aus drei bunten Vögeln übereinander"
+
+ith-lichtbeutel-mit-schmucksaum-blanko:
+  titel: "ITH Lichtbeutel sticken: In-the-Hoop Stickdatei mit Schmucksaum, 13×18"
+  beschreibung: |-
+    Lichtbeutel komplett im Stickrahmen nähen: Je Motiv bekommst du vier kombinierbare Dateien und kannst damit vier verschiedene Lichtbeutel sticken, bestickt oder blanko mit Schmucksaum. Fünf Motive zur Wahl. Stimmungsvolle Deko für Advent und Winterabende. Für den 13×18-cm-Rahmen.
+
+    #lichtbeutel #inthehoop #weihnachtsdeko #stickdatei
+  alt_text: "Gestickte Lichtbeutel aus Stoff mit Schmucksaum"
+
+stickdatei-wortblumen-liebevolle-botschaften:
+  titel: "Blumen Stickdatei mit Spruch: Wortblumen „mit Liebe“, „Alles Gute“, „Vielen Dank“"
+  beschreibung: |-
+    Liebe Botschaften in Blumenform: „mit Liebe“, „Herzlichen Glückwunsch“, „Viel Glück“, „Alles Gute“, „einfach so“ und „Vielen Dank“ – einzeln wählbar, in zwei Größen. Schön auf Geschenksäckchen, Flaschenbanderolen und Karten zum Muttertag oder Geburtstag.
+
+    #muttertag #geschenkidee #stickdatei #maschinensticken
+  alt_text: "Gestickte Blume, deren Blüte aus einem Schriftzug besteht"
+
+stickdatei-strubbeliger-kritzelvogel:
+  titel: "Vogel Stickdatei: strubbeliger Kritzelvogel – auch für dunkle Stoffe"
+  beschreibung: |-
+    Ein witziger, strubbeliger Vogel in leichter Linienstickerei. Besonders: Jede Größe enthält zwei Dateien – eine für helle und eine eigene für dunkle Stoffe, bei der die Stofffarbe im Motiv mitspielt. Für Shirts, Taschen und Kissen. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #vogel #stickdatei #maschinensticken #sticken
+  alt_text: "Gestickter strubbeliger Vogel in lockeren Linien"
+
+elfenkritzeleien-christbaeumchen:
+  titel: "Weihnachtsbaum Stickdatei: Elfenkritzeleien Christbäumchen mit Weihnachtsgruß"
+  beschreibung: |-
+    Niedliche Christbäumchen, die gleich einen Weihnachtsgruß mitbringen: ein lustiges Motiv aus der Reihe Elfenkritzeleien. Schön auf winterlichen Kissen, Geschenkbeuteln, Tischwäsche oder der Christbaumdecke. Drei Rahmengrößen: 10×10, 13×18 und 16×26 cm.
+
+    #weihnachtsbaum #weihnachtsdeko #stickdatei #maschinensticken
+  alt_text: "Gestickte kleine Tannenbäume mit weihnachtlichem Schriftzug"
+
+weihnachtsvogel-eckengucker:
+  titel: "Weihnachten Stickdatei: Eckengucker Weihnachtsvogel – Elfenkritzeleien"
+  beschreibung: |-
+    Da kann es einer nicht abwarten und guckt schon um die Ecke: ein amüsanter Weihnachtsvogel im Stil der Nähmalerei. Perfekt für Kissenecken, Geschenkbeutel und Tischwäsche im Advent. Wählbar für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #weihnachten #vogel #stickdatei #maschinensticken
+  alt_text: "Gestickter Weihnachtsvogel, der um eine Ecke schaut"
+
+kritzelvogel-chor-mini-set:
+  titel: "Singende Vögel Stickdatei: Kritzelvogel Chor mit Notenzeile"
+  beschreibung: |-
+    Ein fröhlicher Vogelchor im Stil der Nähmalerei: Das Mini-Set enthält den Kritzelvogel-Chor und eine Notenzeile als eigene Datei, so geht der Chor auch ohne Noten. Ein Geschenk für Musikfreunde, auf Kissen oder Taschen. Für den 10×10-, 13×18- oder 18×30-cm-Rahmen.
+
+    #musik #vögel #stickdatei #maschinensticken
+  alt_text: "Gestickter Chor aus singenden Vögeln mit Notenzeile"
+
+stickdatei-flockentanz-1318:
+  titel: "Schneeflocken Stickdatei Flockentanz – leichte Linienstickerei, 13×18"
+  beschreibung: |-
+    Tanzende Schneeflocken mit fast sphärischer Leichtigkeit: vorwiegend leichte Linienstickerei, deshalb schnell gestickt. Auf hellem oder dunklem Stoff wirkt das Motiv jeweils anders magisch. Für winterliche Kissen, Tischläufer und Weihnachtsdeko. Für den 13×18-cm-Rahmen.
+
+    #schneeflocken #winterdeko #stickdatei #maschinensticken
+  alt_text: "Gestickte Schneeflocken in feinen Spiral- und Wellenlinien"
+
+wintergnom:
+  titel: "Wichtel Stickdatei: Wintergnom mit Laterne und Sternenhimmel"
+  beschreibung: |-
+    Ein knuffiger Zwerg mit Laterne, dazu ein separates Glanzlicht, mit dem du einen Sternenhimmel ergänzen kannst. In leichterer Stickweise, damit der Stoff weich bleibt. Für weihnachtliche Kissen, Kinderkleidung und Geschenkbeutel. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #wichtel #weihnachten #stickdatei #maschinensticken
+  alt_text: "Gestickter Wichtel mit Laterne"
+
+kritzelrahmen-set-13x13:
+  titel: "Rahmen Stickdateien: Kritzelrahmen Set für Namen, Monogramme und Sprüche"
+  beschreibung: |-
+    Drei filigrane Umrandungen, die Namen, Monogramme, Wörter oder kleine Bilder edel hervorheben. Mit wenigen Farbwechseln schnell gestickt. Schön für Geburtstag, Ostern, Mutter- oder Vatertag. Für den 13×13-cm-Bereich.
+
+    #monogramm #geschenkidee #stickdatei #maschinensticken
+  alt_text: "Drei gestickte verschnörkelte Rahmen in feinen Linien"
+
+elfenkritzeleien-wohnwagen:
+  titel: "Wohnwagen Stickdatei für Camper – Elfenkritzeleien im Stil der Nähmalerei"
+  beschreibung: |-
+    Ein superherziger Wohnwagenanhänger in fröhlichen Farben – große Freude für alle Campingliebhaber. Aus der Reihe Elfenkritzeleien, nach einem Aquarell von Elfenidee. Schön auf Kissen, Taschen und Geschenken für Urlaub und Geburtstag. Für den 10×10-, 13×18- oder 15×25-cm-Rahmen.
+
+    #camping #wohnwagen #stickdatei #maschinensticken
+  alt_text: "Gestickter bunter Wohnwagen im Kritzelstil"
+
+stickdatei-hippie-schnecke:
+  titel: "Schnecke Stickdatei „Hippie-Schnecke“ – Aquarell-Tier in bunter Nähmalerei"
+  beschreibung: |-
+    Eine herrlich niedliche Schnecke nach einem Aquarell von Sabine Weuthen (Smart-Thread), mit feiner, in einem Zug gezeichneter Kontur. Ein fröhliches Motiv für Kinderkleidung, Kissen und Gartendeko. Für den 13×18-, 15×25- oder 20×30-cm-Rahmen.
+
+    #schnecke #stickdatei #maschinensticken #nähmalerei
+  alt_text: "Gestickte bunte Schnecke mit spiralförmigem Haus"

@@ -90,36 +90,46 @@ def _einleitung_de(produkt: Produkt) -> str:
     return ""
 
 
+PIN_KERN_DE = re.compile(r"^(?:FSL|ITH)\s+|\s+[–-]\s+(?:\d+\s+)?(?:FSL\s+|ITH\s+)?Stickdatei(?:en)?(?:\s+für\s.+)?$", re.I)
+
+
+def pin_kern_de(name: str) -> str:
+    """Motivname ohne Wörter, die der Pin-Titel ohnehin nennt (Stickdatei, FSL, ITH, Rahmengröße)."""
+    kern = PIN_KERN_DE.sub("", kurzname_de(name)).strip(" –-")
+    return satzanfang(kern or kurzname_de(name))
+
+
 def pinterest_de(produkt: Produkt, stil: dict) -> dict:
     """Deutsche Pin-Texte für elfenidee (Entscheidung 16 im Konzept, 15.12.2026): gleiche Grenzen wie englisch.
+
+    Rückfall, wenn `pinterest/texte/<shop>.yml` für den Artikel nichts hat: Suchbegriff vorn im Titel, jede Angabe nur
+    einmal (Clemens 20.12.2026: keine Wiederholung von „Stickdatei für die Stickmaschine“, keine Formatliste).
 
     Gratis-Artikel: Der Hinweis kommt aus `stil.yml: pin_gratis_hinweis` (z. B. ob eine Anmeldung nötig ist), damit der Pin
     nichts verspricht, was der Shop nicht hält; ohne Angabe „Gratis-Download.“
     """
-    name = satzanfang(kurzname_de(produkt.name))
+    kern = pin_kern_de(produkt.name)
     art = produkt.art_text_de()
-    titel = _kuerzen(f"{name} – {art}", PIN_TITEL_MAX)
+    art_kurz = {"Free Standing Lace (FSL)": "FSL Stickdatei", "In-the-Hoop-Stickdatei": "ITH Stickdatei"}.get(art, "Stickdatei")
+    titel = _kuerzen(f"{kern} – {art_kurz} für die Stickmaschine", PIN_TITEL_MAX)
     teile = [_einleitung_de(produkt)]
-    if produkt.ist_gratis_de():
-        teile.append(stil.get("pin_gratis_hinweis") or "Gratis-Download.")
-    else:
-        teile.append(f"{art} zum Sofort-Download.")
     for zusatz in (produkt.varianten_text_de(), produkt.masse_text_de(), produkt.stiche_text_de()):
         if zusatz:
             teile.append(f"{zusatz}.")
-    formate = stil.get("formate", "")
-    if formate:
-        teile.append(f"Formate: {formate.replace(' · ', ', ')}.")
     domain = stil.get("domain", "")
-    if domain:
-        teile.append(f"{satzanfang(von_marke(stil))} – {domain}")
+    if produkt.ist_gratis_de():
+        teile.append(stil.get("pin_gratis_hinweis") or "Gratis-Download.")
+        if domain:
+            teile.append(f"{satzanfang(von_marke(stil))} – {domain}")
+    elif domain:
+        teile.append(f"Sofort-Download {von_marke(stil)} – {domain}")
     basis = " ".join(t for t in teile if t)
     tags = " ".join(produkt.hashtags_de().split()[:PIN_HASHTAGS_MAX])
     beschreibung = _kuerzen(basis, PIN_BESCHREIBUNG_MAX - len(tags) - 2) + (f"\n\n{tags}" if tags else "")
     return {
         "titel": titel,
         "beschreibung": beschreibung,
-        "alt_text": f"{name} – {art} {von_marke(stil)}",
+        "alt_text": f"{kern} – {art_kurz} {von_marke(stil)}",
         "link": produkt.permalink,
     }
 

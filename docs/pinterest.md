@@ -1,6 +1,6 @@
 # Pinterest (Phase 6): Arbeitsplan
 
-Stand: 19.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
+Stand: 20.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
 
 Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die im Stand-Abschnitt genannten (Test-Workflow, Sandbox). Offen: `link` im Pin und Verhalten im Live-Konto. Vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
 
@@ -9,11 +9,13 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Baustein | Stand |
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
-| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); 8 Themen-Boards im Konto elfenidee anzulegen, **ohne** „Gratis-Stickdateien“ (Clemens 20.12.2026: Gratis-Artikel bekommen keine Pins); Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins) |
-| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
+| Boards | ✅ 8 Themen-Boards im Konto elfenidee angelegt (20.12.2026), Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins); kein Board „Gratis-Stickdateien“ (Gratis-Artikel ohne Pins) |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, **379 Pins**, mit Saison-Kalender ein Jahr ohne Lücken |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
-| Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
+| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
+| Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 379 (20.12.2026), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
@@ -72,12 +74,44 @@ Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/pr
 
 Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & Halloween 67, Tiere 51, Ostern 49, Stickdateien (Rest) 45, Blumen & Pflanzen 41, Kelten & Ornamente 26, Feste & Anlässe 16, Gratis-Stickdateien 9.
 
+## Reel 9:16 (seit 20.12.2026)
+
+- Fotos füllen das Hochformat: Ausschnitt aus dem quadratischen Shopfoto mit langsamer seitlicher Kamerafahrt (`clip.kamera_hoch`), kein Quadrat mehr auf unscharfem Hintergrund. Titel und Band unten über dem freien Rand (`REEL_UNTEN_FREI`), damit sie das Motiv nicht verdecken.
+- Hat der Artikel einen Medienordner mit Stickdatei (`renderer.medien`, wie beim Galerie-Video), zeigt auch das Reel die Sticksimulation: das Motiv entsteht Stich für Stich auf Leinen und blendet am Ende ins Foto über. Ohne Medienordner nur Fotos.
+- Ton: das Reel bleibt stumm (Clemens 20.12.2026), auch wenn der Artikel ein Nähvideo oder den Nähmaschinenton hat. `stil.yml: reel_ton: true` schaltet den Ton fürs Reel ein (für Instagram später).
+- Geprüft an einem Testartikel mit erfundener Stickdatei (1080×1920, stumm); am echten Motiv sieht Clemens es erst im ersten Entwurf.
+
+## Pin-Texte (seit 20.12.2026)
+
+Die automatischen Texte wiederholten den Artikeltext und Angaben wie „Stickdatei für die Stickmaschine“ und die Formatliste (Clemens, 20.12.2026). Deshalb:
+
+- **Eigene Texte** in `pinterest/texte/<shop>.yml` (Slug → `titel`, `beschreibung`, `alt_text`). Sie gehen feldweise vor die automatischen. Regeln stehen oben in der Datei: Suchbegriff vorn im Titel (≤ 100 Zeichen, die ersten ~40 sieht man), 2–3 Sätze mit Verwendungsideen, nichts doppelt, keine Formatliste, höchstens 4 Hashtags, Alt-Text beschreibt das Bild. Nur Angaben aus dem Artikel; die Suchbegriffe sind nicht mit Pinterest Trends geprüft.
+- Texte werden in Lieferungen von Claude geschrieben (zuerst die umsatzstärksten gepinnten Artikel), Clemens prüft sie auf der Prüfseite (`renderer.pinliste` zeigt eigene Texte zuerst, mit Vorschaubild und dem automatischen Text zum Vergleich) und korrigiert direkt in der YAML-Datei.
+- **Kein neues Video nötig:** Die Texte zählen nicht zum Fingerabdruck. Der Dienst schreibt sie beim Rendern in `pin.json` und frischt in jeder Runde die wartenden Entwürfe in `jobs/pinterest/entwurf/` auf (`dienst.entwuerfe_auffrischen`). Auf dem Server reicht ein neues Image.
+- **Rückfall** für Artikel ohne eigenen Text (`seo.pinterest_de`): Titel „Motiv – Stickdatei/FSL Stickdatei/ITH Stickdatei für die Stickmaschine“ ohne doppelte Wörter aus dem Namen, Beschreibung = erster Satz des Artikels, Rahmengrößen, „Sofort-Download von Elfenidee – elfenidee.com“, Hashtags `#stickdatei #maschinensticken` plus Themen.
+- Das Docker-Image enthält jetzt `pinterest/` (vorher fehlte der Ordner im Image: `aktiv: true` wäre auf dem Server nie angekommen).
+
+## Saison-Kalender für die Pin-Reihenfolge (seit 20.12.2026)
+
+Wunsch Clemens (20.12.2026): Saisonmotive dann pinnen, wenn auf Pinterest danach gesucht wird. Die Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest (Zeiträume ungeprüft, nach Erfahrungswerten).
+
+- `pinterest/<shop>.yml: saisons` ordnet Boards ein Zeitfenster zu: Herbst & Halloween 15.08.–31.10., Weihnachten 01.10.–20.12., Ostern 8 Wochen bis 3 Tage vor Ostersonntag (beweglich: `ostern-56` bis `ostern-3`). Alle anderen Boards sind ganzjährig.
+- Der Dienst schreibt das Fenster als `saison` in `pin.json` und frischt es in jeder Runde in den Entwürfen auf (`dienst.entwuerfe_auffrischen`): Änderungen am Kalender brauchen kein neues Video.
+- n8n „Pin wählen“ (`n8n/src/pinterest_waehlen.js`):
+  - Artikel außerhalb ihres Fensters warten (kein Weihnachtsmotiv im Mai).
+  - Die Artikel einer laufenden Saison werden **gleichmäßig** über das Fenster verteilt: heute ist die Saison dran, wenn sie hinter dem Plan liegt (übrige Artikel / übrige Tage ≥ alle / alle Tage). Gezählt werden dafür die im laufenden Fenster schon geposteten (`gepostet/<slug>.json: saison`). Bei zwei Saisons zugleich (Oktober) zuerst die früher endende.
+  - Sonst ein ganzjähriger Artikel; gibt es keinen mehr, doch ein Saisonartikel (kein leerer Tag).
+  - Innerhalb einer Gruppe gilt die **Reihenfolge in `freigabe.txt`** (vorher alphabetisch). Ein Vorschlag nach Umsatz liegt bei Clemens (`freigabe-vorschlag.txt`, nur Slugs, nicht im Repo).
+- Simulation mit dem echten Code (259 Pins, alle freigegeben, Start 15.01.2027): Ostern 28 Pins über Februar und März verteilt, dazwischen ganzjährige; ganzjährige sind Ende Juni aufgebraucht; Herbst 15.08.–30.09., Weihnachten 01.10.–02.12. täglich. **Lücken ohne Pin:** Juli bis Mitte August und ab Dezember (zusammen rund 100 Tage). Grund: 259 Pins reichen bei einem Pin am Tag nicht für ein Jahr. Deshalb (Clemens 20.12.2026) die nächsten 120 Motive aus `ohne:` dazugenommen: mit 379 Pins bleiben im selben Zeitraum 2 Tage ohne Pin (Januar 2028), 16 Saisonmotive warten aufs nächste Jahr. Jeder Monat hat 30–31 Pins; Oktober 23 Herbst und 8 Weihnachten, November nur Weihnachten.
+- Workflow neu bauen (`python3 n8n/bauen.py`) und in n8n importieren; „Pinterest posten“ ist ohnehin noch nicht importiert.
+
 ## Offene Entscheidungen für Clemens
 
-- ~~Boards und Zuordnung~~ übernommen 20.12.2026; Boards im Konto anlegen (Namen genau wie in `pinterest/elfenidee.yml`).
-- Freigabe über Mail oder Nextcloud-Ordner.
-- Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
-- Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
+- ~~Boards und Zuordnung~~ übernommen und im Konto angelegt (20.12.2026).
+- ~~Freigabe über Mail oder Nextcloud-Ordner~~ gelöst über `jobs/pinterest/freigabe.txt` (siehe „Workflow Pinterest posten“).
+- Uhrzeit des Pins: im Workflow 19:10 MEZ (`n8n/bauen.py: PIN_SHOPS`), Bestätigung durch Clemens offen.
+- ~~Reel für Pinterest~~ entschieden (Clemens, 20.12.2026): **ruhig, ohne Ton, bildfüllend 9:16, Sticksimulation wo möglich**. Siehe „Reel 9:16“.
+- Eigene Pin-Texte: erste 20 in `pinterest/texte/elfenidee.yml` (20.12.2026), Durchsicht durch Clemens offen; danach die nächsten Lieferungen.
 
 ## Upgrade auf Standard (Formular, 17.12.2026)
 

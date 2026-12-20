@@ -268,7 +268,7 @@ class Produkt:
         return " · ".join(teile)
 
     def hashtags_de(self) -> str:
-        roh = ["Stickdatei", "Stickmaschine", "Embroidery"] + [k for k in self.kategorien if not KATEGORIE_OHNE_HASHTAG_DE.search(k)]
+        roh = ["Stickdatei", "Maschinensticken"] + [k for k in self.kategorien if not KATEGORIE_OHNE_HASHTAG_DE.search(k)]
         if self.ist_gratis_de():
             roh += ["Freebie", "KostenloseStickdatei"]
         tags: list[str] = []
