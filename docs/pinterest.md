@@ -9,7 +9,8 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Baustein | Stand |
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
-| Boards | 🟡 Vorschlag in `pinterest/elfenidee.yml` nach den echten Shop-Kategorien (10 Boards, 19.12.2026), von Clemens zu bestätigen; danach im Konto anlegen |
+| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); im Konto elfenidee noch anzulegen, **ohne** „Gratis-Stickdateien“ (Clemens 20.12.2026: Gratis-Artikel bekommen keine Pins) |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
@@ -53,13 +54,27 @@ python3 -m renderer.pinliste prod1.json prod2.json … --shop elfenidee --anzahl
 
 Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/products?per_page=100&page=N`, öffentliche Daten). Die Seite zeigt je Board die Zahl der Artikel mit Beispielen und für `--anzahl` Artikel (reihum aus allen Boards) Titel, Beschreibung, Alt-Text und Link mit Zeichenzahl, so wie sie in `pin.json` stünden. Artikel, deren Texte die Grenzen reißen, stehen am Ende (Stand 19.12.2026: keiner von 465).
 
+**Boards prüfen:** `python3 -m renderer.boardseite prod1.json … --shop elfenidee --ziel boards.html` erzeugt eine Seite mit allen Artikeln nach Board (Vorschaubild, Name, Themenkategorien). Im Browser lassen sich Boards umbenennen, Artikel einzeln verschieben und neue Boards anlegen; unten steht der fertige Block für `pinterest/<shop>.yml` zum Kopieren. Der Stand bleibt im Browser (localStorage), die Seite sendet nichts.
+
+**Schwach verkaufte Artikel ausschließen** (Wunsch Clemens, 19.12.2026): `--umsatz umsatz-elfenidee.tsv --stand <Exportdatum>` (Export wie bei emborado aus `wp_wc_order_product_lookup`, abgeschlossene und laufende Bestellungen, netto; die Datei bleibt außerhalb des Repos). Maß ist der mittlere Jahresumsatz seit der Veröffentlichung (Teiljahre anteilig, mindestens ein halbes Jahr). Auf der Seite:
+- Grenze „die besten N“ (Voreinstellung 180) oder „ab X € im Jahr“; Gratis-Artikel und Artikel unter 6 Monaten wahlweise immer dabei.
+- Größen-Duplikate (gleicher Name ohne Größenangabe, 34 Motive am 19.12.2026) zählen zusammen; den Pin bekommt der umsatzstärkste Artikel der Gruppe.
+- Jede Karte hat ein Häkchen „Pin“ für Ausnahmen von Hand.
+- Ergebnis ist die Liste `ohne:` (nur Slugs) in `pinterest/<shop>.yml`. Für diese Artikel rendert der Dienst kein Reel und legt keine `pin.json` an. Neue Artikel stehen nicht in der Liste und bekommen also einen Pin.
+- Stand 17.12.2026: Median 23 €/Jahr, Rang 180 bei 34 €/Jahr, Rang 250 bei 21 €/Jahr. „Die besten 180“ ergibt mit Gratis- und neuen Artikeln 196 Pins (bei einem Pin am Tag rund 7 Monate).
+- Die Seite zeigt Umsätze: sie bleibt bei Clemens, nie ins Repo oder ins Netz.
+
+**Fingerabdruck:** Bei `aktiv: true` zählt je Artikel nur sein eigener Teil der Pinterest-Einstellung (Reel ja/nein, sein Board). Ein Ausschluss oder ein anderes Board für andere Artikel rendert diesen Artikel nicht neu.
+
+**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Wie die ganze Pinterest-Einstellung zählt er nur bei `aktiv: true` zum Fingerabdruck.
+
 **Board-Zuordnung:** `pinterest/<shop>.yml: boards` bildet Shop-Kategorien auf Boardnamen ab; die **Reihenfolge ist der Vorrang** (seit 19.12.2026; vorher entschied die zufällige Reihenfolge der Kategorien am Artikel). Gedankenstrich und Bindestrich gelten als gleich (Store API liefert „-“). Anlässe wie Muttertag stehen zuletzt, weil der Shop viele Blumen und Tiere auch dort einordnet.
 
 Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & Halloween 67, Tiere 51, Ostern 49, Stickdateien (Rest) 45, Blumen & Pflanzen 41, Kelten & Ornamente 26, Feste & Anlässe 16, Gratis-Stickdateien 9.
 
 ## Offene Entscheidungen für Clemens
 
-- Boards und Zuordnung Artikel → Board: Vorschlag in `pinterest/elfenidee.yml` bestätigen oder ändern (Namen, Zusammenlegungen, Reihenfolge).
+- ~~Boards und Zuordnung~~ übernommen 20.12.2026; Boards im Konto anlegen (Namen genau wie in `pinterest/elfenidee.yml`).
 - Freigabe über Mail oder Nextcloud-Ordner.
 - Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.

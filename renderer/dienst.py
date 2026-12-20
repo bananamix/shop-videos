@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import html
 import json
 import os
 import re
@@ -63,12 +64,16 @@ def _kategorie_schluessel(name: str) -> str:
     return " ".join(str(name).replace("\u2013", "-").replace("\u2014", "-").lower().split())
 
 
-def board_waehlen(kategorien: list[str], einstellung: dict) -> str:
-    """Boardname nach der ersten Zeile in `boards`, deren Kategorie der Artikel hat, sonst standard_board (kann leer sein).
+def board_waehlen(kategorien: list[str], einstellung: dict, slug: str = "") -> str:
+    """Boardname: zuerst `artikel` (Slug -> Board, einzeln festgelegt), dann die erste Zeile in `boards`, deren Kategorie
+    der Artikel hat, sonst standard_board (kann leer sein).
 
     Maßgeblich ist die Reihenfolge in pinterest/<shop>.yml (Vorrang, z. B. Weihnachten vor Tiere), nicht die Reihenfolge
     der Kategorien am Artikel: die ist zufällig.
     """
+    einzeln = (einstellung.get("artikel") or {}).get(slug) if slug else None
+    if einzeln:
+        return str(einzeln)
     vorhanden = {_kategorie_schluessel(k) for k in kategorien}
     for kategorie, board in (einstellung.get("boards") or {}).items():
         if _kategorie_schluessel(kategorie) in vorhanden:
@@ -76,15 +81,36 @@ def board_waehlen(kategorien: list[str], einstellung: dict) -> str:
     return str(einstellung.get("standard_board") or "")
 
 
+def pin_ausgeschlossen(slug: str, einstellung: dict) -> bool:
+    """`ohne:` in pinterest/<shop>.yml: Artikel ohne Pin (z. B. schwacher Umsatz, Größen-Duplikat; Clemens 19.12.2026)."""
+    return slug in set(einstellung.get("ohne") or [])
+
+
+def pinterest_fuer_artikel(daten: dict, einstellung: dict) -> dict | None:
+    """Was von der Pinterest-Einstellung in Video und pin.json dieses Artikels eingeht (für den Fingerabdruck).
+
+    Nur der eigene Teil: ein anderes Board oder ein Ausschluss anderer Artikel rendert diesen Artikel nicht neu.
+    """
+    if not einstellung.get("aktiv"):
+        return None
+    slug = daten.get("slug", "")
+    if pin_ausgeschlossen(slug, einstellung):
+        return {"reel": False}
+    kategorien = [html.unescape(k.get("name", "")) for k in daten.get("categories", [])]
+    return {"reel": True, "board": board_waehlen(kategorien, einstellung, slug)}
+
+
 def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict) -> dict | None:
     """Inhalt von pin.json; None, wenn Reel oder Pin-Texte fehlen. Veröffentlicht wird nichts (n8n nach Freigabe)."""
+    if pin_ausgeschlossen(produkt.slug, einstellung):
+        return None
     reel = seo.get("dateien", {}).get("reel", {})
     pin = seo.get("pinterest") or {}
     if not (reel.get("video") and reel.get("poster") and pin.get("titel") and pin.get("link")):
         return None
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
             "alt_text": pin.get("alt_text", ""), "link": pin["link"], "video": reel["video"], "poster": reel["poster"],
-            "board": board_waehlen(produkt.kategorien, einstellung)}
+            "board": board_waehlen(produkt.kategorien, einstellung, produkt.slug)}
 
 
 # --- Hilfen ------------------------------------------------------------------
@@ -161,8 +187,8 @@ def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None, m_hash: str
         "vorlagen": v_hash if v_hash is not None else vorlagen_hash(shop),
         "stand": RENDER_STAND,
     }
-    pin = pinterest_einstellung(shop)
-    if pin.get("aktiv"):        # nur bei aktivem Pinterest: sonst bleibt der bisherige Fingerabdruck
+    pin = pinterest_fuer_artikel(daten, pinterest_einstellung(shop))
+    if pin is not None:         # nur bei aktivem Pinterest: sonst bleibt der bisherige Fingerabdruck
         relevant["pinterest"] = pin
     if m_hash is not None:      # nur mit Medien im Fingerabdruck: alle anderen Artikel behalten ihren bisherigen Wert
         relevant["medien"] = m_hash
@@ -245,7 +271,8 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
             for alt in (arbeit / slug, jobs / "fertig" / slug, jobs / "fehler" / slug):
                 shutil.rmtree(alt, ignore_errors=True)
             einstellung = pinterest_einstellung(shop)
-            formate = FORMATE + ("reel",) if einstellung.get("aktiv") else FORMATE
+            mit_reel = einstellung.get("aktiv") and not pin_ausgeschlossen(slug, einstellung)
+            formate = FORMATE + ("reel",) if mit_reel else FORMATE
             m = verarbeiten(ordner, shop, datum or dt.date.today(), arbeit, formate,
                             medien / slug if medien is not None else None)
             seo = lies_json(arbeit / slug / "seo.json", {})
