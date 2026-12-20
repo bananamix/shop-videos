@@ -8,6 +8,9 @@
 #   - Image shop-video-renderer:<commit des Checkouts> gebaut
 #   - Zuordnung vorhanden: ~/zuordnung-<shop>-neu/liste.json und ~/zuordnung-<shop>-neu/artikel/<slug>/produkt.json (renderer.zuordnung)
 # NUR_NEU=1: Zusatzbilder und Motivwahl aus dem letzten Lauf behalten (spart rund 15 Minuten), nur Medienordner, Eingang und Rendern neu.
+# REEL=1: zusätzlich das Pinterest-Reel 9:16 rendern (Pinterest nur für diesen Lauf aktiv, über eine Kopie von
+#   pinterest/<shop>.yml mit "aktiv: true"; Artikel unter "ohne:" bekommen kein Reel). Nichts wird gepostet: Reel, Poster
+#   und pin.json bleiben in jobs/fertig/ des Prüfordners.
 # Ergebnis: ~/sv-probe-<shop>/videos/<datei>.mp4 und slugs.tsv; Standbilder (6 je Video) in standbilder/<slug>/.
 SHOP=$1; S=$2
 [ -n "$SHOP" ] && [ -n "$S" ] || { echo "Aufruf: bash scripts/probe-shop.sh <shop> <slug,slug,…>"; exit 1; }
@@ -104,8 +107,14 @@ done
 chmod -R a+rwX jobs
 echo "Im Eingang: $(ls jobs/eingang | wc -l)"
 echo "$(date +%T) == Rendern (Shop $SHOP) =="
+PIN=()
+if [ -n "$REEL" ]; then
+  sed 's/^aktiv: false/aktiv: true/' "$REPO/pinterest/$SHOP.yml" > pinterest-$SHOP.yml
+  grep -q '^aktiv: true' pinterest-$SHOP.yml || { echo "REEL: pinterest/$SHOP.yml ohne Zeile 'aktiv:'"; exit 1; }
+  chmod a+r pinterest-$SHOP.yml; PIN=(-v "$P/pinterest-$SHOP.yml":/app/pinterest/$SHOP.yml:ro); echo "mit Reel 9:16 (Pinterest)"
+fi
 sudo_da
-sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v "$P/jobs":/jobs -v "$P/medien":/medien:ro shop-video-renderer:$C \
+sudo docker run --rm --network none -u 1000:1000 --cpus 3 -v "$P/jobs":/jobs -v "$P/medien":/medien:ro "${PIN[@]}" shop-video-renderer:$C \
   python3 -m renderer.dienst /jobs --shop $SHOP --medien /medien --einmal 2>&1 | tail -150 > render.log
 echo "fertig: $(ls jobs/fertig 2>/dev/null | wc -l), fehler: $(ls jobs/fehler 2>/dev/null | wc -l)"
 find jobs/fertig -name '*.mp4' -exec sh -c 'cp "$1" videos/ && printf "%s\t%s\n" "$(basename "$1")" "$(basename $(dirname "$1"))" >> videos/slugs.tsv' _ {} \;

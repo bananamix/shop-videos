@@ -79,6 +79,8 @@ Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & H
 - Fotos füllen das Hochformat: Ausschnitt aus dem quadratischen Shopfoto mit langsamer seitlicher Kamerafahrt (`clip.kamera_hoch`), kein Quadrat mehr auf unscharfem Hintergrund. Titel und Band unten über dem freien Rand (`REEL_UNTEN_FREI`), damit sie das Motiv nicht verdecken.
 - Hat der Artikel einen Medienordner mit Stickdatei (`renderer.medien`, wie beim Galerie-Video), zeigt auch das Reel die Sticksimulation: das Motiv entsteht Stich für Stich auf Leinen und blendet am Ende ins Foto über. Ohne Medienordner nur Fotos.
 - Ton: das Reel bleibt stumm (Clemens 20.12.2026), auch wenn der Artikel ein Nähvideo oder den Nähmaschinenton hat. `stil.yml: reel_ton: true` schaltet den Ton fürs Reel ein (für Instagram später).
+- Kundenbewertung: Hat der Artikel eine passende 5-Sterne-Bewertung (`medien/<slug>/bewertung.yml`, wie im Galerie-Video), zeigt auch das Reel die Zitat-Karte vor dem Abschluss; das Reel wird dadurch länger (Probe: 43 statt 32 s). Artikel ohne Bewertung (z. B. Hippie-Erdmännchen) haben keine Karte. 277 der 385 gepinnten Artikel haben eine passende Bewertung (Stand 20.12.2026).
+- **Probe auf dem Server** mit echten Stickdateien und Bewertungen: `REEL=1 bash scripts/probe-shop.sh elfenidee <slugs>` rendert Galerie-Video und Reel in einen Prüfordner, Pinterest ist dabei nur für diesen Lauf aktiv, nichts wird gepostet.
 - Geprüft an einem Testartikel mit erfundener Stickdatei (1080×1920, stumm); am echten Motiv sieht Clemens es erst im ersten Entwurf.
 
 ## Pin-Texte (seit 20.12.2026)
