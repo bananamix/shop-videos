@@ -9,7 +9,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Baustein | Stand |
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
-| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); im Konto elfenidee noch anzulegen, **ohne** „Gratis-Stickdateien“ (Clemens 20.12.2026: Gratis-Artikel bekommen keine Pins) |
+| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); 8 Themen-Boards im Konto elfenidee anzulegen, **ohne** „Gratis-Stickdateien“ (Clemens 20.12.2026: Gratis-Artikel bekommen keine Pins); Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins) |
 | Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |

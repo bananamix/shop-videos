@@ -7,7 +7,8 @@ aktiv: false
 # deren Kategorie der Artikel hat, gewinnt (Weihnachts-Rentier → Weihnachten, nicht Tiere). Sonst standard_board.
 # Nach den Kategorien des Shops (Store API, 465 Artikel), vorgeschlagen 19.12.2026, von Clemens übernommen 20.12.2026.
 # Zahl = Artikel je Board bei dieser Reihenfolge (Stand 19.12.2026).
-standard_board: Stickdateien                                     # 45 (u. a. Doodles, Urlaub, Länder, ITH, Essen)
+# Sammel-Board = die vorhandene öffentliche Pinnwand (676 Pins, Clemens 20.12.2026), Name genau wie bei Pinterest
+standard_board: Stickdateien - Machine Embroidery Design        # 45 Artikel, 21 davon mit Pin (u. a. Doodles, Urlaub, Länder)
 boards:
   "Kostenlose Stickdateien - Kostproben": Gratis-Stickdateien    # 9
   Weihnachten: Weihnachten                                       # 87
