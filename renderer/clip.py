@@ -426,11 +426,8 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
             c["basis"] = Image.blend(c["basis"].filter(ImageFilter.GaussianBlur(22)).convert("RGB"),
                                      Image.new("RGB", c["basis"].size, (24, 24, 28)), 0.38)
             c["karte"] = _zitat_ebene(z, sz.zitat, 640 if fmt == "galerie" else 700)
-        if sz.art == "hook" and sz.zeilen:
-            if fmt == "reel":
-                c["titel"] = z.textblock(sz.zeilen[0], b - 2 * REEL_RECHTS_FREI, 76)
-            else:
-                c["band"] = z.band(sz.zeilen[0], 64, b - 120)
+        if sz.art == "hook" and sz.zeilen:     # Titel im Band wie die Infozeilen: auf unruhigen Fotos lesbar (Clemens 20.12.2026)
+            c["band"] = z.band(sz.zeilen[0], 64, b - 120 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         elif sz.art == "info" and sz.zeilen:
             c["band"] = z.band(sz.zeilen[0], 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         elif sz.art == "ende":
@@ -489,18 +486,6 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
         else:
             y = h - REEL_UNTEN_FREI - band.height
         rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), int(y + hub)))
-    if "titel" in c:
-        zeilen, font = c["titel"]
-        ebene = Image.new("RGBA", (b, h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(ebene)
-        zh = int(font.size * 1.2)
-        # unten wie die Infozeilen: oben sitzt im Vollbild meist der Kopf des Motivs
-        y = h - REEL_UNTEN_FREI - zh * len(zeilen)
-        for zl in zeilen:
-            d.text(((b - font.getlength(zl)) / 2, y + hub), zl, font=font, fill=(255, 255, 255, 255),
-                   stroke_width=3, stroke_fill=(16, 66, 64, 255))
-            y += zh
-        rahmen.alpha_composite(mit_alpha(ebene, p))
     return rahmen.convert("RGB")
 
 
