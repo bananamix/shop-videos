@@ -10,12 +10,12 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
 | Boards | ✅ 8 Themen-Boards im Konto elfenidee angelegt (20.12.2026), Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins); kein Board „Gratis-Stickdateien“ (Gratis-Artikel ohne Pins) |
-| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, **379 Pins**, mit Saison-Kalender ein Jahr ohne Lücken |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, 379 Pins; dazu 7 Gratis-Kostproben (Clemens 20.12.2026): `ohne:` 79, **386 Pins** |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
-| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 379 (20.12.2026), Durchsicht durch Clemens offen |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 47 von 386 (20.12.2026, Lieferung 1 und 2 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
@@ -95,7 +95,8 @@ Die automatischen Texte wiederholten den Artikeltext und Angaben wie „Stickdat
 
 Wunsch Clemens (20.12.2026): Saisonmotive dann pinnen, wenn auf Pinterest danach gesucht wird. Die Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest (Zeiträume ungeprüft, nach Erfahrungswerten).
 
-- `pinterest/<shop>.yml: saisons` ordnet Boards ein Zeitfenster zu: Herbst & Halloween 15.08.–31.10., Weihnachten 01.10.–20.12., Ostern 8 Wochen bis 3 Tage vor Ostersonntag (beweglich: `ostern-56` bis `ostern-3`). Alle anderen Boards sind ganzjährig.
+- `pinterest/<shop>.yml: saisons` ordnet Boards ein Zeitfenster zu: Herbst & Halloween 15.07.–10.10., Weihnachten 15.09.–15.12. (beide nach Pinterest Trends, siehe unten), Ostern 8 Wochen bis 3 Tage vor Ostersonntag (beweglich: `ostern-56` bis `ostern-3`). Alle anderen Boards sind ganzjährig.
+- `saison_artikel` (Slug → `{name, von, bis}`) geht vor das Board: Hippie-Schweinchen als Glücksschwein zu Silvester (25.11.–31.12.), Schneeflocken-Kostprobe im Winter (01.11.–31.01.).
 - Der Dienst schreibt das Fenster als `saison` in `pin.json` und frischt es in jeder Runde in den Entwürfen auf (`dienst.entwuerfe_auffrischen`): Änderungen am Kalender brauchen kein neues Video.
 - n8n „Pin wählen“ (`n8n/src/pinterest_waehlen.js`):
   - Artikel außerhalb ihres Fensters warten (kein Weihnachtsmotiv im Mai).
@@ -104,6 +105,23 @@ Wunsch Clemens (20.12.2026): Saisonmotive dann pinnen, wenn auf Pinterest danach
   - Innerhalb einer Gruppe gilt die **Reihenfolge in `freigabe.txt`** (vorher alphabetisch). Ein Vorschlag nach Umsatz liegt bei Clemens (`freigabe-vorschlag.txt`, nur Slugs, nicht im Repo).
 - Simulation mit dem echten Code (259 Pins, alle freigegeben, Start 15.01.2027): Ostern 28 Pins über Februar und März verteilt, dazwischen ganzjährige; ganzjährige sind Ende Juni aufgebraucht; Herbst 15.08.–30.09., Weihnachten 01.10.–02.12. täglich. **Lücken ohne Pin:** Juli bis Mitte August und ab Dezember (zusammen rund 100 Tage). Grund: 259 Pins reichen bei einem Pin am Tag nicht für ein Jahr. Deshalb (Clemens 20.12.2026) die nächsten 120 Motive aus `ohne:` dazugenommen: mit 379 Pins bleiben im selben Zeitraum 2 Tage ohne Pin (Januar 2028), 16 Saisonmotive warten aufs nächste Jahr. Jeder Monat hat 30–31 Pins; Oktober 23 Herbst und 8 Weihnachten, November nur Weihnachten.
 - Workflow neu bauen (`python3 n8n/bauen.py`) und in n8n importieren; „Pinterest posten“ ist ohnehin noch nicht importiert.
+
+## Pinterest Trends (geprüft von Clemens, 20.12.2026)
+
+Region Deutschsprachiger Raum (DE, AT, CH), Dezember 2025 bis Dezember 2026, Interesse je Woche (0–100):
+
+| Suchwort | Ergebnis | Folge |
+|---|---|---|
+| stickdatei | Vorschläge nur „stickdatei kostenlos“, „stickdatei free“, „stickdatei freebie kostenlos“ | Gratis-Kostproben doch pinnen, Titel „Stickdatei kostenlos: …“ |
+| stickdatei kostenlos | ganzjährig, stark schwankend | – |
+| sticken | ganzjährig hoch (65–100) | Hashtag `#sticken` statt `#maschinensticken` |
+| maschinensticken, bollenhut | keine Daten (zu selten gesucht) | aus Hashtags und Titeln genommen |
+| herbstdeko | Anstieg ab Juli, Höhepunkt Anfang September, Ende Oktober vorbei | Fenster Herbst 15.07.–10.10. |
+| christbaumschmuck, wichtel, weihnachtsdeko | Anstieg ab September, Höhepunkt Ende November | Fenster Weihnachten 15.09.–15.12. |
+| glücksschwein | Höhepunkt um Neujahr | `saison_artikel` Silvester |
+| brotbeutel nähen | ganzjährig | Titel „Brotbeutel nähen und besticken …“ |
+
+Gratis-Kostproben (Clemens 20.12.2026): 7 von 9 mit Pin; „Heftrahmen“ (Datenblatt als Bild) und „Herz-Schnittmuster“ (PDF) nicht. Kein eigenes Gratis-Board: die Kostproben folgen ihren Themen, weihnachtliche kommen also in der Weihnachtssaison. Simulation (386 Pins, Gratis zuerst freigegeben, Start 15.01.2027): kein Tag ohne Pin, 21 Saisonmotive warten aufs nächste Jahr.
 
 ## Offene Entscheidungen für Clemens
 

@@ -287,12 +287,22 @@ class TestPinterest(Basis):
         with self.assertRaises(ValueError):
             dienst.saison_fuer_board("Kaputt", einst)
 
+    def test_saison_je_artikel(self):
+        einst = {"saisons": {"Tiere": {"von": "03-01", "bis": "05-01"}},
+                 "saison_artikel": {"schwein": {"name": "Silvester", "von": "11-25", "bis": "12-31"}}}
+        self.assertEqual(dienst.saison_fuer("schwein", "Tiere", einst), {"name": "Silvester", "von": "11-25", "bis": "12-31"})
+        self.assertEqual(dienst.saison_fuer("hase", "Tiere", einst)["name"], "Tiere")
+        self.assertIsNone(dienst.saison_fuer("hase", "Kinder", einst))
+
     def test_saisons_in_der_einstellung(self):
         einst = dienst.pinterest_einstellung("elfenidee")
         boards = set(einst["boards"].values()) | {einst.get("standard_board")}
         for name in einst.get("saisons") or {}:
             self.assertIn(name, boards, f"saisons: Board {name} gibt es in boards nicht")
             self.assertIsNotNone(dienst.saison_fuer_board(name, einst))
+        for slug in einst.get("saison_artikel") or {}:
+            self.assertNotIn(slug, einst.get("ohne") or [], f"saison_artikel: {slug} hat keinen Pin")
+            self.assertIsNotNone(dienst.saison_fuer(slug, "", einst))
 
     def test_fingerabdruck_nur_bei_aktivem_pinterest(self):
         a = produkt(1, "a")

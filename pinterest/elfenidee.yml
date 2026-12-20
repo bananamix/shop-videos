@@ -10,7 +10,6 @@ aktiv: false
 # Sammel-Board = die vorhandene öffentliche Pinnwand (676 Pins, Clemens 20.12.2026), Name genau wie bei Pinterest
 standard_board: Stickdateien - Machine Embroidery Design        # 45 Artikel, 21 davon mit Pin (u. a. Doodles, Urlaub, Länder)
 boards:
-  "Kostenlose Stickdateien - Kostproben": Gratis-Stickdateien    # 9
   Weihnachten: Weihnachten                                       # 87
   Ostern: Ostern                                                 # 49
   Halloween: Herbst & Halloween                                  # 67 zusammen mit Herbst
@@ -27,14 +26,19 @@ boards:
   Muttertag: Feste & Anlässe
   Vatertag: Feste & Anlässe
 # Saison-Kalender für die Pin-Reihenfolge (Clemens 20.12.2026): Board -> Zeitfenster (MM-TT, Ostern beweglich als
-# ostern-TAGE / ostern+TAGE). Pinterest-Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest (ungeprüft).
+# ostern-TAGE / ostern+TAGE). Pinterest-Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest; Herbst und
+# Weihnachten nach Pinterest Trends (Deutschsprachiger Raum, Dez. 2025–Dez. 2026, geprüft von Clemens 20.12.2026).
 # n8n „Pin wählen“: zuerst Artikel, deren Fenster läuft (das früher endende zuerst), dann ganzjährige Boards in der
 # Reihenfolge von freigabe.txt; Artikel außerhalb ihres Fensters warten aufs nächste Jahr. Ändern braucht kein neues
 # Video: der Dienst schreibt das Fenster in jeder Runde in die Entwürfe (pin.json: saison).
 saisons:
-  Herbst & Halloween: {von: "08-15", bis: "10-31"}
-  Weihnachten: {von: "10-01", bis: "12-20"}
+  Herbst & Halloween: {von: "07-15", bis: "10-10"}     # herbstdeko: Anstieg ab Juli, Höhepunkt Anfang September
+  Weihnachten: {von: "09-15", bis: "12-15"}            # christbaumschmuck, wichtel: Anstieg ab September, Höhepunkt Ende November
   Ostern: {von: "ostern-56", bis: "ostern-3"}
+# Saison für einzelne Artikel (Slug -> {name, von, bis}), geht vor `saisons` (Board):
+saison_artikel:
+  stickdatei-hippie-schweinchen: {name: Silvester, von: "11-25", bis: "12-31"}   # glücksschwein: Höhepunkt um Neujahr
+  stickdatei-flocke-klein-kostprobe: {name: Winter, von: "11-01", bis: "01-31"}
 # Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`. Prüfseite: python3 -m renderer.boardseite
 artikel: {}
 # Artikel ohne Pin (schwacher Umsatz, Größen-Duplikate; Clemens 19.12.2026). Erzeugt mit der Prüfseite
@@ -42,6 +46,9 @@ artikel: {}
 # Auswahl Clemens 20.12.2026 (Umsatz-Export 17.12.2026): die besten 250 Motive, neue Artikel (unter 6 Monaten) immer,
 # Gratis-Artikel NICHT immer (bestätigt 20.12.2026: keine Pins für Gratis, Board „Gratis-Stickdateien“ wird nicht angelegt),
 # Größen-Duplikate zusammengelegt -> 206 ohne Pin, 259 Pins.
+# Gratis doch pinnen (Clemens 20.12.2026, nach Pinterest Trends: zu „stickdatei“ schlägt Pinterest nur „kostenlos“/„free“
+# vor): 7 Kostproben dazu; ohne Pin bleiben „Heftrahmen“ (Datenblatt als Bild) und „Herz-Schnittmuster“ (PDF, keine
+# Stickdatei). Kein eigenes Gratis-Board: die Kostproben folgen ihren Themen (Weihnachten …), sonst standard_board.
 # Erweitert Clemens 20.12.2026 („mehr Artikel freigeben“): die nächsten 120 Motive nach Jahresumsatz (ohne Gratis und
 # Größen-Duplikate), damit bei 1 Pin/Tag mit Saison-Kalender ein Jahr ohne Lücken reicht -> 86 ohne Pin, 379 Pins.
 ohne:
@@ -52,10 +59,8 @@ ohne:
   - appli-fledermaus-mond1010
   - batik-mandala-20x20
   - christbaumkerze-gross
-  - christbaumkugel-kostprobe
   - drei-katzen-cartoon-2030
   - flieder-10x10
-  - frohes-fest-stickdatei-kostprobe
   - fruehlingsgnom-mini-set-10x10
   - fsl-3d-sternblumetriqueta-set-1010
   - hasen-wiese1830
@@ -74,8 +79,6 @@ ohne:
   - ith-kritzelhund-schlafen-anhaenger-1010-kopie
   - ith-kritzelhund-spielen-anhaenger-1010
   - ith-lichtbeutel-16x26-oder-15x25
-  - ith-stern-anhaenger-kostprobe
-  - ith-tannenbaum-kostprobe
   - ith-untersetzer-lilly-fussball
   - jimmys-geometrie
   - keltischer-knoten-01-redwork
@@ -103,7 +106,6 @@ ohne:
   - rosenvoegel-1318-farbig
   - rosenvoegel-art-1010
   - sonnenblumen-1830-2020
-  - stickdatei-flocke-klein-kostprobe
   - stickdatei-flockentanz-1010
   - stickdatei-flockentanz-2030
   - stickdatei-halloween-geister-1010
@@ -111,7 +113,6 @@ ohne:
   - stickdatei-herzkritzelei-1010
   - stickdatei-herzspiel-1318
   - stickdatei-herzspiel-2020
-  - stickdatei-hund-im-socken-kostprobe
   - stickdatei-ith-vampir-untersetzer
   - stickdatei-kritzelrahmen-set-10x10
   - stickdatei-lace-christbaumhaenger2
@@ -125,7 +126,6 @@ ohne:
   - stickdatei-wolly-tannenbaum1010
   - stickmuster-set-baby-1010
   - stiefmuetterchen-1010
-  - tannenbaum-freebie-aus-dem-stickstoff-magazin
   - teddy-engel-10x10
   - tribal-fledermaus-1318
   - weihnachtselfen-set-1313
