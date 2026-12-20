@@ -216,6 +216,42 @@ def kamera(basis: Image.Image, t: float, kante: int, bewegung: tuple) -> Image.I
     return basis.resize((kante, kante), Image.BILINEAR, box=(cx, cy, cx + seite, cy + seite))
 
 
+def kamera_hoch(basis: Image.Image, t: float, groesse: tuple[int, int], bewegung: tuple) -> Image.Image:
+    """Bildfüllender Ausschnitt im Hochformat aus dem quadratischen Foto (Reel 9:16, Pinterest).
+
+    Zoom und Höhe wie `kamera`; waagerecht läuft die Kamera immer langsam über das Motiv (von 0,25 nach 0,75 der freien
+    Breite oder umgekehrt), damit vom quadratischen Foto im schmalen Ausschnitt nach und nach alles zu sehen ist.
+    """
+    b, h = groesse
+    z0, z1, (x0, y0), (x1, y1) = bewegung
+    e = weich(t)
+    z = z0 + (z1 - z0) * e
+    seite_h = basis.width / z
+    seite_b = seite_h * b / h
+    xa, xe = (0.25, 0.75) if x1 >= x0 else (0.75, 0.25)
+    cx = (xa + (xe - xa) * e) * (basis.width - seite_b)
+    cy = (y0 + (y1 - y0) * e) * (basis.width - seite_h)
+    return basis.resize((b, h), Image.BILINEAR, box=(cx, cy, cx + seite_b, cy + seite_h))
+
+
+def leinen_hoch(groesse: tuple[int, int], sim_kante: int) -> Image.Image:
+    """Leinen für das ganze Hochformat, im selben Maßstab wie der Hintergrund der Sticksimulation (600 px → sim_kante)."""
+    from .prototyp import leinen
+    b, h = groesse
+    f = 600 / sim_kante
+    return leinen((round(b * f), round(h * f))).resize((b, h), Image.BILINEAR)
+
+
+def weicher_rand(groesse: tuple[int, int], rand: int) -> Image.Image:
+    """Maske mit weich auslaufendem Rand, damit die quadratische Simulation ohne Kante im Leinen liegt."""
+    b, h = groesse
+    m = Image.new("L", (b, h), 255)
+    d = ImageDraw.Draw(m)
+    for i in range(rand):
+        d.rectangle([i, i, b - 1 - i, h - 1 - i], outline=int(255 * i / rand))
+    return m
+
+
 def unscharf_hintergrund(bild: Image.Image, groesse: tuple[int, int]) -> Image.Image:
     b, h = groesse
     s = max(b, h)
@@ -390,8 +426,6 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
             c["basis"] = Image.blend(c["basis"].filter(ImageFilter.GaussianBlur(22)).convert("RGB"),
                                      Image.new("RGB", c["basis"].size, (24, 24, 28)), 0.38)
             c["karte"] = _zitat_ebene(z, sz.zitat, 640 if fmt == "galerie" else 700)
-        if fmt == "reel":
-            c["hg"] = unscharf_hintergrund(sz.bild, (b, h))
         if sz.art == "hook" and sz.zeilen:
             if fmt == "reel":
                 c["titel"] = z.textblock(sz.zeilen[0], b - 2 * REEL_RECHTS_FREI, 76)
@@ -410,24 +444,31 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
         return deckend(Image.open(io.BytesIO(roh)).convert("RGB"), (b, h))
     if sz.art == "stick":       # Motiv entsteht Stich für Stich, am Ende Wechsel zum Foto (wie im Prototyp)
         from .prototyp import deckend, klemmen
-        gestickt = deckend(sz.sim.bild((sek - 0.3) / (STICK_DAUER - 1.3)), (b, h))
+        sim = sz.sim.bild((sek - 0.3) / (STICK_DAUER - 1.3))
+        ruhe = (1.0, 1.0, (0.5, 0.5), (0.5, 0.5))
+        if fmt == "reel":           # Simulation quadratisch mittig im Leinen, das das ganze Hochformat füllt
+            if "leinen" not in c:
+                c["leinen"] = leinen_hoch((b, h), sz.sim.kante)
+                c["maske"] = weicher_rand((b, b), 70)
+            gestickt = c["leinen"].copy()
+            gestickt.paste(sim.resize((b, b), Image.LANCZOS), (0, (h - b) // 2), c["maske"])
+            schluss = kamera_hoch(c["basis"], 0.0, (b, h), ruhe)
+        else:
+            gestickt = deckend(sim, (b, h))
+            schluss = kamera(c["basis"], 0.0, kante, ruhe)
         foto = klemmen((sek - (STICK_DAUER - 0.7)) / 0.5)
         if foto:
-            gestickt = Image.blend(gestickt, kamera(c["basis"], 0.0, kante, (1.0, 1.0, (0.5, 0.5), (0.5, 0.5))), foto)
+            gestickt = Image.blend(gestickt.convert("RGB"), schluss.convert("RGB"), foto)
         return gestickt.convert("RGB")
-    vorder = kamera(c["basis"], t, kante, sz.bewegung)
     if fmt == "galerie":
-        rahmen = vorder.convert("RGBA")
-        bild_y = 0
-    else:
-        rahmen = c["hg"].convert("RGBA")
-        bild_y = int((h - kante) / 2) - 40
-        rahmen.paste(vorder, (0, bild_y))
+        rahmen = kamera(c["basis"], t, kante, sz.bewegung).convert("RGBA")
+    else:                       # Hochformat bildfüllend (Pinterest, 20.12.2026), kein Quadrat mit unscharfem Rand
+        rahmen = kamera_hoch(c["basis"], t, (b, h), sz.bewegung).convert("RGBA")
 
     if sz.art == "zitat":
         from .prototyp import platzieren
         p = weich((sek - 0.1) / 0.5)
-        mitte_y = kante / 2 - 20 if fmt == "galerie" else bild_y + kante / 2
+        mitte_y = kante / 2 - 20 if fmt == "galerie" else h / 2
         platzieren(rahmen, c["karte"], b / 2, mitte_y, -2.0 + (1 - p) * 4, skala=0.86 + 0.14 * p + 0.02 * sek / ZITAT_DAUER,
                    alpha=p)
         return rahmen.convert("RGB")
@@ -444,16 +485,17 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
     if "band" in c:
         band = c["band"]
         if fmt == "galerie":
-            y = bild_y + kante - band.height - GALERIE_UNTEN_FREI
+            y = kante - band.height - GALERIE_UNTEN_FREI
         else:
-            y = min(bild_y + kante - band.height / 2, h - REEL_UNTEN_FREI - band.height)
+            y = h - REEL_UNTEN_FREI - band.height
         rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), int(y + hub)))
     if "titel" in c:
         zeilen, font = c["titel"]
         ebene = Image.new("RGBA", (b, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(ebene)
         zh = int(font.size * 1.2)
-        y = max(REEL_OBEN_FREI, bild_y - zh * len(zeilen) - 50)
+        # unten wie die Infozeilen: oben sitzt im Vollbild meist der Kopf des Motivs
+        y = h - REEL_UNTEN_FREI - zh * len(zeilen)
         for zl in zeilen:
             d.text(((b - font.getlength(zl)) / 2, y + hub), zl, font=font, fill=(255, 255, 255, 255),
                    stroke_width=3, stroke_fill=(16, 66, 64, 255))
@@ -481,15 +523,15 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
             stickdatei: Path | None = None, drehen: int = 0, motiv: str | None = None,
             bewertung: dict | None = None, naehvideo: Path | None = None) -> list[str]:
     """tonquelle: Aufnahme für den Nähmaschinenton (Schleife, Lautstärke angeglichen); ohne sie bleibt der Clip stumm.
-    stickdatei (Datei oder Artikel-ZIP, `drehen` Grad gegen den Uhrzeigersinn): Sticksimulation nach dem Hook (nur Galerie)."""
+    stickdatei (Datei oder Artikel-ZIP, `drehen` Grad gegen den Uhrzeigersinn): Sticksimulation nach dem Hook (Galerie und Reel)."""
     b, h = FORMATE[fmt]
     z = Zeichner(stil, stil_ordner)
     sim = None
-    if stickdatei is not None and fmt == "galerie":
+    if stickdatei is not None:
         from .prototyp import leinen
         from .sticksim import Sticksimulation
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
-    nv_bilder = naehvideo_bilder(naehvideo, kante=max(b, h)) if naehvideo is not None and fmt == "galerie" else None
+    nv_bilder = naehvideo_bilder(naehvideo, kante=max(b, h)) if naehvideo is not None else None
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
                          text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder)
     gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
