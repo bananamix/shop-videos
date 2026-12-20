@@ -30,7 +30,8 @@ artikel: {}
 # Artikel ohne Pin (schwacher Umsatz, Größen-Duplikate; Clemens 19.12.2026). Erzeugt mit der Prüfseite
 # renderer.boardseite --umsatz; hier stehen nur Slugs, nie Umsatzzahlen. Ohne Eintrag bekommt jeder Artikel einen Pin.
 # Auswahl Clemens 20.12.2026 (Umsatz-Export 17.12.2026): die besten 250 Motive, neue Artikel (unter 6 Monaten) immer,
-# Gratis-Artikel NICHT immer, Größen-Duplikate zusammengelegt -> 206 ohne Pin, 259 Pins.
+# Gratis-Artikel NICHT immer (bestätigt 20.12.2026: keine Pins für Gratis, Board „Gratis-Stickdateien“ wird nicht angelegt),
+# Größen-Duplikate zusammengelegt -> 206 ohne Pin, 259 Pins.
 ohne:
   - 3d-drachentriquetra
   - 5005-herzranke
