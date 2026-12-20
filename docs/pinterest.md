@@ -9,7 +9,8 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Baustein | Stand |
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
-| Boards | 🟡 Vorschlag in `pinterest/elfenidee.yml` nach den echten Shop-Kategorien (10 Boards, 19.12.2026), von Clemens zu bestätigen; danach im Konto anlegen |
+| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); im Konto elfenidee noch anzulegen (Gratis-Stickdateien entfällt, solange alle Kostproben in `ohne:` stehen) |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
@@ -73,7 +74,7 @@ Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & H
 
 ## Offene Entscheidungen für Clemens
 
-- Boards und Zuordnung Artikel → Board: Vorschlag in `pinterest/elfenidee.yml` bestätigen oder ändern (Namen, Zusammenlegungen, Reihenfolge).
+- ~~Boards und Zuordnung~~ übernommen 20.12.2026; Boards im Konto anlegen (Namen genau wie in `pinterest/elfenidee.yml`).
 - Freigabe über Mail oder Nextcloud-Ordner.
 - Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
