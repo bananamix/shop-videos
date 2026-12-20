@@ -15,7 +15,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
-| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 87 von 386 (20.12.2026, Lieferung 1 bis 4 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 386 von 386 (20.12.2026, Lieferung 1 bis 19 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
