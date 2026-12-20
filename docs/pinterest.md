@@ -9,7 +9,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Baustein | Stand |
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
-| Boards | 🟡 10 Boards nach den Shop-Kategorien, von Clemens übernommen (20.12.2026); 8 Themen-Boards im Konto elfenidee anzulegen, **ohne** „Gratis-Stickdateien“ (Clemens 20.12.2026: Gratis-Artikel bekommen keine Pins); Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins) |
+| Boards | ✅ 8 Themen-Boards im Konto elfenidee angelegt (20.12.2026), Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins); kein Board „Gratis-Stickdateien“ (Gratis-Artikel ohne Pins) |
 | Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
@@ -74,9 +74,9 @@ Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & H
 
 ## Offene Entscheidungen für Clemens
 
-- ~~Boards und Zuordnung~~ übernommen 20.12.2026; Boards im Konto anlegen (Namen genau wie in `pinterest/elfenidee.yml`).
-- Freigabe über Mail oder Nextcloud-Ordner.
-- Uhrzeit des Pins (Vorschlag abends, in MEZ nennen).
+- ~~Boards und Zuordnung~~ übernommen und im Konto angelegt (20.12.2026).
+- ~~Freigabe über Mail oder Nextcloud-Ordner~~ gelöst über `jobs/pinterest/freigabe.txt` (siehe „Workflow Pinterest posten“).
+- Uhrzeit des Pins: im Workflow 19:10 MEZ (`n8n/bauen.py: PIN_SHOPS`), Bestätigung durch Clemens offen.
 - Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
 
 ## Upgrade auf Standard (Formular, 17.12.2026)
