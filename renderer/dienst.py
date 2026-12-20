@@ -116,17 +116,30 @@ def pin_texte(shop: str) -> dict:
 SAISON_TAG = re.compile(r"^(\d\d-\d\d|ostern[+-]\d{1,3})$")
 
 
+def _saison_pruefen(name: str, fenster: dict | None, anzeigename: str) -> dict:
+    von, bis = str((fenster or {}).get("von", "")), str((fenster or {}).get("bis", ""))
+    if not (SAISON_TAG.match(von) and SAISON_TAG.match(bis)):
+        raise ValueError(f"saisons: {name}: von/bis als MM-TT oder ostern-TAGE, nicht {von!r}/{bis!r}")
+    return {"name": anzeigename, "von": von, "bis": bis}
+
+
 def saison_fuer_board(board: str, einstellung: dict) -> dict | None:
     """Zeitfenster aus `saisons` in pinterest/<shop>.yml ({von, bis} als MM-TT oder ostern±Tage); None = ganzjährig.
 
     Gerechnet wird erst in n8n („Pin wählen“, Datum des Posttags); hier nur nachschlagen und prüfen."""
     for name, fenster in (einstellung.get("saisons") or {}).items():
         if board and _kategorie_schluessel(name) == _kategorie_schluessel(board):
-            von, bis = str((fenster or {}).get("von", "")), str((fenster or {}).get("bis", ""))
-            if not (SAISON_TAG.match(von) and SAISON_TAG.match(bis)):
-                raise ValueError(f"saisons: {name}: von/bis als MM-TT oder ostern-TAGE, nicht {von!r}/{bis!r}")
-            return {"name": board, "von": von, "bis": bis}
+            return _saison_pruefen(name, fenster, board)
     return None
+
+
+def saison_fuer(slug: str, board: str, einstellung: dict) -> dict | None:
+    """Saison eines Artikels: zuerst `saison_artikel` (Slug -> {name, von, bis}, z. B. Glücksschwein zu Silvester),
+    sonst die Saison seines Boards."""
+    eigene = (einstellung.get("saison_artikel") or {}).get(slug)
+    if eigene:
+        return _saison_pruefen(slug, eigene, str(eigene.get("name") or slug))
+    return saison_fuer_board(board, einstellung)
 
 
 def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None = None) -> dict | None:
@@ -142,7 +155,7 @@ def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None
     board = board_waehlen(produkt.kategorien, einstellung, produkt.slug)
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
             "alt_text": pin.get("alt_text", ""), "link": pin["link"], "video": reel["video"], "poster": reel["poster"],
-            "board": board, "saison": saison_fuer_board(board, einstellung)}
+            "board": board, "saison": saison_fuer(produkt.slug, board, einstellung)}
 
 
 # --- Hilfen ------------------------------------------------------------------
@@ -401,7 +414,7 @@ def entwuerfe_auffrischen(jobs: Path, texte: dict, einstellung: dict) -> list[st
         pin = lies_json(ordner / "pin.json", None)
         if not pin:
             continue
-        neu = {**pin, **texte.get(ordner.name, {}), "saison": saison_fuer_board(pin.get("board", ""), einstellung)}
+        neu = {**pin, **texte.get(ordner.name, {}), "saison": saison_fuer(ordner.name, pin.get("board", ""), einstellung)}
         if neu != pin:
             schreibe_json(ordner / "pin.json", neu)
             meldungen.append(f"PIN    {ordner.name} (Texte/Saison aufgefrischt)")
