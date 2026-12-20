@@ -10,12 +10,12 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
 | Boards | ✅ 8 Themen-Boards im Konto elfenidee angelegt (20.12.2026), Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins); kein Board „Gratis-Stickdateien“ (Gratis-Artikel ohne Pins) |
-| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, **379 Pins**, mit Saison-Kalender ein Jahr ohne Lücken |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
-| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 259 (20.12.2026), Durchsicht durch Clemens offen |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 379 (20.12.2026), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
@@ -102,7 +102,7 @@ Wunsch Clemens (20.12.2026): Saisonmotive dann pinnen, wenn auf Pinterest danach
   - Die Artikel einer laufenden Saison werden **gleichmäßig** über das Fenster verteilt: heute ist die Saison dran, wenn sie hinter dem Plan liegt (übrige Artikel / übrige Tage ≥ alle / alle Tage). Gezählt werden dafür die im laufenden Fenster schon geposteten (`gepostet/<slug>.json: saison`). Bei zwei Saisons zugleich (Oktober) zuerst die früher endende.
   - Sonst ein ganzjähriger Artikel; gibt es keinen mehr, doch ein Saisonartikel (kein leerer Tag).
   - Innerhalb einer Gruppe gilt die **Reihenfolge in `freigabe.txt`** (vorher alphabetisch). Ein Vorschlag nach Umsatz liegt bei Clemens (`freigabe-vorschlag.txt`, nur Slugs, nicht im Repo).
-- Simulation mit dem echten Code (259 Pins, alle freigegeben, Start 15.01.2027): Ostern 28 Pins über Februar und März verteilt, dazwischen ganzjährige; ganzjährige sind Ende Juni aufgebraucht; Herbst 15.08.–30.09., Weihnachten 01.10.–02.12. täglich. **Lücken ohne Pin:** Juli bis Mitte August und ab Dezember (zusammen rund 100 Tage). Grund: 259 Pins reichen bei einem Pin am Tag nicht für ein Jahr. Abhilfe später: neue Artikel, mehr Artikel aus `ohne:` freigeben oder nach einem Jahr die besten erneut pinnen (nicht gebaut).
+- Simulation mit dem echten Code (259 Pins, alle freigegeben, Start 15.01.2027): Ostern 28 Pins über Februar und März verteilt, dazwischen ganzjährige; ganzjährige sind Ende Juni aufgebraucht; Herbst 15.08.–30.09., Weihnachten 01.10.–02.12. täglich. **Lücken ohne Pin:** Juli bis Mitte August und ab Dezember (zusammen rund 100 Tage). Grund: 259 Pins reichen bei einem Pin am Tag nicht für ein Jahr. Deshalb (Clemens 20.12.2026) die nächsten 120 Motive aus `ohne:` dazugenommen: mit 379 Pins bleiben im selben Zeitraum 2 Tage ohne Pin (Januar 2028), 16 Saisonmotive warten aufs nächste Jahr. Jeder Monat hat 30–31 Pins; Oktober 23 Herbst und 8 Weihnachten, November nur Weihnachten.
 - Workflow neu bauen (`python3 n8n/bauen.py`) und in n8n importieren; „Pinterest posten“ ist ohnehin noch nicht importiert.
 
 ## Offene Entscheidungen für Clemens
