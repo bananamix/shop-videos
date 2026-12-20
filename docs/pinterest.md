@@ -10,12 +10,12 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 |---|---|
 | Pin-Texte (Titel, Beschreibung, Alt-Text, Link) | ✅ `renderer.seo.pinterest` (en) und `pinterest_de` (de), Tests in `tests/test_seo_pinterest.py`; Prüfseite `renderer.pinliste` (19.12.2026); Freigabe der deutschen Texte durch Clemens offen |
 | Boards | ✅ 8 Themen-Boards im Konto elfenidee angelegt (20.12.2026), Sammel-Board ist die vorhandene öffentliche Pinnwand „Stickdateien - Machine Embroidery Design“ (676 Pins); kein Board „Gratis-Stickdateien“ (Gratis-Artikel ohne Pins) |
-| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, 379 Pins; dazu 7 Gratis-Kostproben (Clemens 20.12.2026): `ohne:` 79, **386 Pins** |
+| Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, 379 Pins; dazu 7 Gratis-Kostproben (Clemens 20.12.2026): `ohne:` 79, 386 Pins; ohne die Tabaktasche „Tabakfreund“ (Clemens 20.12.2026, Pinterest schränkt Tabakwerbung ein): `ohne:` 80, **385 Pins** |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
-| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 386 von 386 (20.12.2026, Lieferung 1 bis 19 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 385 von 385 (20.12.2026, Lieferung 1 bis 19 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
