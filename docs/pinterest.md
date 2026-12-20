@@ -1,6 +1,6 @@
 # Pinterest (Phase 6): Arbeitsplan
 
-Stand: 19.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
+Stand: 20.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
 
 Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die im Stand-Abschnitt genannten (Test-Workflow, Sandbox). Offen: `link` im Pin und Verhalten im Live-Konto. Vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
 
@@ -13,7 +13,8 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins, bei 1 Pin/Tag rund 8,5 Monate |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
-| Reel im **Dienst** (Server) | ❌ `renderer/dienst.py`: `FORMATE = ("galerie",)`, liefert nur das Galerie-Video |
+| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
+| Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 259 (20.12.2026), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
@@ -72,12 +73,30 @@ Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/pr
 
 Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & Halloween 67, Tiere 51, Ostern 49, Stickdateien (Rest) 45, Blumen & Pflanzen 41, Kelten & Ornamente 26, Feste & Anlässe 16, Gratis-Stickdateien 9.
 
+## Reel 9:16 (seit 20.12.2026)
+
+- Fotos füllen das Hochformat: Ausschnitt aus dem quadratischen Shopfoto mit langsamer seitlicher Kamerafahrt (`clip.kamera_hoch`), kein Quadrat mehr auf unscharfem Hintergrund. Titel und Band unten über dem freien Rand (`REEL_UNTEN_FREI`), damit sie das Motiv nicht verdecken.
+- Hat der Artikel einen Medienordner mit Stickdatei (`renderer.medien`, wie beim Galerie-Video), zeigt auch das Reel die Sticksimulation: das Motiv entsteht Stich für Stich auf Leinen und blendet am Ende ins Foto über. Ohne Medienordner nur Fotos.
+- Ton: das Reel bleibt stumm (Clemens 20.12.2026), auch wenn der Artikel ein Nähvideo oder den Nähmaschinenton hat. `stil.yml: reel_ton: true` schaltet den Ton fürs Reel ein (für Instagram später).
+- Geprüft an einem Testartikel mit erfundener Stickdatei (1080×1920, stumm); am echten Motiv sieht Clemens es erst im ersten Entwurf.
+
+## Pin-Texte (seit 20.12.2026)
+
+Die automatischen Texte wiederholten den Artikeltext und Angaben wie „Stickdatei für die Stickmaschine“ und die Formatliste (Clemens, 20.12.2026). Deshalb:
+
+- **Eigene Texte** in `pinterest/texte/<shop>.yml` (Slug → `titel`, `beschreibung`, `alt_text`). Sie gehen feldweise vor die automatischen. Regeln stehen oben in der Datei: Suchbegriff vorn im Titel (≤ 100 Zeichen, die ersten ~40 sieht man), 2–3 Sätze mit Verwendungsideen, nichts doppelt, keine Formatliste, höchstens 4 Hashtags, Alt-Text beschreibt das Bild. Nur Angaben aus dem Artikel; die Suchbegriffe sind nicht mit Pinterest Trends geprüft.
+- Texte werden in Lieferungen von Claude geschrieben (zuerst die umsatzstärksten gepinnten Artikel), Clemens prüft sie auf der Prüfseite (`renderer.pinliste` zeigt eigene Texte zuerst, mit Vorschaubild und dem automatischen Text zum Vergleich) und korrigiert direkt in der YAML-Datei.
+- **Kein neues Video nötig:** Die Texte zählen nicht zum Fingerabdruck. Der Dienst schreibt sie beim Rendern in `pin.json` und frischt in jeder Runde die wartenden Entwürfe in `jobs/pinterest/entwurf/` auf (`dienst.texte_auffrischen`). Auf dem Server reicht ein neues Image.
+- **Rückfall** für Artikel ohne eigenen Text (`seo.pinterest_de`): Titel „Motiv – Stickdatei/FSL Stickdatei/ITH Stickdatei für die Stickmaschine“ ohne doppelte Wörter aus dem Namen, Beschreibung = erster Satz des Artikels, Rahmengrößen, „Sofort-Download von Elfenidee – elfenidee.com“, Hashtags `#stickdatei #maschinensticken` plus Themen.
+- Das Docker-Image enthält jetzt `pinterest/` (vorher fehlte der Ordner im Image: `aktiv: true` wäre auf dem Server nie angekommen).
+
 ## Offene Entscheidungen für Clemens
 
 - ~~Boards und Zuordnung~~ übernommen und im Konto angelegt (20.12.2026).
 - ~~Freigabe über Mail oder Nextcloud-Ordner~~ gelöst über `jobs/pinterest/freigabe.txt` (siehe „Workflow Pinterest posten“).
 - Uhrzeit des Pins: im Workflow 19:10 MEZ (`n8n/bauen.py: PIN_SHOPS`), Bestätigung durch Clemens offen.
-- ~~Reel für Pinterest~~ entschieden (Clemens, 20.12.2026): **ruhig, ohne Ton**. Das liefert der Dienst schon: `clip.rendern` im Format 9:16 mit Kamerafahrt über die Fotos und stummer Tonspur. Die Sticksimulation gibt es nur im Galerie-Format; sie ins Reel zu bringen wäre eine eigene Erweiterung (Platz für 9:16, sichere Bereiche), bisher nicht beauftragt.
+- ~~Reel für Pinterest~~ entschieden (Clemens, 20.12.2026): **ruhig, ohne Ton, bildfüllend 9:16, Sticksimulation wo möglich**. Siehe „Reel 9:16“.
+- Eigene Pin-Texte: erste 20 in `pinterest/texte/elfenidee.yml` (20.12.2026), Durchsicht durch Clemens offen; danach die nächsten Lieferungen.
 
 ## Upgrade auf Standard (Formular, 17.12.2026)
 

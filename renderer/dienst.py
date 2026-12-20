@@ -100,12 +100,27 @@ def pinterest_fuer_artikel(daten: dict, einstellung: dict) -> dict | None:
     return {"reel": True, "board": board_waehlen(kategorien, einstellung, slug)}
 
 
-def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict) -> dict | None:
-    """Inhalt von pin.json; None, wenn Reel oder Pin-Texte fehlen. Veröffentlicht wird nichts (n8n nach Freigabe)."""
+PIN_TEXTFELDER = ("titel", "beschreibung", "alt_text")
+
+
+def pin_texte(shop: str) -> dict:
+    """pinterest/texte/<shop>.yml: eigene Pin-Texte je Slug (titel, beschreibung, alt_text), Vorrang vor seo.pinterest.
+
+    Nicht im Fingerabdruck: Textänderungen brauchen kein neues Video, `texte_auffrischen` schreibt sie in die Entwürfe."""
+    f = WURZEL / "pinterest" / "texte" / f"{shop}.yml"
+    daten = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.exists() else {}
+    return {str(slug): {k: str(v).strip() for k, v in (t or {}).items() if k in PIN_TEXTFELDER and str(v or "").strip()}
+            for slug, t in daten.items()}
+
+
+def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None = None) -> dict | None:
+    """Inhalt von pin.json; None, wenn Reel oder Pin-Texte fehlen. Veröffentlicht wird nichts (n8n nach Freigabe).
+
+    `texte`: Ergebnis von pin_texte(shop); eigene Texte ersetzen die automatischen feldweise."""
     if pin_ausgeschlossen(produkt.slug, einstellung):
         return None
     reel = seo.get("dateien", {}).get("reel", {})
-    pin = seo.get("pinterest") or {}
+    pin = {**(seo.get("pinterest") or {}), **(texte or {}).get(produkt.slug, {})}
     if not (reel.get("video") and reel.get("poster") and pin.get("titel") and pin.get("link")):
         return None
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
@@ -286,7 +301,7 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
                 "sekunden": round(time.time() - start, 1), "meldungen": m,
             })
             if einstellung.get("aktiv"):
-                pin = pin_bauen(seo, produkt, einstellung)
+                pin = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
                 if pin is None:
                     raise VorlagenFehler("Pinterest aktiv, aber Reel oder Pin-Texte fehlen")
                 schreibe_json(arbeit / slug / "pin.json", pin)
@@ -355,8 +370,31 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
     return meldungen
 
 
+def texte_auffrischen(jobs: Path, texte: dict) -> list[str]:
+    """Eigene Pin-Texte in die wartenden Entwürfe (jobs/pinterest/entwurf/<slug>/pin.json) schreiben, ohne neues Video.
+
+    Nur Felder aus pinterest/texte/<shop>.yml; wird ein Eintrag gelöscht, bleibt der Text im Entwurf bis zum nächsten
+    Rendern (dann wieder automatisch)."""
+    meldungen = []
+    entwurf = jobs / "pinterest" / "entwurf"
+    if not entwurf.exists():
+        return meldungen
+    for ordner in sorted(p for p in entwurf.iterdir() if p.is_dir()):
+        eigene = texte.get(ordner.name)
+        pin = lies_json(ordner / "pin.json", None)
+        if not eigene or not pin:
+            continue
+        neu = {**pin, **eigene}
+        if neu != pin:
+            schreibe_json(ordner / "pin.json", neu)
+            meldungen.append(f"TEXT   {ordner.name} (Pin-Texte aufgefrischt)")
+    return meldungen
+
+
 def runde(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur_medien: bool = False) -> list[str]:
     meldungen = aufraeumen(jobs)
+    if pinterest_aktiv(shop):
+        meldungen += texte_auffrischen(jobs, pin_texte(shop))
     a = abgleich(jobs, shop, stapel, medien, nur_medien)
     if a is not None:
         meldungen.append(f"ABGLEICH {a['katalog']} Artikel, {a['offen_gesamt']} offen, "

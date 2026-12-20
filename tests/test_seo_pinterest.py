@@ -57,19 +57,20 @@ class PinterestDe(unittest.TestCase):
         self.assertEqual(pin["titel"], "Katze im Korb – Stickdatei für die Stickmaschine")
         b = pin["beschreibung"]
         self.assertTrue(b.startswith("Eine verschlafene Katze im Weidenkorb."))
-        for teil in ("zum Sofort-Download", "2 Rahmengrößen: 10×10 · 13×18 cm.",
-                     "6 Farben · ca. 9.865 Stiche.", "Formate: dst, exp, hus, jef, pes, sew, vip, vp3, xxx.", "Von Elfenidee – elfenidee.com",
-                     "#stickdatei #stickmaschine #embroidery #tiere"):
+        for teil in ("2 Rahmengrößen: 10×10 · 13×18 cm.", "6 Farben · ca. 9.865 Stiche.",
+                     "Sofort-Download von Elfenidee – elfenidee.com", "#stickdatei #maschinensticken #tiere"):
             self.assertIn(teil, b)
+        self.assertNotIn("Formate:", b)          # Clemens 20.12.2026: keine Formatliste, nichts doppelt
+        self.assertEqual(b.count("Stickdatei für die Stickmaschine"), 0)
         self.assertNotIn("Machine embroidery", b)
         self.assertNotIn("Größe:", b)   # bei mehreren Rahmengrößen keine Einzelgröße (wie im Video)
-        self.assertEqual(pin["alt_text"], "Katze im Korb – Stickdatei für die Stickmaschine von Elfenidee")
+        self.assertEqual(pin["alt_text"], "Katze im Korb – Stickdatei von Elfenidee")
         self.assertEqual(pin["link"], "https://elfenidee.com/produkt/x/")
 
     def test_technik_nicht_als_einleitung(self):
         p = produkt_de("Stickdatei Stern", beschreibung="Motivgröße: 8,42 x 9,69 cm Farben: 6 Stiche: ca. 9865")
         b = seo.pinterest(p, self.stil)["beschreibung"]
-        self.assertTrue(b.startswith("Stickdatei für die Stickmaschine zum Sofort-Download."))
+        self.assertTrue(b.startswith("Größe: 8,4 × 9,7 cm."))
         self.assertIn("Größe: 8,4 × 9,7 cm.", b)
 
     def test_gratis_hinweis(self):
@@ -81,6 +82,12 @@ class PinterestDe(unittest.TestCase):
         b = seo.pinterest(p, stil)["beschreibung"]
         self.assertIn("Kostenlos nach Anmeldung im Shop.", b)
         self.assertNotIn("Sofort-Download", b)
+
+    def test_titel_ohne_doppelte_art(self):
+        for name, titel in (("Lace Herbstlaub Mega Set – FSL Stickdatei", "Lace Herbstlaub Mega Set – FSL Stickdatei für die Stickmaschine"),
+                            ("FSL Stickdatei Christbaum Schmuck", "Christbaum Schmuck – FSL Stickdatei für die Stickmaschine"),
+                            ("Christbaumhänger Riesen Set – 17 FSL Stickdateien", "Christbaumhänger Riesen Set – FSL Stickdatei für die Stickmaschine")):
+            self.assertEqual(seo.pinterest(produkt_de(name, ["Free Standing Lace"]), self.stil)["titel"], titel)
 
     def test_grenzen(self):
         p = produkt_de("Stickdatei " + "Sehr langer Name " * 10, ["Tiere"], beschreibung="Wort " * 300 + ".")

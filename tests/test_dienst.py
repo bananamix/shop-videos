@@ -240,6 +240,40 @@ class TestPinterest(Basis):
         self.assertEqual((pin["slug"], pin["produkt_id"], pin["board"], pin["video"]), ("hase", 7, "Gratis", "h-reel.mp4"))
         self.assertIsNone(dienst.pin_bauen({"dateien": {}, "pinterest": seo["pinterest"]}, p, self.EINST))
 
+    def test_pin_bauen_eigene_texte(self):
+        from renderer.daten import Produkt
+        p = Produkt.aus_store_api(produkt(7, "hase"))
+        seo = {"dateien": {"reel": {"video": "h-reel.mp4", "poster": "h-reel-poster.jpg"}},
+               "pinterest": {"titel": "T", "beschreibung": "B", "alt_text": "A", "link": "https://x/hase/"}}
+        pin = dienst.pin_bauen(seo, p, self.EINST, {"hase": {"titel": "Hasen Stickdatei"}, "igel": {"titel": "X"}})
+        self.assertEqual((pin["titel"], pin["beschreibung"], pin["link"]), ("Hasen Stickdatei", "B", "https://x/hase/"))
+
+    def test_pin_texte_datei(self):
+        texte = dienst.pin_texte("elfenidee")
+        self.assertTrue(texte)
+        from renderer import seo
+        for slug, t in texte.items():
+            self.assertLessEqual(len(t.get("titel", "")), seo.PIN_TITEL_MAX, slug)
+            self.assertLessEqual(len(t.get("beschreibung", "")), seo.PIN_BESCHREIBUNG_MAX, slug)
+            self.assertLessEqual(t.get("beschreibung", "").count("#"), seo.PIN_HASHTAGS_MAX, slug)
+            self.assertNotIn("€", t.get("beschreibung", ""), slug)
+            self.assertNotIn(slug, dienst.pinterest_einstellung("elfenidee").get("ohne") or [], "Text für ausgeschlossenen Artikel")
+        self.assertEqual(dienst.pin_texte("gibtsnicht"), {})
+
+    def test_texte_auffrischen(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            jobs = Path(d)
+            ordner = jobs / "pinterest" / "entwurf" / "hase"
+            ordner.mkdir(parents=True)
+            dienst.schreibe_json(ordner / "pin.json", {"slug": "hase", "titel": "alt", "beschreibung": "B", "board": "Tiere"})
+            m = dienst.texte_auffrischen(jobs, {"hase": {"titel": "neu"}})
+            self.assertEqual(len(m), 1)
+            pin = dienst.lies_json(ordner / "pin.json", {})
+            self.assertEqual((pin["titel"], pin["beschreibung"], pin["board"]), ("neu", "B", "Tiere"))
+            self.assertEqual(dienst.texte_auffrischen(jobs, {"hase": {"titel": "neu"}}), [])   # nichts geändert
+            self.assertEqual(dienst.texte_auffrischen(jobs / "leer", {"hase": {"titel": "x"}}), [])
+
     def test_fingerabdruck_nur_bei_aktivem_pinterest(self):
         a = produkt(1, "a")
         aus = dienst.fingerabdruck(a, "elfenidee", "v")

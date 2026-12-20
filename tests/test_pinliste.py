@@ -37,6 +37,20 @@ class TestPinliste(unittest.TestCase):
         self.assertNotIn("Katz & Maus", s)
         self.assertIn("Katz &amp; Maus", s)
 
+    def test_ohne_und_eigene_texte(self):
+        produkte = pinliste.lade_produkte([self.ordner / "p.json"])
+        liste = pinliste.pins(produkte, STIL, dict(EINST, ohne=["a2"]),
+                              {"a1": {"titel": "Rentier Stickdatei <neu>"}})
+        self.assertEqual([p["slug"] for p in liste], ["a1", "a3"])
+        self.assertEqual((liste[0]["titel"], liste[0]["quelle"]), ("Rentier Stickdatei <neu>", "eigen"))
+        self.assertEqual(liste[1]["quelle"], "automatisch")
+        self.assertEqual(liste[0]["beschreibung"], liste[0]["automatisch"]["beschreibung"])  # nicht überschrieben
+        self.assertEqual([p["slug"] for p in pinliste.auswahl(liste, 0)], ["a1"])        # eigene immer dabei
+        s = pinliste.seite(liste, pinliste.auswahl(liste, 5), "elfenidee")
+        self.assertIn("eigener Text", s)
+        self.assertIn("Rentier Stickdatei &lt;neu&gt;", s)
+        self.assertIn("automatischer Text (Rückfall)", s)
+
 
 if __name__ == "__main__":
     unittest.main()
