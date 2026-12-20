@@ -137,6 +137,31 @@ class TestGrundformE(unittest.TestCase):
         self.assertEqual(sum(1 for s in plan if s.art == "info"), 4)
         self.assertTrue(clip.beschreibung(plan)[1].startswith("stick:simulation"))
 
+    def test_reel_foto_nach_simulation_gleich_gross_mittig_und_2_s(self):
+        """Clemens 20.12.2026: im Reel steht das Foto nach der Animation gleich groß und mittig wie die Simulation,
+        mindestens 2 s voll sichtbar; die Galerie bleibt unverändert."""
+        class Sim:
+            kante = 600
+            def bild(self, p):
+                return Image.new("RGB", (600, 600), (200, 200, 200))
+        rot = [Image.new("RGB", (100, 100), (220, 0, 0))] + bilder(3)
+        galerie = clip.schnittplan(rot, TEXTE, seed=2, sim=Sim())
+        reel = clip.schnittplan(rot, TEXTE, seed=2, sim=Sim(), foto_halten=clip.STICK_FOTO_REEL)
+        st = [s for s in reel if s.art == "stick"][0]
+        self.assertAlmostEqual(st.dauer, clip.STICK_DAUER + clip.STICK_FOTO_REEL)
+        self.assertAlmostEqual(sum(s.dauer for s in reel) - sum(s.dauer for s in galerie), clip.STICK_FOTO_REEL)
+        # voll sichtbar ab Ende der Blende (STICK_DAUER - 0,2 s) bis Szenenende
+        self.assertGreaterEqual(st.dauer - (clip.STICK_DAUER - 0.2), 2.0 - 1e-9)
+        stil = __import__("yaml").safe_load((WURZEL / "stil/elfenidee/stil.yml").read_text(encoding="utf-8"))
+        z = clip.Zeichner(stil, WURZEL / "stil/elfenidee")
+        bild = clip.bild_der_szene(z, st, "reel", 1.0, st.dauer - 0.05)
+        self.assertEqual(bild.size, (1080, 1920))
+        mitte = bild.getpixel((540, 960))
+        self.assertGreater(mitte[0], 180)        # Foto (rot) in der Mitte
+        self.assertLess(mitte[1], 60)
+        oben = bild.getpixel((540, 200))         # oberhalb des Quadrats Leinen, kein bildfüllendes Foto
+        self.assertGreater(oben[1], 150)
+
     def test_ohne_simulation_unveraendert(self):
         plan = clip.schnittplan(bilder(4), TEXTE, seed=2)
         self.assertEqual([s.art for s in plan], ["hook", "info", "info", "info", "info", "ende"])
