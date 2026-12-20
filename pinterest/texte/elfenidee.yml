@@ -12,7 +12,7 @@
 # - geprueft: true setzt Clemens nach Durchsicht (Prüfseite renderer.pinliste); gepostet wird ohnehin nur nach freigabe.txt.
 #
 # Reihenfolge: absteigend nach mittlerem Jahresumsatz (Stand 17.12.2026). Lieferung 1 und 2 (je 20 Artikel) am 20.12.2026,
-# dazu die 7 Gratis-Kostproben, dann Lieferung 3 bis 19 (je 20 Artikel, 20.12.2026): alle 386 Pins haben einen eigenen Text.
+# dazu die 7 Gratis-Kostproben, dann Lieferung 3 bis 19 (je 20 Artikel, 20.12.2026): alle 385 Pins haben einen eigenen Text.
 # Pinterest Trends (Clemens 20.12.2026): „sticken“ gleichmäßig hoch, „maschinensticken“ und „bollenhut“ ohne Daten
 # (zu selten), zu „stickdatei“ nur Vorschläge mit „kostenlos“/„free“; „brotbeutel nähen“ ganzjährig.
 
@@ -1659,14 +1659,6 @@ stickdatei-vogel-weihnachtskringel:
 
     #kawaii #weihnachten #stickdatei #sticken
   alt_text: "Gesticktes Küken mit grüner Mütze in einem Kringel mit Schneeflocken und rotem Stern"
-
-ith-stickdatei-tabakfreund:
-  titel: "ITH Tasche nähen: Tabaktasche Tabakfreund mit keltischen Knoten"
-  beschreibung: |-
-    Ein schlichtes Täschchen ohne Firlefanz, komplett im Rahmen genäht, ohne Wendenaht von Hand – verziert mit keltischen Knoten. Mit bebilderter Anleitung auf Deutsch und Englisch, auch für Einsteiger. Für den 20×30-cm-Rahmen.
-
-    #inthehoop #keltisch #stickdatei #sticken
-  alt_text: "Genähte helle Tasche mit zwei gestickten grünen keltischen Knoten und Gummiband"
 
 kleeblatt-lace:
   titel: "Kleeblatt Stickdatei: Glücksklee aus freier Spitze (FSL)"

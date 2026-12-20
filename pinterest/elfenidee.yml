@@ -51,6 +51,7 @@ artikel: {}
 # Stickdatei). Kein eigenes Gratis-Board: die Kostproben folgen ihren Themen (Weihnachten …), sonst standard_board.
 # Erweitert Clemens 20.12.2026 („mehr Artikel freigeben“): die nächsten 120 Motive nach Jahresumsatz (ohne Gratis und
 # Größen-Duplikate), damit bei 1 Pin/Tag mit Saison-Kalender ein Jahr ohne Lücken reicht -> 86 ohne Pin, 379 Pins.
+# Ohne Pin seit 20.12.2026 (Clemens): ith-stickdatei-tabakfreund (Tabaktasche, Pinterest schränkt Tabakwerbung ein) -> 80 ohne Pin, 385 Pins.
 ohne:
   - 3d-drachentriquetra
   - apfelbluete-1010
@@ -79,6 +80,7 @@ ohne:
   - ith-kritzelhund-schlafen-anhaenger-1010-kopie
   - ith-kritzelhund-spielen-anhaenger-1010
   - ith-lichtbeutel-16x26-oder-15x25
+  - ith-stickdatei-tabakfreund
   - ith-untersetzer-lilly-fussball
   - jimmys-geometrie
   - keltischer-knoten-01-redwork
