@@ -106,11 +106,27 @@ PIN_TEXTFELDER = ("titel", "beschreibung", "alt_text")
 def pin_texte(shop: str) -> dict:
     """pinterest/texte/<shop>.yml: eigene Pin-Texte je Slug (titel, beschreibung, alt_text), Vorrang vor seo.pinterest.
 
-    Nicht im Fingerabdruck: Textänderungen brauchen kein neues Video, `texte_auffrischen` schreibt sie in die Entwürfe."""
+    Nicht im Fingerabdruck: Textänderungen brauchen kein neues Video, `entwuerfe_auffrischen` schreibt sie in die Entwürfe."""
     f = WURZEL / "pinterest" / "texte" / f"{shop}.yml"
     daten = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.exists() else {}
     return {str(slug): {k: str(v).strip() for k, v in (t or {}).items() if k in PIN_TEXTFELDER and str(v or "").strip()}
             for slug, t in daten.items()}
+
+
+SAISON_TAG = re.compile(r"^(\d\d-\d\d|ostern[+-]\d{1,3})$")
+
+
+def saison_fuer_board(board: str, einstellung: dict) -> dict | None:
+    """Zeitfenster aus `saisons` in pinterest/<shop>.yml ({von, bis} als MM-TT oder ostern±Tage); None = ganzjährig.
+
+    Gerechnet wird erst in n8n („Pin wählen“, Datum des Posttags); hier nur nachschlagen und prüfen."""
+    for name, fenster in (einstellung.get("saisons") or {}).items():
+        if board and _kategorie_schluessel(name) == _kategorie_schluessel(board):
+            von, bis = str((fenster or {}).get("von", "")), str((fenster or {}).get("bis", ""))
+            if not (SAISON_TAG.match(von) and SAISON_TAG.match(bis)):
+                raise ValueError(f"saisons: {name}: von/bis als MM-TT oder ostern-TAGE, nicht {von!r}/{bis!r}")
+            return {"name": board, "von": von, "bis": bis}
+    return None
 
 
 def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None = None) -> dict | None:
@@ -123,9 +139,10 @@ def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None
     pin = {**(seo.get("pinterest") or {}), **(texte or {}).get(produkt.slug, {})}
     if not (reel.get("video") and reel.get("poster") and pin.get("titel") and pin.get("link")):
         return None
+    board = board_waehlen(produkt.kategorien, einstellung, produkt.slug)
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
             "alt_text": pin.get("alt_text", ""), "link": pin["link"], "video": reel["video"], "poster": reel["poster"],
-            "board": board_waehlen(produkt.kategorien, einstellung, produkt.slug)}
+            "board": board, "saison": saison_fuer_board(board, einstellung)}
 
 
 # --- Hilfen ------------------------------------------------------------------
@@ -370,31 +387,31 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
     return meldungen
 
 
-def texte_auffrischen(jobs: Path, texte: dict) -> list[str]:
-    """Eigene Pin-Texte in die wartenden Entwürfe (jobs/pinterest/entwurf/<slug>/pin.json) schreiben, ohne neues Video.
+def entwuerfe_auffrischen(jobs: Path, texte: dict, einstellung: dict) -> list[str]:
+    """Eigene Pin-Texte und Saison-Fenster in die wartenden Entwürfe (jobs/pinterest/entwurf/<slug>/pin.json) schreiben,
+    ohne neues Video.
 
-    Nur Felder aus pinterest/texte/<shop>.yml; wird ein Eintrag gelöscht, bleibt der Text im Entwurf bis zum nächsten
-    Rendern (dann wieder automatisch)."""
+    Texte: nur Felder aus pinterest/texte/<shop>.yml; wird ein Eintrag gelöscht, bleibt der Text im Entwurf bis zum
+    nächsten Rendern (dann wieder automatisch). Saison: immer nach `saisons` für das Board des Entwurfs."""
     meldungen = []
     entwurf = jobs / "pinterest" / "entwurf"
     if not entwurf.exists():
         return meldungen
     for ordner in sorted(p for p in entwurf.iterdir() if p.is_dir()):
-        eigene = texte.get(ordner.name)
         pin = lies_json(ordner / "pin.json", None)
-        if not eigene or not pin:
+        if not pin:
             continue
-        neu = {**pin, **eigene}
+        neu = {**pin, **texte.get(ordner.name, {}), "saison": saison_fuer_board(pin.get("board", ""), einstellung)}
         if neu != pin:
             schreibe_json(ordner / "pin.json", neu)
-            meldungen.append(f"TEXT   {ordner.name} (Pin-Texte aufgefrischt)")
+            meldungen.append(f"PIN    {ordner.name} (Texte/Saison aufgefrischt)")
     return meldungen
 
 
 def runde(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur_medien: bool = False) -> list[str]:
     meldungen = aufraeumen(jobs)
     if pinterest_aktiv(shop):
-        meldungen += texte_auffrischen(jobs, pin_texte(shop))
+        meldungen += entwuerfe_auffrischen(jobs, pin_texte(shop), pinterest_einstellung(shop))
     a = abgleich(jobs, shop, stapel, medien, nur_medien)
     if a is not None:
         meldungen.append(f"ABGLEICH {a['katalog']} Artikel, {a['offen_gesamt']} offen, "

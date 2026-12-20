@@ -26,6 +26,15 @@ boards:
   Geburtstag: Feste & Anlässe                                    # 16, zuletzt: der Shop führt viele Blumen und Tiere auch unter Muttertag
   Muttertag: Feste & Anlässe
   Vatertag: Feste & Anlässe
+# Saison-Kalender für die Pin-Reihenfolge (Clemens 20.12.2026): Board -> Zeitfenster (MM-TT, Ostern beweglich als
+# ostern-TAGE / ostern+TAGE). Pinterest-Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest (ungeprüft).
+# n8n „Pin wählen“: zuerst Artikel, deren Fenster läuft (das früher endende zuerst), dann ganzjährige Boards in der
+# Reihenfolge von freigabe.txt; Artikel außerhalb ihres Fensters warten aufs nächste Jahr. Ändern braucht kein neues
+# Video: der Dienst schreibt das Fenster in jeder Runde in die Entwürfe (pin.json: saison).
+saisons:
+  Herbst & Halloween: {von: "08-15", bis: "10-31"}
+  Weihnachten: {von: "10-01", bis: "12-20"}
+  Ostern: {von: "ostern-56", bis: "ostern-3"}
 # Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`. Prüfseite: python3 -m renderer.boardseite
 artikel: {}
 # Artikel ohne Pin (schwacher Umsatz, Größen-Duplikate; Clemens 19.12.2026). Erzeugt mit der Prüfseite

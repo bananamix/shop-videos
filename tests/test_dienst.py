@@ -238,6 +238,7 @@ class TestPinterest(Basis):
                "pinterest": {"titel": "T", "beschreibung": "B", "alt_text": "A", "link": "https://x/hase/"}}
         pin = dienst.pin_bauen(seo, p, self.EINST)
         self.assertEqual((pin["slug"], pin["produkt_id"], pin["board"], pin["video"]), ("hase", 7, "Gratis", "h-reel.mp4"))
+        self.assertIsNone(pin["saison"])
         self.assertIsNone(dienst.pin_bauen({"dateien": {}, "pinterest": seo["pinterest"]}, p, self.EINST))
 
     def test_pin_bauen_eigene_texte(self):
@@ -260,19 +261,38 @@ class TestPinterest(Basis):
             self.assertNotIn(slug, dienst.pinterest_einstellung("elfenidee").get("ohne") or [], "Text für ausgeschlossenen Artikel")
         self.assertEqual(dienst.pin_texte("gibtsnicht"), {})
 
-    def test_texte_auffrischen(self):
+    def test_entwuerfe_auffrischen(self):
         import tempfile
+        einst = {"saisons": {"Weihnachten": {"von": "10-01", "bis": "12-20"}}}
         with tempfile.TemporaryDirectory() as d:
             jobs = Path(d)
             ordner = jobs / "pinterest" / "entwurf" / "hase"
             ordner.mkdir(parents=True)
-            dienst.schreibe_json(ordner / "pin.json", {"slug": "hase", "titel": "alt", "beschreibung": "B", "board": "Tiere"})
-            m = dienst.texte_auffrischen(jobs, {"hase": {"titel": "neu"}})
+            dienst.schreibe_json(ordner / "pin.json", {"slug": "hase", "titel": "alt", "beschreibung": "B", "board": "weihnachten"})
+            m = dienst.entwuerfe_auffrischen(jobs, {"hase": {"titel": "neu"}}, einst)
             self.assertEqual(len(m), 1)
             pin = dienst.lies_json(ordner / "pin.json", {})
-            self.assertEqual((pin["titel"], pin["beschreibung"], pin["board"]), ("neu", "B", "Tiere"))
-            self.assertEqual(dienst.texte_auffrischen(jobs, {"hase": {"titel": "neu"}}), [])   # nichts geändert
-            self.assertEqual(dienst.texte_auffrischen(jobs / "leer", {"hase": {"titel": "x"}}), [])
+            self.assertEqual((pin["titel"], pin["beschreibung"], pin["board"]), ("neu", "B", "weihnachten"))
+            self.assertEqual(pin["saison"], {"name": "weihnachten", "von": "10-01", "bis": "12-20"})
+            self.assertEqual(dienst.entwuerfe_auffrischen(jobs, {"hase": {"titel": "neu"}}, einst), [])   # nichts geändert
+            dienst.entwuerfe_auffrischen(jobs, {}, {})                       # Kalender entfernt: ganzjährig
+            self.assertIsNone(dienst.lies_json(ordner / "pin.json", {})["saison"])
+            self.assertEqual(dienst.entwuerfe_auffrischen(jobs / "leer", {"hase": {"titel": "x"}}, einst), [])
+
+    def test_saison_fuer_board(self):
+        einst = {"saisons": {"Ostern": {"von": "ostern-56", "bis": "ostern-3"}, "Kaputt": {"von": "1.10.", "bis": "12-20"}}}
+        self.assertEqual(dienst.saison_fuer_board("Ostern", einst)["von"], "ostern-56")
+        self.assertIsNone(dienst.saison_fuer_board("Tiere", einst))
+        self.assertIsNone(dienst.saison_fuer_board("", einst))
+        with self.assertRaises(ValueError):
+            dienst.saison_fuer_board("Kaputt", einst)
+
+    def test_saisons_in_der_einstellung(self):
+        einst = dienst.pinterest_einstellung("elfenidee")
+        boards = set(einst["boards"].values()) | {einst.get("standard_board")}
+        for name in einst.get("saisons") or {}:
+            self.assertIn(name, boards, f"saisons: Board {name} gibt es in boards nicht")
+            self.assertIsNotNone(dienst.saison_fuer_board(name, einst))
 
     def test_fingerabdruck_nur_bei_aktivem_pinterest(self):
         a = produkt(1, "a")

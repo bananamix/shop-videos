@@ -14,6 +14,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
 | Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
+| Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
 | Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 20 von 259 (20.12.2026), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
@@ -86,9 +87,23 @@ Die automatischen Texte wiederholten den Artikeltext und Angaben wie „Stickdat
 
 - **Eigene Texte** in `pinterest/texte/<shop>.yml` (Slug → `titel`, `beschreibung`, `alt_text`). Sie gehen feldweise vor die automatischen. Regeln stehen oben in der Datei: Suchbegriff vorn im Titel (≤ 100 Zeichen, die ersten ~40 sieht man), 2–3 Sätze mit Verwendungsideen, nichts doppelt, keine Formatliste, höchstens 4 Hashtags, Alt-Text beschreibt das Bild. Nur Angaben aus dem Artikel; die Suchbegriffe sind nicht mit Pinterest Trends geprüft.
 - Texte werden in Lieferungen von Claude geschrieben (zuerst die umsatzstärksten gepinnten Artikel), Clemens prüft sie auf der Prüfseite (`renderer.pinliste` zeigt eigene Texte zuerst, mit Vorschaubild und dem automatischen Text zum Vergleich) und korrigiert direkt in der YAML-Datei.
-- **Kein neues Video nötig:** Die Texte zählen nicht zum Fingerabdruck. Der Dienst schreibt sie beim Rendern in `pin.json` und frischt in jeder Runde die wartenden Entwürfe in `jobs/pinterest/entwurf/` auf (`dienst.texte_auffrischen`). Auf dem Server reicht ein neues Image.
+- **Kein neues Video nötig:** Die Texte zählen nicht zum Fingerabdruck. Der Dienst schreibt sie beim Rendern in `pin.json` und frischt in jeder Runde die wartenden Entwürfe in `jobs/pinterest/entwurf/` auf (`dienst.entwuerfe_auffrischen`). Auf dem Server reicht ein neues Image.
 - **Rückfall** für Artikel ohne eigenen Text (`seo.pinterest_de`): Titel „Motiv – Stickdatei/FSL Stickdatei/ITH Stickdatei für die Stickmaschine“ ohne doppelte Wörter aus dem Namen, Beschreibung = erster Satz des Artikels, Rahmengrößen, „Sofort-Download von Elfenidee – elfenidee.com“, Hashtags `#stickdatei #maschinensticken` plus Themen.
 - Das Docker-Image enthält jetzt `pinterest/` (vorher fehlte der Ordner im Image: `aktiv: true` wäre auf dem Server nie angekommen).
+
+## Saison-Kalender für die Pin-Reihenfolge (seit 20.12.2026)
+
+Wunsch Clemens (20.12.2026): Saisonmotive dann pinnen, wenn auf Pinterest danach gesucht wird. Die Nutzer planen früh, deshalb beginnen die Fenster Wochen vor dem Fest (Zeiträume ungeprüft, nach Erfahrungswerten).
+
+- `pinterest/<shop>.yml: saisons` ordnet Boards ein Zeitfenster zu: Herbst & Halloween 15.08.–31.10., Weihnachten 01.10.–20.12., Ostern 8 Wochen bis 3 Tage vor Ostersonntag (beweglich: `ostern-56` bis `ostern-3`). Alle anderen Boards sind ganzjährig.
+- Der Dienst schreibt das Fenster als `saison` in `pin.json` und frischt es in jeder Runde in den Entwürfen auf (`dienst.entwuerfe_auffrischen`): Änderungen am Kalender brauchen kein neues Video.
+- n8n „Pin wählen“ (`n8n/src/pinterest_waehlen.js`):
+  - Artikel außerhalb ihres Fensters warten (kein Weihnachtsmotiv im Mai).
+  - Die Artikel einer laufenden Saison werden **gleichmäßig** über das Fenster verteilt: heute ist die Saison dran, wenn sie hinter dem Plan liegt (übrige Artikel / übrige Tage ≥ alle / alle Tage). Gezählt werden dafür die im laufenden Fenster schon geposteten (`gepostet/<slug>.json: saison`). Bei zwei Saisons zugleich (Oktober) zuerst die früher endende.
+  - Sonst ein ganzjähriger Artikel; gibt es keinen mehr, doch ein Saisonartikel (kein leerer Tag).
+  - Innerhalb einer Gruppe gilt die **Reihenfolge in `freigabe.txt`** (vorher alphabetisch). Ein Vorschlag nach Umsatz liegt bei Clemens (`freigabe-vorschlag.txt`, nur Slugs, nicht im Repo).
+- Simulation mit dem echten Code (259 Pins, alle freigegeben, Start 15.01.2027): Ostern 28 Pins über Februar und März verteilt, dazwischen ganzjährige; ganzjährige sind Ende Juni aufgebraucht; Herbst 15.08.–30.09., Weihnachten 01.10.–02.12. täglich. **Lücken ohne Pin:** Juli bis Mitte August und ab Dezember (zusammen rund 100 Tage). Grund: 259 Pins reichen bei einem Pin am Tag nicht für ein Jahr. Abhilfe später: neue Artikel, mehr Artikel aus `ohne:` freigeben oder nach einem Jahr die besten erneut pinnen (nicht gebaut).
+- Workflow neu bauen (`python3 n8n/bauen.py`) und in n8n importieren; „Pinterest posten“ ist ohnehin noch nicht importiert.
 
 ## Offene Entscheidungen für Clemens
 
