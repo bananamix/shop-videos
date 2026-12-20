@@ -77,7 +77,7 @@ Vorschlag 19.12.2026 (465 Artikel): Weihnachten 87, Baby & Kinder 74, Herbst & H
 - ~~Boards und Zuordnung~~ übernommen und im Konto angelegt (20.12.2026).
 - ~~Freigabe über Mail oder Nextcloud-Ordner~~ gelöst über `jobs/pinterest/freigabe.txt` (siehe „Workflow Pinterest posten“).
 - Uhrzeit des Pins: im Workflow 19:10 MEZ (`n8n/bauen.py: PIN_SHOPS`), Bestätigung durch Clemens offen.
-- Reel für Pinterest: dieselbe Grundform wie Galerie (Kamerafahrt, ohne Ton) oder eine für Social Media (mit Nähmaschinenton `ton/probe-02.mp3`)? Die Galerie-Regel (ruhig, ohne Ton) gilt ausdrücklich nur für den Shop.
+- ~~Reel für Pinterest~~ entschieden (Clemens, 20.12.2026): **ruhig, ohne Ton**. Das liefert der Dienst schon: `clip.rendern` im Format 9:16 mit Kamerafahrt über die Fotos und stummer Tonspur. Die Sticksimulation gibt es nur im Galerie-Format; sie ins Reel zu bringen wäre eine eigene Erweiterung (Platz für 9:16, sichere Bereiche), bisher nicht beauftragt.
 
 ## Upgrade auf Standard (Formular, 17.12.2026)
 
