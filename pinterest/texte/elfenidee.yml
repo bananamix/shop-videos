@@ -12,7 +12,7 @@
 # - geprueft: true setzt Clemens nach Durchsicht (Prüfseite renderer.pinliste); gepostet wird ohnehin nur nach freigabe.txt.
 #
 # Reihenfolge: absteigend nach mittlerem Jahresumsatz (Stand 17.12.2026). Lieferung 1 und 2 (je 20 Artikel) am 20.12.2026,
-# dazu die 7 Gratis-Kostproben (am Ende).
+# dazu die 7 Gratis-Kostproben, dann Lieferung 3 (20 Artikel, 20.12.2026).
 # Pinterest Trends (Clemens 20.12.2026): „sticken“ gleichmäßig hoch, „maschinensticken“ und „bollenhut“ ohne Daten
 # (zu selten), zu „stickdatei“ nur Vorschläge mit „kostenlos“/„free“; „brotbeutel nähen“ ganzjährig.
 
@@ -395,4 +395,166 @@ tannenbaum-freebie-aus-dem-stickstoff-magazin:
 
     #stickdateikostenlos #freebie #weihnachten #sticken
   alt_text: "Gestickter Tannenbaum aus grünen Streifen auf rotem Stoff"
+
+# --- Lieferung 3 (20.12.2026) ---
+
+giesskanne-fruehlingsblumen:
+  titel: "Frühlingsblumen Stickdatei: Gießkanne mit Blumenstrauß – Gartendeko sticken"
+  beschreibung: |-
+    Ein Stillleben wie gemalt: ein bunter Blumenstrauß in einer Gießkanne. Durch die getrennte Kontur der Kanne kannst du frei mit Farbnuancen spielen. Schön auf Gartenkissen, Tischdecken und Frühlingsdeko oder zum Muttertag. Fünf Größen: 10×10, 13×18, 16×26, 20×30 und 24×36 cm.
+
+    #frühlingsdeko #muttertag #stickdatei #sticken
+  alt_text: "Gestickte blaue Gießkanne mit Rosen und bunten Frühlingsblumen"
+
+schmetterling-set-9-dateien:
+  titel: "Schmetterlinge sticken: Stickdatei Set mit 6 Schmetterlingen und Kritzelrahmen"
+  beschreibung: |-
+    Sechs Schmetterlinge (drei große, drei kleine) und ein Kritzelrahmen mit kleinen Faltern in drei Größen – 9 Dateien zum Kombinieren. Schön auf Sommerkleidern, Kissen, Taschen und Tischwäsche, passend zu den anderen Kritzelrahmen von Elfenidee.
+
+    #schmetterling #sommerdeko #stickdatei #sticken
+  alt_text: "Gestickte Schmetterlinge in Gelb und Orange um einen runden Kritzelrahmen"
+
+stickdatei-akelei-heimische-botanik:
+  titel: "Akelei Stickdatei – Wildblume im Stil botanischer Zeichnungen"
+  beschreibung: |-
+    Eine Akelei wie aus einem alten Botanikbuch, gestickt in Art der Nadelmalerei. Der lateinische Name liegt als eigene Datei bei. Aus der Reihe „heimische Botanik“ – schön auf Kissen, Tischwäsche und als Geschenk zum Muttertag oder Geburtstag. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #wildblumen #botanik #stickdatei #sticken
+  alt_text: "Gestickte lila Akelei mit Knospen und Blättern"
+
+obst-kritzelkringel-set-2-10-dateien:
+  titel: "Marmeladenglas besticken: Obst Kritzelkringel Set 2 mit 10 Motiven"
+  beschreibung: |-
+    Zehn weitere Kringel: Aprikose, Holunder, Orange, Erdbeere-Rhabarber, Rhabarber, Jostabeere, Mirabelle, Sauerkirsche, Weintraube und Honig. Als Gläserhaube wird jedes Glas selbst gemachter Marmelade zum Geschenk. Jede Datei passt in den 10×10-cm-Rahmen.
+
+    #marmelade #geschenkidee #stickdatei #sticken
+  alt_text: "Gestickte runde Etiketten mit Früchten und Namen wie Aprikose, Orange und Honig"
+
+hippie-frosch:
+  titel: "Frosch Stickdatei „Hippie-Frosch“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein zuckersüßer Frosch mit großen Augen, Blüten und einer kleinen Fliege, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Feine, in einem Zug gezeichnete Kontur, leicht gestickt. Schön für Kinderkleidung, Badetücher und Kissen. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #frosch #kinder #stickdatei #sticken
+  alt_text: "Gestickter grüner Frosch mit großen Augen, Blüten und einer Fliege"
+
+lace-oster-set:
+  titel: "Osterdeko sticken: FSL Stickdatei Set mit Ostereiern, Schmetterlingen und Körbchen"
+  beschreibung: |-
+    Fünf mehrfarbige Free-Standing-Lace-Motive: ein großes und ein kleines Osterei, ein großer und ein kleiner Schmetterling und ein Osterkörbchen. Für den Osterstrauch, als Blumenstecker oder Tischdeko. Mit Fotoanleitung, für den kleinen Rahmen.
+
+    #osterdeko #freestandinglace #stickdatei #sticken
+  alt_text: "Gestickte Spitzen-Ostereier, Schmetterlinge und ein Osterkörbchen auf Holz"
+
+klatschmohn-heimische-botanik:
+  titel: "Mohnblume Stickdatei: Klatschmohn im Stil botanischer Zeichnungen"
+  beschreibung: |-
+    Leuchtender Klatschmohn in Art der Nadelmalerei, leichter gestickt als gewöhnlicher Vollstich. Der lateinische Name liegt als eigene Datei bei. Aus der Reihe „heimische Botanik“ – schön auf Kissen, Tischläufern und Sommerdeko. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #mohnblume #wildblumen #stickdatei #sticken
+  alt_text: "Gestickter roter Klatschmohn mit Knospen und Stängeln"
+
+stickdatei-herzlilly-naeht:
+  titel: "Nähen Stickdatei: Herzlilly an der Nähmaschine – Geschenk für Nähfans"
+  beschreibung: |-
+    Die kleine Herzlilly sitzt an der Nähmaschine – ein Motiv aus der Herzlilly-Reihe, die du sammeln kannst. Ideal für Nähtaschen, Utensilos, Kissen und Geschenke für alle, die gern nähen. Für den 10×10- oder 13×18-cm-Rahmen.
+
+    #nähen #geschenkidee #stickdatei #sticken
+  alt_text: "Gesticktes Mädchen mit roten Locken an einer roten Nähmaschine"
+
+stickdatei-set-sternensegen:
+  titel: "Sterne Stickdateien: Set Sternensegen mit 20 Motiven, Applikationen inklusive"
+  beschreibung: |-
+    20 Sterne in einem Set: im Vollstich, mit Satinumrandung oder als Linie, dazu zwei Sternapplikationen. Für Weihnachtsdeko, Kissen und Geschenkbeutel – und das ganze Jahr für alles, was glänzen soll.
+
+    #sterne #weihnachtsdeko #stickdatei #sticken
+  alt_text: "Gestickte Sterne in Pink, Türkis und Silber auf dunklem Stoff"
+
+eckengucker-teddy:
+  titel: "Teddy Stickdatei: Eckengucker mit Christbaumkugel – Elfenkritzeleien"
+  beschreibung: |-
+    Ein aufgedrehter Teddy schaut um die Ecke und kann Weihnachten kaum erwarten. Ein amüsantes Motiv für Kissenecken, Geschenkbeutel, Kinderkleidung und Shirts. Für den 10×10-, 13×18- oder 16×26-cm-Rahmen.
+
+    #teddybär #weihnachten #stickdatei #sticken
+  alt_text: "Gestickter brauner Teddy mit Christbaumkugel, der um eine Ecke schaut"
+
+stickdatei-hippie-marienkaefer:
+  titel: "Marienkäfer Stickdatei „Hippie-Marienkäfer“ – Glückskäfer nach Sabine Weuthen"
+  beschreibung: |-
+    Ein herziger Glückskäfer mit Blüten und Kringeln, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Schnell gestickt dank feiner Kontur und wenigen Farbflächen. Schön für Kinderkleidung, Glücksbringer-Geschenke und Kissen. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #marienkäfer #glücksbringer #stickdatei #sticken
+  alt_text: "Gestickter rot-grauer Marienkäfer mit bunten Blüten und Kringeln"
+
+weihnachtselfen-set-1010:
+  titel: "Weihnachtselfen Stickdatei Set: Elfenjunge und Elfenmädchen für den 10×10-Rahmen"
+  beschreibung: |-
+    Zwei spielende Weihnachtselfen, ein Junge und ein Mädchen, jede eine eigene Datei für den 10×10-Rahmen. Elfen und Christbaumkugeln stickst du in getrennten Schritten, passend zu deiner Deko. Schön auf Geschenkbeuteln, Kinderkleidung und Weihnachtskissen.
+
+    #weihnachtselfen #weihnachten #stickdatei #sticken
+  alt_text: "Zwei gestickte Weihnachtselfen mit Mützen an großen Christbaumkugeln"
+
+stickdatei-herzlilly-set-2017:
+  titel: "Mädchen Stickdateien: Herzlilly Set mit 5 Motiven für Kinder und Geschenke"
+  beschreibung: |-
+    Fünf der beliebtesten Herzlilly-Motive in einem Set: das herzliche Mädchen mit Herz, im Herbstlaub, mit Musik, mit Herzchen und mit Katze. Schön für Kinderkleidung, Kissen und selbst genähte Geschenke.
+
+    #kinder #geschenkidee #stickdatei #sticken
+  alt_text: "Fünf gestickte Motive mit einem Mädchen: mit Herz, im Herbstlaub, mit Kopfhörern, mit Herzen und mit Katze"
+
+weihnachtliche-grusskarten-ith-klappkarten:
+  titel: "Weihnachtskarten sticken: 13 ITH Stickdateien für Klappkarten"
+  beschreibung: |-
+    Grußkarten komplett im Rahmen sticken: 5 Karten mit „Frohes Fest“, 5 ohne Schrift zum Beschriften oder Bemalen und 3 blanko. Persönliche Weihnachtsgrüße, die man aufhebt. Ab dem 13×18-cm-Rahmen.
+
+    #weihnachtskarten #inthehoop #stickdatei #sticken
+  alt_text: "Gestickte Weihnachtskarten mit Christbaumkugeln, Schneeflocken und „Frohes Fest“"
+
+stickdatei-set-kawaii-tiere-weihnachtskringel:
+  titel: "Kawaii Weihnachten Stickdateien: Hund, Katze und Vogel im Kringel"
+  beschreibung: |-
+    Drei niedliche Kawaii-Tiere mit Weihnachtsmütze in einem edlen Linienkringel: Hund, Katze und Vogel. In leichter Stickdichte, auch für feinere Stoffe. Schön auf Geschenkbeuteln, Kinderkleidung und Weihnachtskissen. Für den 13×18- oder 15×25-cm-Rahmen.
+
+    #kawaii #weihnachten #stickdatei #sticken
+  alt_text: "Gestickter Hund, Vogel und Katze mit Weihnachtsmützen in runden Kringeln mit Stern"
+
+hippie-hund:
+  titel: "Hund Stickdatei „Hippie-Hund“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein superherziger Wuff mit blauen Blüten und Kringeln, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Feine, in einem Zug gezeichnete Kontur, leicht gestickt. Schön für Kinderkleidung, Hundedecken und Geschenke für Hundefans. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #hund #kinder #stickdatei #sticken
+  alt_text: "Gestickter weißer Hund mit blauen Ohren und Blüten"
+
+ith-einsteckhuellen-weihnachten-set:
+  titel: "ITH Einsteckhüllen Weihnachten: 5 In-the-Hoop Stickdateien aus Filz"
+  beschreibung: |-
+    Fünf Einsteckhüllen im Rahmen genäht: vier weihnachtliche Motive und eine Blanko-Hülle, mit Schritt-für-Schritt-Anleitung. Aus 1 mm Filz – für Besteck, Gutscheine, Geldgeschenke oder das Handy. Ab dem 13×18-cm-Rahmen.
+
+    #inthehoop #geldgeschenk #weihnachten #stickdatei
+  alt_text: "Bestickte Einsteckhüllen aus Filz mit Weihnachtsmotiven, eine mit Besteck"
+
+obst-kritzelkringel-21-motive-einzeln-waehlen:
+  titel: "Obst Stickdateien einzeln: 21 Kritzelkringel für Marmeladengläser"
+  beschreibung: |-
+    19 Obstsorten, Honig und ein Kringel „selbstgemacht“ – einzeln wählbar, von Apfel bis Zwetschge. Ideal für Gläserhauben auf selbst gemachter Marmelade, als Geschenk aus der Küche.
+
+    #marmelade #selbstgemacht #stickdatei #sticken
+  alt_text: "Marmeladenglas mit gestickter Stoffhaube „Brombeere“"
+
+hippie-haeschen:
+  titel: "Osterhase Stickdatei „Hippie-Häschen“ – Aquarell-Motiv von Sabine Weuthen"
+  beschreibung: |-
+    Ein allerliebstes Häschen mit Blüten und Schmetterling, nach einem Aquarell von Sabine Weuthen (Smart-Thread). Leicht gestickt, mit feiner Kontur – schön für Osterdeko, Kinderkleidung und Kissen. Für den 13×18- oder 20×30-cm-Rahmen.
+
+    #osterhase #ostern #stickdatei #sticken
+  alt_text: "Gesticktes Häschen mit langen Ohren, bunten Blüten und Schmetterling"
+
+bollenhut-solo:
+  titel: "Schwarzwald Stickdatei: Bollenhut klein, für 6×8 und 10×10"
+  beschreibung: |-
+    Der rote Bollenhut, Markenzeichen des Schwarzwalds, als einzelnes kleines Motiv aus der „Schwarzwald Impression“. Ideal für Schlüsselanhänger, Taschen, Mützen und kleine Heimatgrüße. Für den 6×8- oder 10×10-cm-Rahmen.
+
+    #schwarzwald #heimat #stickdatei #sticken
+  alt_text: "Gestickter roter Bollenhut mit runden Wollbollen"
 
