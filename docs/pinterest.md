@@ -62,6 +62,20 @@ Region USA, vergangenes Jahr, Interesse je Woche (0–100); die Daten sind aus S
 
 Offen (optional): flower embroidery, embroidery ideas, lace embroidery.
 
+## Plan: elfenidee-Artikel auch für elvesideas (Entscheidung Clemens, 21.12.2026)
+
+Clemens will zahlreiche Artikel von elfenidee zusätzlich in elvesideas anlegen. Das soll weitgehend automatisiert laufen. Die bisherige Pinterest-Planung (107 vorhandene elvesideas-Artikel) muss dafür erweitert werden; bis die Themen der neuen Artikel feststehen, bleiben die Boardnamen im Konto elvesideas offen (nicht anlegen).
+
+Offene Punkte, in dieser Reihenfolge zu klären:
+1. **Auswahl:** welche elfenidee-Artikel kommen nach elvesideas (Liste oder Regel, z. B. nach Kategorie/Tag)?
+2. **Übersetzung:** Name, Kurzbeschreibung und Tags ins Englische. Elfenidee-Texte sind deutsch; als Daten behandeln, Übersetzung nur als Vorschlag zur Durchsicht.
+3. **Tags statt Kategorien:** elvesideas ordnet über Product Tags (`boards_aus_tags`). Beim Anlegen müssen die Tags aus dem bestehenden Satz gewählt werden (animals, autumn, birds, Botany, cartoons, dwarves and gnomes, Easter time, food, hearts, Holidays, in the hoop, Lilly the little girl, ornaments, plants, Xmas), sonst landen Artikel im Sammel-Board.
+4. **Boards:** Themen der neuen Artikel gegen die 12 Boards prüfen; neue Boards in `pinterest/elvesideas.yml` ergänzen, erst danach im Konto anlegen.
+5. **Pin-Texte:** `pinterest/texte/elvesideas.yml` für die neuen Artikel erzeugen (Entwurf automatisch, Durchsicht durch Clemens); Skript dafür vorsehen, damit nicht von Hand je Artikel.
+6. **Saison:** Fenster und `saison_artikel` für neue Weihnachts-/Oster-/Herbstartikel prüfen.
+7. **Bilder und Rechte:** Clemens hat die Rechte an allen Shop-Bildern; Bildquelle der kopierten Artikel klären (elfenidee-Fotos oder neue).
+8. **Beide Shops, ein Artikel:** gleiches Motiv in beiden Shops ergibt zwei sehr ähnliche Pins in zwei Konten; Pinterest wertet doppelte Inhalte schwächer. Eigene Bilder/Texte je Konto (Messung nach 8/12 Wochen).
+
 ## Reihenfolge
 
 1. **Clemens, ohne Code (jetzt):**
