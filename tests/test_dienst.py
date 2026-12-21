@@ -227,6 +227,26 @@ class TestPinterest(Basis):
         self.assertEqual(dienst.board_waehlen(["Tiere", "Weihnachten"], einst), "Weihnachten")
         self.assertEqual(dienst.board_waehlen(["Vögel", "Tiere"], einst), "Tiere")
 
+    def test_board_aus_tags_nur_auf_wunsch(self):
+        """elvesideas: Themen stehen in den Tags. Ohne `boards_aus_tags` bleibt es bei Kategorien (elfenidee unverändert)."""
+        einst = {"standard_board": "Sammel", "boards": {"Xmas": "Christmas", "birds": "Birds"}}
+        self.assertEqual(dienst.board_waehlen(["our embroidery designs"], einst, "a", ["birds", "Xmas"]), "Sammel")
+        mit = dict(einst, boards_aus_tags=True)
+        self.assertEqual(dienst.board_waehlen(["our embroidery designs"], mit, "a", ["birds", "Xmas"]), "Christmas")
+        self.assertEqual(dienst.board_waehlen([], mit, "a", ["Birds"]), "Birds")
+        self.assertEqual(dienst.board_waehlen([], mit, "a", ["cartoons"]), "Sammel")
+
+    def test_elvesideas_einstellung_ist_aus_und_stimmig(self):
+        einst = dienst.pinterest_einstellung("elvesideas")
+        self.assertIs(einst.get("aktiv"), False, "vorbereitet, nicht eingeschaltet")
+        self.assertFalse(dienst.pinterest_aktiv("elvesideas"))
+        boards = set(einst["boards"].values()) | {einst["standard_board"]}
+        for name in einst["saisons"]:
+            self.assertIn(name, boards, f"saisons: {name} ist kein Board")
+        for slug, name in einst["artikel"].items():
+            self.assertIn(name, boards, f"artikel: {slug} -> {name} ist kein Board")
+        self.assertNotIn("boards_aus_tags", dienst.pinterest_einstellung("elfenidee"))
+
     def test_board_einzeln_nach_slug(self):
         einst = {"standard_board": "Stickdateien", "boards": {"Tiere": "Tiere"}, "artikel": {"fuchs": "Herbst"}}
         self.assertEqual(dienst.board_waehlen(["Tiere"], einst, "fuchs"), "Herbst")

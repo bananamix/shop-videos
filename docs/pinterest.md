@@ -22,6 +22,29 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv: true` seit 21.12.2026 (Clemens), wirksam seit Image `86967d7` (21.12.2026), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
 | Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
 
+## Zweites Konto elvesideas (vorbereitet 21.12.2026, aus)
+
+Entscheidung 16: zuerst nur elfenidee, elvesideas „nur eine Einstellung“. Vorbereitet ist das, was ohne Konto und ohne Server geht; **nichts davon ist eingeschaltet**.
+
+| Baustein | Stand |
+|---|---|
+| `pinterest/elvesideas.yml` | `aktiv: false`; Boards als **Vorschlag** (12 englische Boards aus Tags und Kategorien, Vorrang = Reihenfolge, Probe an der Store API vom 21.12.2026: 107 Artikel, alle bekommen ein Board), Saison-Fenster, `ohne: []` (107 Artikel = 107 Pins) |
+| `boards_aus_tags: true` | elvesideas hat nur 3 Kategorien (our embroidery designs, FSL, free embroidery), die Themen stehen in den Tags. Mit dieser Einstellung gelten die Schlüssel in `boards` auch für Tags (`dienst.board_waehlen(..., tags)`). Ohne sie zählen nur Kategorien: elfenidee ist unverändert, kein Reel wird neu gerendert |
+| Workflow | `n8n/workflows/pinterest-posten-elvesideas.json` (gleicher Aufbau wie elfenidee, `python3 n8n/bauen.py`), täglich **16:10 MEZ** (Vorschlag, englische Zielgruppe; Bestätigung offen), Credential **„Pinterest elvesideas – Zugang“**, Ordner `jobs/pinterest/`, `api` auf der Sandbox, `mit_link` aus. Noch nicht importiert |
+| Pin-Texte | Rückfall `seo.pinterest` (englisch). Eigene Texte `pinterest/texte/elvesideas.yml` fehlen noch (wie bei elfenidee in Lieferungen schreiben, vor dem Einschalten) |
+| Test | `tests/test_n8n.py` (`TestPinterestElvesideas`), `tests/test_dienst.py` |
+
+**Zugang (Pinterest-Entwicklerdoku gelesen am 21.12.2026: „Connect app“, „Understanding our access tiers“, „Set up authentication and authorization“, „Share business access“):**
+- **Keine zweite App und kein zweiter Antrag nötig.** App-ID und Secret gehören der App `elfenidee.com`; ein **Zugriffstoken gehört einem Konto**: Es entsteht, wenn sich dieses Konto über die OAuth-Seite der App anmeldet und sie freigibt (Weiterleitung auf eine bei der App eingetragene Redirect-URI, Code gegen Token tauschen). Für elvesideas also **ein zweites Token derselben App**: als Konto elvesideas bei Pinterest angemeldet die OAuth-Freigabe durchlaufen. Das Token aus dem Portal gehört dem Konto, das dort angemeldet ist (elfenidee).
+- Die Doku sagt zu Standard: „If you want to offer Pinterest capabilities to your users“ und verlangt im Antrag das OAuth-Video auch bei nur einem Nutzer. Dass sich nach Standard weitere Konten anmelden dürfen, ist der vorgesehene Weg; **ausdrücklich bestätigt** ist es für Trial nicht: Trial-Pins sind nur für den Ersteller sichtbar (Sandbox), also vermutlich nur für das Konto des App-Besitzers. Für elvesideas erst nach der Freigabe prüfen.
+- Der Antrag vom 19.12.2026 nennt Zweck und Zielgruppe „eigenes Unternehmen“; elvesideas gehört demselben Unternehmen. Fragt Pinterest nach, beide Marken nennen.
+- **Partnerzugriff** („Share business access“) teilt Werbekonten und Assets (Typen AD_ACCOUNT, PROFILE, ASSET_GROUP, CATALOG), Berechtigung „Publisher“ gilt für das Geschäftsprofil. Ob die API damit Pins im Profil eines anderen Kontos anlegt, steht dort nicht: **offen**, deshalb nicht darauf bauen.
+- Apps, die ab 14.09.2026 angelegt wurden (unsere ab 17.12.2026), können bei Boards und Pins **privater (nicht-geschäftlicher) Konten** HTTP 403 `PINNER_DATA_ACCESS_DENIED` bekommen. Unsere beiden Konten sind Unternehmenskonten; bei Fehlern daran denken.
+- **Lücke im Betrieb, gilt auch für elfenidee:** Ein Zugriffstoken gilt **30 Tage** (`expires_in` 2592000); verlängert wird es mit dem Refresh-Token (bei neuen Apps „continuous refresh“, 60 Tage, beliebig oft erneuerbar). Das im Credential „Header Auth“ von Hand eingetragene Token liefert nach 30 Tagen **401** (Fehler 2). Vor dem Livebetrieb nötig: entweder in n8n ein OAuth2-Credential mit Refresh (der Redirect des Editors ist nur über den SSH-Tunnel erreichbar: ungeprüft, ob Pinterest das akzeptiert) oder ein kleiner Schritt im Workflow, der mit dem Refresh-Token ein neues Token holt und im Credential ablegt. Das Test-Token aus dem Portal (Trial) läuft schon nach 24 Stunden ab. Noch nicht gebaut.
+- Das Token liegt nur als Credential in n8n (Regel 1), je Konto eines (`Pinterest elfenidee – Zugang`, `Pinterest elvesideas – Zugang`).
+
+**Vor dem Einschalten:** Standard-Zugang da, elfenidee wirkt (Messung nach 8 Wochen), Boards im Konto elvesideas angelegt (Namen genau wie in der YAML), Pin-Texte freigegeben, `aktiv: true`, neues Image (rendert bei elvesideas die Reels für 107 Artikel in rund 4 Nächten zu je 30), Workflow importieren, Credential anlegen, an einem Pin von Hand testen, dann Zeitplan an.
+
 ## Reihenfolge
 
 1. **Clemens, ohne Code (jetzt):**

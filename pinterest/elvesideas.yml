@@ -1,0 +1,41 @@
+# Pinterest für elvesideas (Phase 6, zweites Konto, docs/pinterest.md „Zweites Konto elvesideas“). VORBEREITET, AUS:
+# Der Dienst rendert erst Reels und schreibt pin.json, wenn `aktiv: true` steht. Einschalten erst, wenn
+#   1. elfenidee wirkt (Entscheidung 16, Konzept: „Videos erst, wenn elfenidee wirkt“; Messung nach 8 und 12 Wochen),
+#   2. der Standard-Zugang der App da ist und für das Konto elvesideas ein eigenes Token vorliegt (docs/pinterest.md),
+#   3. die Boards unten im Pinterest-Konto elvesideas stehen und Clemens Boards und Pin-Texte freigegeben hat.
+aktiv: false
+# elvesideas hat nur drei Kategorien (our embroidery designs, FSL, free embroidery); die Themen stehen in den Tags
+# (animals, birds, Xmas, Easter time, Botany, …). Deshalb gelten die Schlüssel unten für Kategorien UND Tags.
+boards_aus_tags: true
+# VORSCHLAG (20.12.2026 aus der Store API, 107 Artikel; Clemens legt die Boards an und ändert die Namen nach Wunsch).
+# Die Namen hier müssen genau so im Konto stehen (n8n sucht die Board-ID über die API). Reihenfolge = Vorrang:
+# die erste Zeile, deren Kategorie oder Tag der Artikel hat, gewinnt (Weihnachts-Vogel -> Christmas, nicht Birds).
+# Zahl = Artikel, die bei dieser Reihenfolge im Board landen (zu prüfen mit python3 -m renderer.boardseite).
+standard_board: Machine Embroidery Designs       # Sammel-Board, Rest (Holidays, Hearts …); im Konto anlegen oder vorhandenes nehmen
+boards:
+  Xmas: Christmas Embroidery Designs
+  Easter time: Easter Embroidery Designs
+  autumn: Autumn Embroidery Designs
+  dwarves and gnomes: Gnome Embroidery Designs
+  FSL: Free Standing Lace Designs
+  Lilly the little girl: Lilly the Little Girl
+  birds: Bird Embroidery Designs
+  animals: Animal Embroidery Designs
+  food: Kitchen & Garden Embroidery Designs
+  Botany: Flower Embroidery Designs
+  plants: Flower Embroidery Designs
+  cartoons: Cute Doodle Embroidery Designs
+  hearts: Hearts & Ornaments
+  ornaments: Hearts & Ornaments
+# Saison-Fenster nur für Boards mit Saison (Pinterest-Trends für den englischen Raum noch nicht geprüft; hier die
+# Fenster von elfenidee als Ausgangswert). Alle anderen Boards ganzjährig.
+saisons:
+  Christmas Embroidery Designs: {von: "09-15", bis: "12-15"}
+  Easter Embroidery Designs: {von: "ostern-56", bis: "ostern-3"}
+  Autumn Embroidery Designs: {von: "07-15", bis: "10-10"}
+# Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`.
+artikel:
+  halloween-hippy-bat: Autumn Embroidery Designs    # Fledermaus, Tags nur animals/cartoons
+# Artikel ohne Pin: zunächst keine (107 Artikel = 107 Pins, bei einem Pin am Tag rund dreieinhalb Monate; Gratis-Artikel
+# wie bei elfenidee mit Pin). Umsatzauswahl bei Bedarf wie bei elfenidee: renderer.boardseite --umsatz.
+ohne: []

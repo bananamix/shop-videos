@@ -65,9 +65,13 @@ def _kategorie_schluessel(name: str) -> str:
     return " ".join(str(name).replace("\u2013", "-").replace("\u2014", "-").lower().split())
 
 
-def board_waehlen(kategorien: list[str], einstellung: dict, slug: str = "") -> str:
+def board_waehlen(kategorien: list[str], einstellung: dict, slug: str = "", tags: list[str] | tuple = ()) -> str:
     """Boardname: zuerst `artikel` (Slug -> Board, einzeln festgelegt), dann die erste Zeile in `boards`, deren Kategorie
     der Artikel hat, sonst standard_board (kann leer sein).
+
+    `boards_aus_tags: true` in pinterest/<shop>.yml: Die Schlüssel in `boards` gelten auch für die Tags des Artikels
+    (elvesideas hat nur drei Kategorien, die Themen stehen in den Tags). Ohne die Einstellung zählen nur Kategorien,
+    damit sich bei elfenidee kein Board und kein Fingerabdruck ändert.
 
     Maßgeblich ist die Reihenfolge in pinterest/<shop>.yml (Vorrang, z. B. Weihnachten vor Tiere), nicht die Reihenfolge
     der Kategorien am Artikel: die ist zufällig.
@@ -76,6 +80,8 @@ def board_waehlen(kategorien: list[str], einstellung: dict, slug: str = "") -> s
     if einzeln:
         return str(einzeln)
     vorhanden = {_kategorie_schluessel(k) for k in kategorien}
+    if einstellung.get("boards_aus_tags"):
+        vorhanden |= {_kategorie_schluessel(t) for t in tags}
     for kategorie, board in (einstellung.get("boards") or {}).items():
         if _kategorie_schluessel(kategorie) in vorhanden:
             return str(board)
@@ -98,7 +104,8 @@ def pinterest_fuer_artikel(daten: dict, einstellung: dict) -> dict | None:
     if pin_ausgeschlossen(slug, einstellung):
         return {"reel": False}
     kategorien = [html.unescape(k.get("name", "")) for k in daten.get("categories", [])]
-    return {"reel": True, "board": board_waehlen(kategorien, einstellung, slug)}
+    tags = [html.unescape(t.get("name", "")) for t in daten.get("tags", [])]
+    return {"reel": True, "board": board_waehlen(kategorien, einstellung, slug, tags)}
 
 
 PIN_TEXTFELDER = ("titel", "beschreibung", "alt_text")
@@ -153,7 +160,7 @@ def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None
     pin = {**(seo.get("pinterest") or {}), **(texte or {}).get(produkt.slug, {})}
     if not (reel.get("video") and reel.get("poster") and pin.get("titel") and pin.get("link")):
         return None
-    board = board_waehlen(produkt.kategorien, einstellung, produkt.slug)
+    board = board_waehlen(produkt.kategorien, einstellung, produkt.slug, produkt.tags)
     return {"slug": produkt.slug, "produkt_id": produkt.id, "titel": pin["titel"], "beschreibung": pin["beschreibung"],
             "alt_text": pin.get("alt_text", ""), "link": pin["link"], "video": reel["video"], "poster": reel["poster"],
             "board": board, "saison": saison_fuer(produkt.slug, board, einstellung)}

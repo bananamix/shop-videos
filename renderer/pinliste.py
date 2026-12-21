@@ -65,7 +65,7 @@ def pins(produkte: list[Produkt], stil: dict, einstellung: dict, texte: dict | N
         if not texte_p["link"]:
             fehler.append("kein Link")
         bilder = (getattr(p, "roh", None) or {}).get("images") or []
-        ergebnis.append(dict(texte_p, slug=p.slug, name=p.name, board=board_waehlen(p.kategorien, einstellung, p.slug),
+        ergebnis.append(dict(texte_p, slug=p.slug, name=p.name, board=board_waehlen(p.kategorien, einstellung, p.slug, p.tags),
                              fehler=fehler, quelle="eigen" if eigene else "automatisch", automatisch=auto,
                              bild=(bilder[0].get("src") or bilder[0].get("thumbnail", "")) if bilder else ""))
     return ergebnis

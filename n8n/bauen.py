@@ -46,7 +46,17 @@ SHOPS = (
 PIN_API = "https://api-sandbox.pinterest.com/v5"   # Trial-Zugang: Sandbox. Nach dem Upgrade auf Standard: https://api.pinterest.com/v5
 PIN_ANMELDUNG = "Pinterest elfenidee – Zugang"     # Credential „Header Auth“, wie im Test-Workflow (Authorization: Bearer …)
 API_AUSDRUCK = "{{ $('Einstellungen').first().json.api }}"
-PIN_SHOPS = ((SHOPS[1], "10 19 * * *", "pinterest-posten-elfenidee.json"),)   # 19:10 MEZ (Zeitzone des Workflows)
+
+
+def pin_anmeldung(shop: Shop) -> str:
+    """Credential „Header Auth“ je Pinterest-Konto: Authorization: Bearer <Token des Kontos> (nie im Repo)."""
+    return f"Pinterest {shop.name} – Zugang"
+
+
+# Zeiten in der Zeitzone des Workflows (MEZ). elvesideas (englisch, Zielgruppe eher USA/UK): 16:10 MEZ = 10:10 Uhr an der
+# Ostküste, Vorschlag, Bestätigung durch Clemens offen. Der Workflow ist vorbereitet, aber noch nicht importiert.
+PIN_SHOPS = ((SHOPS[1], "10 19 * * *", "pinterest-posten-elfenidee.json"),   # 19:10 MEZ
+             (SHOPS[0], "10 16 * * *", "pinterest-posten-elvesideas.json"))
 
 
 def code(datei: str, je_item: bool = False) -> dict:
@@ -59,6 +69,7 @@ def code(datei: str, je_item: bool = False) -> dict:
 class Workflow:
     def __init__(self, name: str):
         self.name = name
+        self.anmeldung = PIN_ANMELDUNG     # Credential der Pinterest-Anfragen (je Shop ein Konto, ein Token)
         self.nodes: list[dict] = []
         self.connections: dict = {}
 
@@ -243,11 +254,12 @@ def pin_post(w: Workflow, name: str, methode: str, pfad: str, pos, json_body: st
     if json_body:
         p.update({"sendBody": True, "specifyBody": "json", "jsonBody": json_body})
     return w.knoten(name, "n8n-nodes-base.httpRequest", 4.2, pos, p,
-                    notes=(notes + " " if notes else "") + f"Zugangsdaten: {PIN_ANMELDUNG}. Aufbau nach dem Test-Workflow (Trial, Sandbox).")
+                    notes=(notes + " " if notes else "") + f"Zugangsdaten: {w.anmeldung}. Aufbau nach dem Test-Workflow (Trial, Sandbox).")
 
 
 def pinterest(shop: Shop, cron: str) -> dict:
     w = Workflow(f"Shop {shop.name} – Pinterest posten")
+    w.anmeldung = pin_anmeldung(shop)
     z, h = ausloeser(w, cron)
     e = einstellungen(w, shop, 1, extra=(("api", PIN_API, "string"), ("mit_link", False, "boolean")))
     w.verbinde(z, e)
