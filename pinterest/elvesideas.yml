@@ -15,12 +15,11 @@ standard_board: Machine Embroidery Designs       # Sammel-Board, Rest (Holidays,
 boards:
   Xmas: Christmas Embroidery Designs
   Easter time: Easter Embroidery Designs
-  autumn: Autumn Decor Embroidery Designs
+  autumn: Autumn Decor & Halloween Embroidery Designs
   dwarves and gnomes: Gnome Embroidery Designs
-  FSL: Free Standing Lace Designs
   Lilly the little girl: Lilly the Little Girl
   birds: Bird Embroidery Designs
-  animals: Animal Embroidery Designs
+  animals: Cute Animal Embroidery Designs
   food: Kitchen & Garden Embroidery Designs
   Botany: Flower Embroidery Designs
   plants: Flower Embroidery Designs
@@ -35,16 +34,27 @@ boards:
 #     der Woche vor Ostern (5. April 2026), danach 0 -> ostern-84 (Anfang Januar) bis ostern-5.
 #   autumn decor: Anstieg ab Mitte Juli, Höhepunkt Mitte September (100), Anfang Oktober noch 80, Mitte Oktober 40,
 #     Anfang November 25, ab Dezember 0 -> 15.07. bis 31.10.
-# Halloween (Fledermaus, Rabe) steht im Herbst-Board; „halloween embroidery“ noch nicht geprüft. Gnome, Tiere, Blumen,
-# Spitze (FSL), Herzen: ganzjährig (gnome: ganzjährig 25-45, Spitze im Dezember; „free standing lace“ findet Pinterest
-# Trends nicht).
+#   halloween embroidery: 10 ab Mitte Juni, 50 Mitte August, 88 von Mitte bis Ende September, Höhepunkt Mitte Oktober (100),
+#     Anfang November 40, Mitte November 0 -> liegt im Herbst-Fenster (Fledermaus, Rabe und Mond-Kapelle im Herbst-Board).
+#   easter decor ideas: 10 Mitte Januar, Höhepunkt Ende Februar (100), zweiter Gipfel eine Woche vor Ostern, danach 0 -> passt
+#     in das Osterfenster.
+#   christmas ornaments ideas: bis Anfang November 5-13, ab November steil, Höhepunkt Mitte Dezember (100), Prognose: nach
+#     Weihnachten steiler Abfall -> Spitzen-Ornamente (saison_artikel unten) erst ab 15.10.
+#   animals: ganzjährig 70-100. gnome: ganzjährig 25-45. botanical embroidery und hippie animals haben bei Pinterest Trends
+#     keinen eigenen Eintrag (nur Vorschläge wie „cute animals“, „embroidery ideas“). Alle Boards ohne Eintrag: ganzjährig.
 saisons:
   Christmas Embroidery Designs: {von: "09-01", bis: "12-20"}
   Easter Embroidery Designs: {von: "ostern-84", bis: "ostern-5"}
-  Autumn Decor Embroidery Designs: {von: "07-15", bis: "10-31"}
+  Autumn Decor & Halloween Embroidery Designs: {von: "07-15", bis: "10-31"}
+# Saison für einzelne Artikel (Slug -> {name, von, bis}), geht vor `saisons` (Board): Spitzen-Ornamente erst im Spätherbst.
+saison_artikel:
+  xmax-lace-set-8: {name: Christmas ornaments, von: "10-15", bis: "12-20"}
+  xmas-fsl-set-17: {name: Christmas ornaments, von: "10-15", bis: "12-20"}
+  star-flower-triquetra-3d: {name: Christmas ornaments, von: "10-15", bis: "12-20"}
+  lace-winter-bird: {name: Christmas ornaments, von: "10-15", bis: "12-20"}
 # Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`.
 artikel:
-  halloween-hippy-bat: Autumn Decor Embroidery Designs    # Fledermaus, Tags nur animals/cartoons
+  halloween-hippy-bat: Autumn Decor & Halloween Embroidery Designs    # Fledermaus, Tags nur animals/cartoons
 # Artikel ohne Pin: zunächst keine (107 Artikel = 107 Pins, bei einem Pin am Tag rund dreieinhalb Monate; Gratis-Artikel
 # wie bei elfenidee mit Pin). Umsatzauswahl bei Bedarf wie bei elfenidee: renderer.boardseite --umsatz.
 ohne: []

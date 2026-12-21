@@ -53,14 +53,14 @@ Region USA, vergangenes Jahr, Interesse je Woche (0–100); die Daten sind aus S
 |---|---|---|
 | christmas embroidery ideas | Anstieg ab Anfang September, Höhepunkt Mitte November, am 21.12. noch rund 70, Prognose: steiler Abfall | Fenster Weihnachten 01.09.–20.12. |
 | easter embroidery | 25 ab Anfang Dezember, Höhepunkte Mitte Februar und Mitte März, Abfall in der Woche vor Ostern | Fenster `ostern-84` bis `ostern-5` |
-| autumn decor | Anstieg ab Mitte Juli, Höhepunkt Mitte September, Mitte Oktober 40, Ende Oktober 25, ab Dezember 0 | Fenster Herbst 15.07.–31.10., Board „Autumn Decor Embroidery Designs“ |
+| autumn decor | Anstieg ab Mitte Juli, Höhepunkt Mitte September, Mitte Oktober 40, Ende Oktober 25, ab Dezember 0 | Fenster Herbst 15.07.–31.10., Board „Autumn Decor & Halloween Embroidery Designs“ |
 | machine embroidery designs | ganzjährig, von rund 80–100 im Winter auf rund 20 im Dezember 2026 fallend | Sammel-Board bleibt ganzjährig |
 | embroidery design (Einzahl) | stabil rund 40 das ganze Jahr, Dezember 2026 stärker als „machine embroidery designs“ | alle Titel enthalten „Embroidery Design(s)“, das passt |
 | free embroidery designs | Winter (Dezember/Januar) bis 100, Frühjahr/Sommer 10–30, Ende 2026 wieder leicht steigend | Gratis-Artikel bleiben bei ihren Themen, kein eigenes Board |
 | gnome | ganzjährig 25–45, Dezember am höchsten | Gnome-Board ganzjährig |
 | free standing lace | Pinterest Trends findet nichts | Board „Free Standing Lace Designs“ bleibt, aber ohne Beleg; „lace embroidery“ oder „freestanding lace“ nachprüfen |
 
-Offen: halloween embroidery, easter decor, christmas ornaments, hippie animals, botanical embroidery.
+Offen (optional): flower embroidery, embroidery ideas, lace embroidery.
 
 ## Reihenfolge
 
