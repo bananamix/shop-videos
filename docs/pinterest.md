@@ -19,7 +19,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
 | Pinterest-API-Zugang | 🟡 App „elfenidee.com“ (ID 1499217), Trial aktiv (Pins nur im Sandbox-Modus sichtbar, 1000 Aufrufe/Tag); **Upgrade auf Standard am 19.12.2026 beantragt** (Status „ausstehend“), mit Demo-Video aus einem erfolgreichen Sandbox-Lauf |
 | Test-Workflow „Pinterest Test (Trial)“ | ✅ Testfassung für Trial (Sandbox, von Hand, ein Pin): `n8n/workflows/pinterest-test-elfenidee.json`, Einrichtung in `n8n/README.md`; Zeitplan, Freigabe, Warteschlange offen |
-| Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv` (steht auf `false`), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
+| Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv: true` seit 21.12.2026 (Clemens; wirksam mit dem nächsten Image), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
 | Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
 
 ## Reihenfolge
