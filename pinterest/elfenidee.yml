@@ -1,7 +1,7 @@
 # Pinterest für elfenidee (Phase 6, docs/pinterest.md). Der Dienst rendert nur dann zusätzlich das Reel 9:16 und legt
 # pin.json an, wenn `aktiv: true` steht. Die Galerie-Videos im Shop bleiben dabei unberührt (eigener Fingerabdruck,
 # seit 21.12.2026): für Artikel mit aktueller Galerie rendert der Dienst nur das Reel als Entwurf (Stapel zu je 30 pro Nacht).
-aktiv: false
+aktiv: true     # eingeschaltet 21.12.2026 (Clemens): Reels als Entwürfe, gepostet wird nur nach freigabe.txt
 # Boards sind im Konto elfenidee anzulegen; hier stehen nur ihre NAMEN (n8n sucht die ID über die API).
 # Schlüssel = Kategorie im Shop (Groß-/Kleinschreibung und – / - egal). Die REIHENFOLGE ist der Vorrang: die erste Zeile,
 # deren Kategorie der Artikel hat, gewinnt (Weihnachts-Rentier → Weihnachten, nicht Tiere). Sonst standard_board.

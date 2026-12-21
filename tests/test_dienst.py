@@ -358,9 +358,9 @@ class TestPinterest(Basis):
             erg = dienst.abgleich(self.jobs, "elvesideas", 30)
         self.assertEqual([(x["slug"], x.get("nur_reel")) for x in erg["auftraege"]], [("a", True)])
 
-    def test_repo_einstellung_ist_aus(self):
-        self.assertFalse(dienst.pinterest_aktiv("elfenidee"), "erst nach Entscheidung der Boards einschalten")
-        self.assertFalse(dienst.pinterest_aktiv("elvesideas"))
+    def test_repo_einstellung(self):
+        self.assertTrue(dienst.pinterest_aktiv("elfenidee"), "eingeschaltet 21.12.2026 (Clemens)")
+        self.assertFalse(dienst.pinterest_aktiv("elvesideas"), "elvesideas erst später (zweites Konto)")
 
     def test_entwurf_bleibt_bis_gepostet(self):
         fertig = self.jobs / "fertig" / "a"
