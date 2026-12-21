@@ -55,10 +55,10 @@ def pin_anmeldung(shop: Shop) -> str:
     return f"Pinterest {shop.name} – OAuth"
 
 
-# Zeiten in der Zeitzone des Workflows (MEZ). elvesideas (englisch, Zielgruppe eher USA/UK): 16:10 MEZ = 10:10 Uhr an der
-# Ostküste, Vorschlag, Bestätigung durch Clemens offen. Der Workflow ist vorbereitet, aber noch nicht importiert.
+# Zeiten in der Zeitzone des Workflows (MEZ). elvesideas (englisch, Zielgruppe USA): 02:10 MEZ = 20:10 Uhr an der Ostküste
+# und 17:10 Uhr an der Westküste (Abendspitze; Entscheidung Clemens 21.12.2026). Der Workflow ist noch nicht importiert.
 PIN_SHOPS = ((SHOPS[1], "10 19 * * *", "pinterest-posten-elfenidee.json"),   # 19:10 MEZ
-             (SHOPS[0], "10 16 * * *", "pinterest-posten-elvesideas.json"))
+             (SHOPS[0], "10 2 * * *", "pinterest-posten-elvesideas.json"))     # 02:10 MEZ
 
 
 def code(datei: str, je_item: bool = False) -> dict:

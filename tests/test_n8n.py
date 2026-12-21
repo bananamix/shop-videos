@@ -151,7 +151,7 @@ class TestPinterestElvesideas(unittest.TestCase):
         self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5")
         self.assertIs(werte["mit_link"], False)
         zeit = next(n for n in self.w["nodes"] if n["type"].endswith("scheduleTrigger"))
-        self.assertIn("10 16 * * *", json.dumps(zeit))
+        self.assertIn("10 2 * * *", json.dumps(zeit))
 
     def test_elfenidee_bleibt_unveraendert(self):
         alt = json.loads(self.b["pinterest-posten-elfenidee.json"])
