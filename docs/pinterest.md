@@ -13,7 +13,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, 379 Pins; dazu 7 Gratis-Kostproben (Clemens 20.12.2026): `ohne:` 79, 386 Pins; ohne die Tabaktasche „Tabakfreund“ (Clemens 20.12.2026, Pinterest schränkt Tabakwerbung ein): `ohne:` 80, **385 Pins** |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
-| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
+| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm; **von Clemens freigegeben 21.12.2026** nach der Serverprobe mit 5 Artikeln (`REEL=1 scripts/probe-shop.sh`, Image `6df998c`): Foto nach der Simulation gleich groß und mittig, jedes Bild mindestens 2 s, Bewertungskarte, Lace-Motiv richtig gedreht |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
 | Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 385 von 385 (20.12.2026, Lieferung 1 bis 19 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
