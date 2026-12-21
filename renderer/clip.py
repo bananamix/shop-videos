@@ -328,12 +328,15 @@ STICK_HOOK = 3.0
 TEXT_VOLL_AB = 0.3 + TEXT_EIN  # Sekunde in der Szene, ab der der Text ganz eingeblendet ist
 NAEHVIDEO_DAUER = 4.0  # Sekunden Originalvideo (Zeitraffer) nach der Sticksimulation, falls vorhanden (Clemens, 15.12.2026)
 NAEHVIDEO_TEMPO = 4.0  # Zeitraffer wie in den anderen Grundformen
+STICK_FOTO_REEL = 1.8  # Reel: so lange steht das Foto nach der Simulation zusätzlich still, gleich groß und mittig wie die
+                       # Simulation; zusammen mit dem Ende der Blende ist es 2,0 s voll sichtbar (Clemens 20.12.2026:
+                       # jedes Bild mindestens 2 s, die Gesamtlänge darf dafür wachsen)
 ZITAT_DAUER = 3.0     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; sie verlängert das Video (22,5 s → 25,5 s)
 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
                 dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None,
-                text_min: float = 0.0, naehvideo: list | None = None) -> list[Szene]:
+                text_min: float = 0.0, naehvideo: list | None = None, foto_halten: float = 0.0) -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
@@ -344,7 +347,9 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
     `text_min` (stil.yml text_min_sek, elfenidee 3 s): jede Szene mit Text steht mindestens so lange voll lesbar;
     Hook und Infoszenen werden dafür länger, die Gesamtdauer auch.
     `naehvideo` (Bilder aus naehvideo_bilder): nach der Sticksimulation NAEHVIDEO_DAUER Sekunden echtes Nähvideo; das
-    Video wird dafür länger, die übrigen Szenen bleiben gleich."""
+    Video wird dafür länger, die übrigen Szenen bleiben gleich.
+    `foto_halten` (Reel: STICK_FOTO_REEL): die Szene der Sticksimulation wird um so viele Sekunden länger, das Foto am
+    Ende steht so lange still; das Video wird dafür länger."""
     rng = random.Random(seed)
     hook_d, ende_d = (STICK_HOOK if sim is not None else 2.5 * 1.5), 3.5 * 1.5
     info_zeilen = texte.get("info", [])
@@ -360,7 +365,7 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
 
     szenen = [Szene(bilder[0], hook_d, texte.get("hook", []), "hook", BEWEGUNGEN["zoom_out"], "blende")]
     if sim is not None:
-        szenen.append(Szene(bilder[0], STICK_DAUER, [], "stick", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende", sim=sim))
+        szenen.append(Szene(bilder[0], STICK_DAUER + foto_halten, [], "stick", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende", sim=sim))
     if naehvideo:
         szenen.append(Szene(bilder[0], NAEHVIDEO_DAUER, [], "naehvideo", (1.0, 1.0, (0.5, 0.5), (0.5, 0.5)), "blende",
                             frames=naehvideo))
@@ -447,9 +452,12 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
             if "leinen" not in c:
                 c["leinen"] = leinen_hoch((b, h), sz.sim.kante)
                 c["maske"] = weicher_rand((b, b), 70)
+                # Foto am Ende gleich groß und mittig wie die Simulation (Clemens 20.12.2026), nicht bildfüllend
+                c["schluss"] = c["leinen"].copy()
+                c["schluss"].paste(quadrat(sz.bild, b), (0, (h - b) // 2), c["maske"])
             gestickt = c["leinen"].copy()
             gestickt.paste(sim.resize((b, b), Image.LANCZOS), (0, (h - b) // 2), c["maske"])
-            schluss = kamera_hoch(c["basis"], 0.0, (b, h), ruhe)
+            schluss = c["schluss"]
         else:
             gestickt = deckend(sim, (b, h))
             schluss = kamera(c["basis"], 0.0, kante, ruhe)
@@ -518,7 +526,8 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
         sim = Sticksimulation(stickdatei, leinen((600, 600)), drehen=drehen, motiv=motiv)
     nv_bilder = naehvideo_bilder(naehvideo, kante=max(b, h)) if naehvideo is not None else None
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
-                         text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder)
+                         text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder,
+                         foto_halten=STICK_FOTO_REEL if fmt == "reel" else 0.0)
     gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
