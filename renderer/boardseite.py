@@ -68,8 +68,8 @@ def daten(produkte, einstellung: dict, umsatz: dict[int, dict] | None = None, st
         bilder = p.roh.get("images") or []
         artikel.append({"slug": p.slug, "name": p.name, "link": p.permalink, "kat": [k for k in p.kategorien if not KATEGORIE_OHNE_HASHTAG_DE.search(k)] or p.kategorien,
                         "bild": (bilder[0].get("thumbnail") or bilder[0].get("src", "")) if bilder else "",
-                        "board": board_waehlen(p.kategorien, einstellung, p.slug),
-                        "regel": board_waehlen(p.kategorien, dict(einstellung, artikel={}), p.slug)})
+                        "board": board_waehlen(p.kategorien, einstellung, p.slug, p.tags),
+                        "regel": board_waehlen(p.kategorien, dict(einstellung, artikel={}), p.slug, p.tags)})
     if umsatz is not None:
         stand = stand or dt.date.today()
         for a, p in zip(artikel, produkte):

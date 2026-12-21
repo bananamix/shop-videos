@@ -22,6 +22,27 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Reel im Dienst | ✅ `pinterest/elfenidee.yml: aktiv: true` seit 21.12.2026 (Clemens), wirksam seit Image `86967d7` (21.12.2026), schreibt `pin.json`, Entwurf in `jobs/pinterest/entwurf/<slug>/` |
 | Workflow „Pinterest posten“ | 🟡 gebaut (`n8n/workflows/pinterest-posten-elfenidee.json`, Aufbau wie der Test-Workflow, `mit_link` aus), noch nicht importiert; `api` steht auf der Sandbox |
 
+## Zweites Konto elvesideas (vorbereitet 21.12.2026, aus)
+
+Entscheidung 16: zuerst nur elfenidee, elvesideas „nur eine Einstellung“. Vorbereitet ist das, was ohne Konto und ohne Server geht; **nichts davon ist eingeschaltet**.
+
+| Baustein | Stand |
+|---|---|
+| `pinterest/elvesideas.yml` | `aktiv: false`; Boards als **Vorschlag** (12 englische Boards aus Tags und Kategorien, Vorrang = Reihenfolge, Probe an der Store API vom 21.12.2026: 107 Artikel, alle bekommen ein Board), Saison-Fenster, `ohne: []` (107 Artikel = 107 Pins) |
+| `boards_aus_tags: true` | elvesideas hat nur 3 Kategorien (our embroidery designs, FSL, free embroidery), die Themen stehen in den Tags. Mit dieser Einstellung gelten die Schlüssel in `boards` auch für Tags (`dienst.board_waehlen(..., tags)`). Ohne sie zählen nur Kategorien: elfenidee ist unverändert, kein Reel wird neu gerendert |
+| Workflow | `n8n/workflows/pinterest-posten-elvesideas.json` (gleicher Aufbau wie elfenidee, `python3 n8n/bauen.py`), täglich **16:10 MEZ** (Vorschlag, englische Zielgruppe; Bestätigung offen), Credential **„Pinterest elvesideas – Zugang“**, Ordner `jobs/pinterest/`, `api` auf der Sandbox, `mit_link` aus. Noch nicht importiert |
+| Pin-Texte | Rückfall `seo.pinterest` (englisch). Eigene Texte `pinterest/texte/elvesideas.yml` fehlen noch (wie bei elfenidee in Lieferungen schreiben, vor dem Einschalten) |
+| Test | `tests/test_n8n.py` (`TestPinterestElvesideas`), `tests/test_dienst.py` |
+
+**Zugang (ungeprüft, aus dem Gedächtnis, vor dem Bauen gegen die Pinterest-Entwicklerdoku prüfen):**
+- Eine **zweite App ist vermutlich nicht nötig.** App (Schlüssel) und Zugriffstoken sind zweierlei: Die App `elfenidee.com` (ID 1499217) bekommt vom Konto, das sie freigibt, ein Token. Für elvesideas braucht es ein **zweites Token derselben App**, erzeugt über die OAuth-Anmeldung als Konto elvesideas (die App braucht dafür eine Weiterleitungs-Adresse). Das Token aus dem Entwicklerportal gilt nur für das Konto, das dort angemeldet ist, also elfenidee.
+- Gilt der Standard-Zugang für die App, dürfen sich weitere Konten anmelden. Im **Trial** vermutlich nur das Konto des App-Besitzers (Sandbox): für elvesideas also erst nach der Freigabe.
+- Der Antrag vom 19.12.2026 nannte Zweck und Zielgruppe „eigenes Unternehmen“; elvesideas gehört demselben Unternehmen. Falls Pinterest nachfragt: beide Marken nennen.
+- Alternativ ohne Anmeldung als zweites Konto: „Partnerzugriff“ im Business-Konto (elfenidee darf für elvesideas posten). Ob die API das für Pins kann, ist offen.
+- Das Token liegt nur als Credential in n8n (Regel 1), je Konto eines.
+
+**Vor dem Einschalten:** Standard-Zugang da, elfenidee wirkt (Messung nach 8 Wochen), Boards im Konto elvesideas angelegt (Namen genau wie in der YAML), Pin-Texte freigegeben, `aktiv: true`, neues Image (rendert bei elvesideas die Reels für 107 Artikel in rund 4 Nächten zu je 30), Workflow importieren, Credential anlegen, an einem Pin von Hand testen, dann Zeitplan an.
+
 ## Reihenfolge
 
 1. **Clemens, ohne Code (jetzt):**

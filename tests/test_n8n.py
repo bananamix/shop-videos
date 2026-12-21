@@ -53,10 +53,11 @@ class TestBau(unittest.TestCase):
         """elfenidee: eigener Shop, eigener jobs-Unterordner, eigener Endpunkt, eigene Zeiten; elvesideas unverändert."""
         w = {n: json.loads(i) for n, i in bauen.bauen().items()}
         self.assertEqual(set(w), {"video-abgleich.json", "video-galerie.json", "pinterest-posten-elfenidee.json",
-                                  "video-abgleich-elfenidee.json", "video-galerie-elfenidee.json",
+                                  "pinterest-posten-elvesideas.json", "video-abgleich-elfenidee.json", "video-galerie-elfenidee.json",
                                   "pinterest-test-elfenidee.json"})
         w.pop("pinterest-test-elfenidee.json")
         w.pop("pinterest-posten-elfenidee.json")
+        w.pop("pinterest-posten-elvesideas.json")
         for datei, shop, jobs in (("video-galerie.json", "https://elvesideas.com", "/home/node/.n8n-files/shop-video"),
                                   ("video-galerie-elfenidee.json", "https://elfenidee.com",
                                    "/home/node/.n8n-files/shop-video/elfenidee")):
@@ -127,6 +128,36 @@ class TestPinterestBau(unittest.TestCase):
 
     def test_pin_nur_nach_freigabe_gelesen(self):
         self.assertIn("pinterest/freigabe.txt", self.k["Freigabe-Datei"]["parameters"]["fileSelector"])
+
+
+class TestPinterestElvesideas(unittest.TestCase):
+    """Zweites Konto (Entscheidung 16): gleicher Aufbau, eigenes Credential, eigener Ordner, eigener Zeitplan."""
+
+    def setUp(self):
+        self.b = bauen.bauen()
+        self.w = json.loads(self.b["pinterest-posten-elvesideas.json"])
+        self.k = {n["name"]: n for n in self.w["nodes"]}
+
+    def test_eigenes_credential_nie_das_von_elfenidee(self):
+        for n in self.w["nodes"]:
+            if n["type"].endswith("httpRequest") and n["name"] != "Video hochladen":
+                self.assertIn("Pinterest elvesideas – Zugang", n["notes"], n["name"])
+        self.assertNotIn("elfenidee", json.dumps(self.w, ensure_ascii=False).lower())
+
+    def test_ordner_shop_zeit_und_sandbox(self):
+        werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+        self.assertEqual(werte["shop"], "https://elvesideas.com")
+        self.assertEqual(werte["jobs"], "/home/node/.n8n-files/shop-video")
+        self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5")
+        self.assertIs(werte["mit_link"], False)
+        zeit = next(n for n in self.w["nodes"] if n["type"].endswith("scheduleTrigger"))
+        self.assertIn("10 16 * * *", json.dumps(zeit))
+
+    def test_elfenidee_bleibt_unveraendert(self):
+        alt = json.loads(self.b["pinterest-posten-elfenidee.json"])
+        self.assertEqual(alt["name"], "Shop elfenidee – Pinterest posten")
+        self.assertIn("Pinterest elfenidee – Zugang", json.dumps(alt, ensure_ascii=False))
+        self.assertNotIn("elvesideas", json.dumps(alt, ensure_ascii=False))
 
 
 class TestPinterest(unittest.TestCase):
