@@ -10,6 +10,8 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 - **Quelle automatisch:** die Artikel im Angebot aus der Store API (`on_sale`).
 - **Angebotswoche Montag bis Sonntag.** Ein Video entsteht nur, wenn es neue Angebote gibt. Gibt es keine, wird **kein Video erzeugt** und nichts gepostet.
 - Länge 45 s.
+- **Nur Video, wenn mindestens 4 Artikel im Angebot sind** (Clemens, 21.12.2026); sind es mehr, kommen die vier mit dem höchsten Rabatt. Posten: Montag, Uhrzeit Vorschlag 20:00 MEZ (bestätigt „ok“).
+- Meta-Token-Berechtigung für Seiten-Videos wird vor dem Workflow geprüft (offen).
 
 ## Vorschlag zum Aufbau (45 s, 9:16), noch zu besprechen
 - Intro 4 s: „This week's deals“, Logo.
@@ -31,3 +33,8 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 - **Was zählt als „neu“:** Veränderung der Menge der Angebotsartikel (Vorschlag), da die Store API kein Enddatum liefert.
 - Berechtigung des Meta-Tokens für Seiten-Videos, Reel-Schnittstelle der Seite.
 - Videovorlage (Aufbau) und Probevideo aus Testartikeln.
+
+## Stand der Umsetzung (21.12.2026)
+- `renderer/angebote.py`: Auswahl (`auswahl`, `signatur`), Rabatt in Prozent aus `prices` der Store API (abgerundet), Videovorlage; `python3 -m renderer.angebote --muster` rendert ein Probevideo aus den öffentlichen Testartikeln mit erfundenen Rabatten (rund 85 s Rechenzeit). Tests: `tests/test_angebote.py`.
+- **Noch nicht gebaut:** Anbindung an Dienst/n8n (Abruf der Angebote, Zustand der letzten Woche, Freigabe, Posten), Probevideo mit echten Daten, Prüfung des Meta-Tokens.
+- **Bekannte Lücke:** Bei Variantenartikeln stammen Normal- und Angebotspreis der Store API aus den niedrigsten Preisen; der Rabatt kann je Variante abweichen. `Angebot.bis_prozent` zeigt dann „up to“, wird aber noch nicht aus den Daten gesetzt.

@@ -1,0 +1,291 @@
+"""Wochenangebote als Video (Facebook-Reel 9:16, 45 s) – Plan: docs/facebook-wochenangebote.md.
+
+Aus den Artikeln im Angebot (Store API) werden die vier mit dem höchsten Rabatt gewählt. Gibt es weniger als vier,
+entsteht kein Video (Entscheidung Clemens, 21.12.2026). Im Video steht nur der Rabatt in Prozent, kein Preis.
+
+Aufbau: Intro 4 s · 4 Artikel zu je 9 s · Abschluss 5 s. Der Renderer erzeugt nur die Datei; Posten macht n8n nach Freigabe.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from .clip import farbe, quadrat, weich
+from .daten import Produkt
+
+WURZEL = Path(__file__).resolve().parent.parent
+B, H, FPS = 1080, 1920, 30
+ANZAHL = 4
+T_INTRO, T_ARTIKEL, T_ENDE = 4.0, 9.0, 5.0
+GESAMT = T_INTRO + ANZAHL * T_ARTIKEL + T_ENDE          # 45 s
+SICHER_OBEN, SICHER_UNTEN, SICHER_RECHTS = 220, 400, 160   # Instagram/Facebook verdecken das (Werte ungeprüft)
+BEWEGUNGEN = [(1.00, 1.18, (0.5, 0.2), (0.5, 0.6)), (1.20, 1.02, (0.5, 0.6), (0.5, 0.3)),
+              (1.02, 1.22, (0.3, 0.5), (0.7, 0.4)), (1.18, 1.00, (0.5, 0.4), (0.5, 0.7))]
+
+
+@dataclass
+class Angebot:
+    name: str
+    prozent: int
+    bild: Path
+    slug: str = ""
+    bis_prozent: bool = False      # Variantenartikel: Rabatt aus den niedrigsten Preisen, daher "up to"
+
+
+def _cent(wert) -> int:
+    try:
+        return int(str(wert))
+    except (TypeError, ValueError):
+        return 0
+
+
+def prozent_rabatt(p: Produkt) -> int:
+    """Rabatt in ganzen Prozent (abgerundet) aus Normal- und Angebotspreis der Store API; 0 = kein Angebot."""
+    preise = p.roh.get("prices") or {}
+    normal, angebot = _cent(preise.get("regular_price")), _cent(preise.get("sale_price"))
+    if not p.roh.get("on_sale") or normal <= 0 or not 0 < angebot < normal:
+        return 0
+    return int((normal - angebot) * 100 / normal)
+
+
+def auswahl(produkte: list[Produkt]) -> list[tuple[Produkt, int]]:
+    """Die vier Artikel mit dem höchsten Rabatt (Gleichstand: nach Slug); weniger als vier im Angebot → leere Liste."""
+    im_angebot = [(p, prozent_rabatt(p)) for p in produkte if not p.ist_gratis()]
+    im_angebot = [(p, r) for p, r in im_angebot if r > 0]
+    if len(im_angebot) < ANZAHL:
+        return []
+    return sorted(im_angebot, key=lambda x: (-x[1], x[0].slug))[:ANZAHL]
+
+
+def signatur(produkte: list[Produkt]) -> str:
+    """Fingerabdruck aller Angebotsartikel mit Rabatt: ändert er sich, gibt es neue Angebote (n8n vergleicht damit)."""
+    teile = sorted(f"{p.slug}:{prozent_rabatt(p)}" for p in produkte if prozent_rabatt(p) > 0 and not p.ist_gratis())
+    return hashlib.sha256("|".join(teile).encode()).hexdigest()[:16]
+
+
+class Schriften:
+    def __init__(self, stil: dict, ordner: Path):
+        s = stil.get("schrift", {})
+        def pfad(*kandidaten):
+            return next((str(k) for k in kandidaten if k and Path(k).exists()), s.get("ersatz"))
+        self.fett = pfad(s.get("fett"))
+        self.halb = pfad(s.get("halbfett"), self.fett)
+        self.schreib = pfad(ordner / s.get("schreib", ""), self.fett)
+
+    def f(self, art: str, groesse: int) -> ImageFont.FreeTypeFont:
+        return ImageFont.truetype(getattr(self, art), groesse)
+
+
+def umbrechen(text: str, font, breite: int, max_zeilen: int = 2) -> list[str]:
+    zeilen, aktuell = [], ""
+    for wort in text.split():
+        probe = f"{aktuell} {wort}".strip()
+        if font.getlength(probe) <= breite or not aktuell:
+            aktuell = probe
+        else:
+            zeilen.append(aktuell)
+            aktuell = wort
+    zeilen.append(aktuell)
+    if len(zeilen) > max_zeilen or any(font.getlength(z) > breite for z in zeilen):
+        raise ValueError(f"Name passt nicht auf {max_zeilen} Zeilen: {text!r}")
+    return zeilen
+
+
+def _mitte(d: ImageDraw.ImageDraw, text: str, font, y: int, fill, mitte_x: int = B // 2) -> None:
+    d.text((mitte_x - font.getlength(text) / 2, y), text, font=font, fill=fill)
+
+
+def _alpha(ebene: Image.Image, a: float) -> Image.Image:
+    a = max(0.0, min(1.0, a))
+    if a >= 1:
+        return ebene
+    r, g, b, al = ebene.split()
+    return Image.merge("RGBA", (r, g, b, al.point(lambda v: int(v * a))))
+
+
+class Video:
+    def __init__(self, angebote: list[Angebot], stil: dict, stil_ordner: Path):
+        self.an, self.stil = angebote, stil
+        self.c = {k: farbe(v) for k, v in stil["farben"].items()}
+        self.sf = Schriften(stil, stil_ordner)
+        logo = stil_ordner / stil.get("logo", "logo.png")
+        self.logo = Image.open(logo).convert("RGBA") if logo.exists() else None
+        self.fotos = [quadrat(Image.open(a.bild).convert("RGB"), 1500) for a in angebote]
+        self.hinter = [self._hintergrund(f) for f in self.fotos]
+        self.namen = [umbrechen(a.name, self.sf.f("fett", 64), B - 160 - SICHER_RECHTS // 2) for a in angebote]
+
+    def _hintergrund(self, foto: Image.Image) -> Image.Image:
+        g = foto
+        s = max(B / g.width, H / g.height)
+        g = g.resize((int(g.width * s) + 1, int(g.height * s) + 1))
+        g = g.crop(((g.width - B) // 2, (g.height - H) // 2, (g.width - B) // 2 + B, (g.height - H) // 2 + H))
+        g = g.resize((B // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((B, H))
+        dunkel = Image.new("RGB", (B, H), self.c["petrol"][:3])
+        return Image.blend(g, dunkel, 0.72)
+
+    def _logo(self, bild: Image.Image, breite: int, y: int) -> None:
+        if self.logo is None:
+            return
+        h = int(self.logo.height * breite / self.logo.width)
+        bild.alpha_composite(self.logo.resize((breite, h), Image.LANCZOS), ((B - breite) // 2, y))
+
+    def intro(self, t: float) -> Image.Image:
+        bild = Image.new("RGBA", (B, H), self.c["petrol"])
+        e = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(e)
+        _mitte(d, "This week's", self.sf.f("schreib", 110), 760, self.c["text_hell"])
+        _mitte(d, "deals", self.sf.f("schreib", 190), 890, self.c["text_hell"])
+        _mitte(d, f"{ANZAHL} designs · up to -{max(a.prozent for a in self.an)} %", self.sf.f("halb", 52), 1180,
+               self.c["text_hell"])
+        bild.alpha_composite(_alpha(e, weich(t / 0.8)))
+        l = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+        self._logo(l, 520, 420)
+        bild.alpha_composite(_alpha(l, weich(t / 0.8)))
+        return bild
+
+    def artikel(self, i: int, t: float) -> Image.Image:
+        a = self.an[i]
+        bild = self.hinter[i].convert("RGBA")
+        kante = 840
+        foto = self.fotos[i].resize((kante, kante), Image.BILINEAR,
+                                    box=self._ausschnitt(t / T_ARTIKEL, BEWEGUNGEN[i % len(BEWEGUNGEN)]))
+        x0, y0 = 60, SICHER_OBEN + 110
+        maske = Image.new("L", (kante, kante), 0)
+        ImageDraw.Draw(maske).rounded_rectangle((0, 0, kante - 1, kante - 1), 36, fill=255)
+        rahmen = Image.new("RGBA", (kante + 24, kante + 24), (255, 255, 255, 255))
+        m2 = Image.new("L", rahmen.size, 0)
+        ImageDraw.Draw(m2).rounded_rectangle((0, 0, rahmen.width - 1, rahmen.height - 1), 44, fill=255)
+        ein = weich(t / 0.7)
+        versatz = int((1 - ein) * 80)
+        ebene = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+        ebene.paste(rahmen, (x0 - 12, y0 - 12 + versatz), m2)
+        ebene.paste(foto, (x0, y0 + versatz), maske)
+        # Rabattmarke: springt bei 0,5 s herein
+        p = weich((t - 0.5) / 0.5)
+        if p > 0:
+            r = int(150 * (0.6 + 0.4 * p) * (1 + 0.04 * (1 - abs(((t * 1.2) % 2) - 1))))
+            mx, my = x0 + kante - 70, y0 + 150
+            d = ImageDraw.Draw(ebene)
+            d.ellipse((mx - r, my - r, mx + r, my + r), fill=self.c["herz"], outline=(255, 255, 255, 255), width=8)
+            f = self.sf.f("fett", 92)
+            text = f"-{a.prozent}%"
+            if a.bis_prozent:
+                kl = self.sf.f("halb", 38)
+                d.text((mx - kl.getlength("up to") / 2, my - 82), "up to", font=kl, fill=(255, 255, 255, 255))
+                d.text((mx - f.getlength(text) / 2, my - 40), text, font=f, fill=(255, 255, 255, 255))
+            else:
+                d.text((mx - f.getlength(text) / 2, my - 52), text, font=f, fill=(255, 255, 255, 255))
+        # Name
+        d = ImageDraw.Draw(ebene)
+        fn = self.sf.f("fett", 64)
+        ya = y0 + kante + 70
+        n = weich((t - 0.3) / 0.6)
+        for k, zeile in enumerate(self.namen[i]):
+            _mitte(d, zeile, fn, ya + k * 80 + int((1 - n) * 30), (255, 255, 255, int(255 * n)), (B - SICHER_RECHTS // 2) // 2)
+        bild.alpha_composite(ebene)
+        return bild
+
+    def _ausschnitt(self, e: float, bew: tuple) -> tuple:
+        z0, z1, (x0, y0), (x1, y1) = bew
+        e = weich(e)
+        z = z0 + (z1 - z0) * e
+        seite = 1500 / z
+        frei = 1500 - seite
+        cx, cy = (x0 + (x1 - x0) * e) * frei, (y0 + (y1 - y0) * e) * frei
+        return (cx, cy, cx + seite, cy + seite)
+
+    def ende(self, t: float) -> Image.Image:
+        bild = Image.new("RGBA", (B, H), self.c["hintergrund_ende"])
+        kante, luecke, x0, y0 = 420, 30, 50, SICHER_OBEN + 40
+        for i, a in enumerate(self.an):
+            sp, ze = i % 2, i // 2
+            p = weich((t - 0.15 * i) / 0.5)
+            kachel = self.fotos[i].resize((kante, kante), Image.BILINEAR)
+            m = Image.new("L", (kante, kante), 0)
+            ImageDraw.Draw(m).rounded_rectangle((0, 0, kante - 1, kante - 1), 28, fill=255)
+            e = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+            x, y = x0 + sp * (kante + luecke), y0 + ze * (kante + luecke) + int((1 - p) * 40)
+            e.paste(kachel, (x, y), m)
+            d = ImageDraw.Draw(e)
+            f = self.sf.f("fett", 46)
+            text = f"-{a.prozent}%"
+            br = int(f.getlength(text)) + 40
+            d.rounded_rectangle((x + 14, y + 14, x + 14 + br, y + 80), 30, fill=self.c["herz"])
+            d.text((x + 34, y + 20), text, font=f, fill=(255, 255, 255, 255))
+            bild.alpha_composite(_alpha(e, p))
+        e = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(e)
+        mitte = (B - SICHER_RECHTS // 2) // 2
+        _mitte(d, "Valid until Sunday", self.sf.f("halb", 52), 1175, self.c["petrol"], mitte)
+        bild.alpha_composite(_alpha(e, weich((t - 0.8) / 0.5)))
+        l = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+        self._logo(l, 420, 1270)
+        d = ImageDraw.Draw(l)
+        _mitte(d, self.stil["domain"], self.sf.f("fett", 56), 1270 + int(420 * (self.logo.height / self.logo.width)) + 30
+               if self.logo else 1300, self.c["petrol"])
+        bild.alpha_composite(_alpha(l, weich((t - 1.2) / 0.5)))
+        return bild
+
+    def bild(self, sek: float) -> Image.Image:
+        if sek < T_INTRO:
+            return self.intro(sek)
+        i = int((sek - T_INTRO) // T_ARTIKEL)
+        if i < ANZAHL:
+            neu = self.artikel(i, sek - T_INTRO - i * T_ARTIKEL)
+            if i > 0 and sek - T_INTRO - i * T_ARTIKEL < 0.4:     # kurze Blende vom vorigen Artikel
+                alt = self.artikel(i - 1, T_ARTIKEL)
+                return Image.blend(alt, neu, weich((sek - T_INTRO - i * T_ARTIKEL) / 0.4))
+            return neu
+        return self.ende(sek - T_INTRO - ANZAHL * T_ARTIKEL)
+
+
+def rendern(angebote: list[Angebot], ziel: Path, shop: str = "elvesideas", ton: Path | None = None) -> Path:
+    if len(angebote) != ANZAHL:
+        raise ValueError(f"genau {ANZAHL} Artikel nötig, nicht {len(angebote)}")
+    stil_ordner = WURZEL / "stil" / shop
+    stil = yaml.safe_load((stil_ordner / "stil.yml").read_text(encoding="utf-8"))
+    v = Video(angebote, stil, stil_ordner)
+    ton = ton or WURZEL / "ton" / "probe-02.mp3"
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{B}x{H}", "-r", str(FPS), "-i", "-",
+           "-stream_loop", "-1", "-i", str(ton), "-t", str(GESAMT), "-af", f"afade=t=out:st={GESAMT - 2}:d=2",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+           "-movflags", "+faststart", "-metadata", f"title=Weekly deals – {stil.get('marke', shop)}",
+           "-shortest", str(ziel)]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for n in range(int(GESAMT * FPS)):
+        p.stdin.write(v.bild(n / FPS).convert("RGB").tobytes())
+    p.stdin.close()
+    if p.wait() != 0:
+        raise RuntimeError("ffmpeg fehlgeschlagen")
+    return ziel
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Wochenangebote-Video (Plan: docs/facebook-wochenangebote.md)")
+    ap.add_argument("--shop", default="elvesideas")
+    ap.add_argument("--ausgabe", default="ausgabe/wochenangebote.mp4")
+    ap.add_argument("--muster", action="store_true", help="Probevideo aus den öffentlichen Testartikeln mit erfundenen Rabatten")
+    a = ap.parse_args()
+    if not a.muster:
+        print("Ohne --muster fehlt noch die Anbindung an die Store API (Dienst/n8n).", file=sys.stderr)
+        return 2
+    bsp = WURZEL / "beispiele"
+    muster = [("Freshly hatched chick", 30, "freshly-hatched-chick/bilder/01-18744.jpg"),
+              ("Bread and croissant", 25, "bread-and-croissant/bilder/01-856.jpg"),
+              ("Vegetable set", 40, "vegetable-set1/bilder/01-13565.jpg"),
+              ("Sample design with a long name", 20, "bread-and-croissant/bilder/03-871.jpg")]
+    liste = [Angebot(n, r, bsp / pfad) for n, r, pfad in sorted(muster, key=lambda m: -m[1])]
+    print(rendern(liste, Path(a.ausgabe), a.shop))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
