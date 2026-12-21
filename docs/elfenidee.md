@@ -91,7 +91,9 @@ Alternative ohne Aufsicht: Workflows mit `anzahl` 30 veröffentlichen, rund 15 N
 
 Der Zeitplan der Workflows wurde für den Erst-Upload vorübergehend auf einen **3-Stunden-Takt** gestellt (nur in n8n, nicht im Repo) und am 18.12.2026 zurückgesetzt: Abgleich 00:40, Galerie 01:40, `anzahl` 30. Der 3-Stunden-Takt gilt **nur für den Erst-Upload**. Jede Galerie meldet Renderfehler der letzten 26 Stunden (`n8n/src/fehler_pruefen.js`); bei häufigeren Läufen kommt dieselbe Fehlermail bei jedem Lauf, und jede Ausführung legt ihre Dateianhänge unter `n8n/data/storage` ab (rund 2,5 GB am Tag, seit 18.12.2026 nicht mehr im Backup).
 
-Beide Abgleich-Workflows sind seit 18.12.2026 bewusst **deaktiviert**, bis das neue Image eingespielt ist. Das Image `5d45093` kennt die Änderungen vom 17.12. nicht (alle neun Formate, „ca.“ bei der Stichzahl). Ein neues Image ändert den Fingerabdruck und beauftragt **alle Artikel beider Shops neu**, je 30 pro Nacht. Beim Wechsel: `--stapel 70` aus dem Dienst `renderer-elfenidee` entfernen, danach beide Abgleiche wieder veröffentlichen.
+Beide Abgleich-Workflows waren vom 18. bis 21.12.2026 bewusst **deaktiviert**, bis das neue Image eingespielt war.
+
+**Stand 21.12.2026:** Image `86967d7` (Merge von PR 108) läuft in beiden Diensten, `--stapel 70` ist entfernt, beide Abgleiche sind mit `anzahl` 30 wieder veröffentlicht. Das Image kennt die Änderungen vom 17.12. (alle neun Formate, „ca.“ bei der Stichzahl), deshalb werden **alle Artikel beider Shops neu** beauftragt, je 30 pro Nacht (elfenidee rund 16 Nächte). Im selben Durchgang entsteht je Artikel das Pinterest-Reel als Entwurf (`docs/pinterest.md`). `heftrahmen-stickdateien-4-stueck` (`video: false`) und `ith-gotteslob-einband_blanko` (`name_video`) werden damit erstmals richtig behandelt.
 
 ## Offen
 
