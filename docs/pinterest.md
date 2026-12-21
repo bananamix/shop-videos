@@ -28,7 +28,7 @@ Entscheidung 16: zuerst nur elfenidee, elvesideas „nur eine Einstellung“. Vo
 
 | Baustein | Stand |
 |---|---|
-| `pinterest/elvesideas.yml` | `aktiv: false`; Boards als **Vorschlag** (12 englische Boards aus Tags und Kategorien, Vorrang = Reihenfolge, Probe an der Store API vom 21.12.2026: 107 Artikel, alle bekommen ein Board), Saison-Fenster, `ohne: []` (107 Artikel = 107 Pins) |
+| `pinterest/elvesideas.yml` | `aktiv: false`; Boards als **Vorschlag** (12 englische Boards aus Tags und Kategorien, Vorrang = Reihenfolge, Probe an der Store API vom 21.12.2026: 107 Artikel, alle bekommen ein Board), Saison-Fenster nach Pinterest Trends (USA, 21.12.2026: Weihnachten 01.09.–20.12., Ostern `ostern-84` bis `ostern-5`, Herbst 15.07.–31.10.), `ohne: []` (107 Artikel = 107 Pins) |
 | `boards_aus_tags: true` | elvesideas hat nur 3 Kategorien (our embroidery designs, FSL, free embroidery), die Themen stehen in den Tags. Mit dieser Einstellung gelten die Schlüssel in `boards` auch für Tags (`dienst.board_waehlen(..., tags)`). Ohne sie zählen nur Kategorien: elfenidee ist unverändert, kein Reel wird neu gerendert |
 | Workflow | `n8n/workflows/pinterest-posten-elvesideas.json` (gleicher Aufbau wie elfenidee, `python3 n8n/bauen.py`), täglich **16:10 MEZ** (Vorschlag, englische Zielgruppe; Bestätigung offen), Credential **„Pinterest elvesideas – OAuth“**, Ordner `jobs/pinterest/`, `api` auf der Sandbox, `mit_link` aus. Noch nicht importiert |
 | Pin-Texte | ✅ `pinterest/texte/elvesideas.yml`: alle 107 Artikel (21.12.2026, englisch; Alt-Texte nach dem Hauptbild, Angaben nur aus Name, Tags, Größen und Kurzbeschreibung; Prüfseite `renderer.pinliste --shop elvesideas`, 0 verletzte Grenzen). **Durchsicht durch Clemens offen**, Suchbegriffe nicht mit Pinterest Trends geprüft |
@@ -44,6 +44,37 @@ Entscheidung 16: zuerst nur elfenidee, elvesideas „nur eine Einstellung“. Vo
 - Das Token liegt nur als Credential in n8n (Regel 1), je Konto eines (`Pinterest elfenidee – OAuth`, `Pinterest elvesideas – OAuth`).
 
 **Vor dem Einschalten:** Standard-Zugang da, elfenidee wirkt (Messung nach 8 Wochen), Boards im Konto elvesideas angelegt (Namen genau wie in der YAML), Pin-Texte freigegeben, `aktiv: true`, neues Image (rendert bei elvesideas die Reels für 107 Artikel in rund 4 Nächten zu je 30), Workflow importieren, Credential anlegen, an einem Pin von Hand testen, dann Zeitplan an.
+
+## Pinterest Trends elvesideas (geprüft von Clemens, 21.12.2026)
+
+Region USA, vergangenes Jahr, Interesse je Woche (0–100); die Daten sind aus Screenshots der Kurven abgelesen (ungefähr, ±1 Woche).
+
+| Suchwort | Ergebnis | Folge |
+|---|---|---|
+| christmas embroidery ideas | Anstieg ab Anfang September, Höhepunkt Mitte November, am 21.12. noch rund 70, Prognose: steiler Abfall | Fenster Weihnachten 01.09.–20.12. |
+| easter embroidery | 25 ab Anfang Dezember, Höhepunkte Mitte Februar und Mitte März, Abfall in der Woche vor Ostern | Fenster `ostern-84` bis `ostern-5` |
+| autumn decor | Anstieg ab Mitte Juli, Höhepunkt Mitte September, Mitte Oktober 40, Ende Oktober 25, ab Dezember 0 | Fenster Herbst 15.07.–31.10., Board „Autumn Decor & Halloween Embroidery Designs“ |
+| machine embroidery designs | ganzjährig, von rund 80–100 im Winter auf rund 20 im Dezember 2026 fallend | Sammel-Board bleibt ganzjährig |
+| embroidery design (Einzahl) | stabil rund 40 das ganze Jahr, Dezember 2026 stärker als „machine embroidery designs“ | alle Titel enthalten „Embroidery Design(s)“, das passt |
+| free embroidery designs | Winter (Dezember/Januar) bis 100, Frühjahr/Sommer 10–30, Ende 2026 wieder leicht steigend | Gratis-Artikel bleiben bei ihren Themen, kein eigenes Board |
+| gnome | ganzjährig 25–45, Dezember am höchsten | Gnome-Board ganzjährig |
+| free standing lace | Pinterest Trends findet nichts | Board „Free Standing Lace Designs“ bleibt, aber ohne Beleg; „lace embroidery“ oder „freestanding lace“ nachprüfen |
+
+Offen (optional): flower embroidery, embroidery ideas, lace embroidery.
+
+## Plan: elfenidee-Artikel auch für elvesideas (Entscheidung Clemens, 21.12.2026)
+
+Clemens will zahlreiche Artikel von elfenidee zusätzlich in elvesideas anlegen. Das soll weitgehend automatisiert laufen. Die bisherige Pinterest-Planung (107 vorhandene elvesideas-Artikel) muss dafür erweitert werden; bis die Themen der neuen Artikel feststehen, bleiben die Boardnamen im Konto elvesideas offen (nicht anlegen).
+
+Offene Punkte, in dieser Reihenfolge zu klären:
+1. **Auswahl:** welche elfenidee-Artikel kommen nach elvesideas (Liste oder Regel, z. B. nach Kategorie/Tag)?
+2. **Übersetzung:** Name, Kurzbeschreibung und Tags ins Englische. Elfenidee-Texte sind deutsch; als Daten behandeln, Übersetzung nur als Vorschlag zur Durchsicht.
+3. **Tags statt Kategorien:** elvesideas ordnet über Product Tags (`boards_aus_tags`). Beim Anlegen müssen die Tags aus dem bestehenden Satz gewählt werden (animals, autumn, birds, Botany, cartoons, dwarves and gnomes, Easter time, food, hearts, Holidays, in the hoop, Lilly the little girl, ornaments, plants, Xmas), sonst landen Artikel im Sammel-Board.
+4. **Boards:** Themen der neuen Artikel gegen die 12 Boards prüfen; neue Boards in `pinterest/elvesideas.yml` ergänzen, erst danach im Konto anlegen.
+5. **Pin-Texte:** `pinterest/texte/elvesideas.yml` für die neuen Artikel erzeugen (Entwurf automatisch, Durchsicht durch Clemens); Skript dafür vorsehen, damit nicht von Hand je Artikel.
+6. **Saison:** Fenster und `saison_artikel` für neue Weihnachts-/Oster-/Herbstartikel prüfen.
+7. **Bilder und Rechte:** Clemens hat die Rechte an allen Shop-Bildern; Bildquelle der kopierten Artikel klären (elfenidee-Fotos oder neue).
+8. **Beide Shops, ein Artikel:** gleiches Motiv in beiden Shops ergibt zwei sehr ähnliche Pins in zwei Konten; Pinterest wertet doppelte Inhalte schwächer. Eigene Bilder/Texte je Konto (Messung nach 8/12 Wochen).
 
 ## Reihenfolge
 
