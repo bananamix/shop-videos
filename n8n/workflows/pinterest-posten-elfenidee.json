@@ -212,7 +212,7 @@
         "method": "GET",
         "url": "={{ $('Einstellungen').first().json.api }}/boards",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "timeout": 60000
         },
@@ -234,7 +234,7 @@
         2200,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+      "notes": "Zugangsdaten: Pinterest elfenidee – OAuth (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
@@ -289,7 +289,7 @@
         "method": "POST",
         "url": "={{ $('Einstellungen').first().json.api }}/boards",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "timeout": 60000
         },
@@ -305,7 +305,7 @@
         2860,
         220
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+      "notes": "Zugangsdaten: Pinterest elfenidee – OAuth (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
@@ -325,7 +325,7 @@
         "method": "POST",
         "url": "={{ $('Einstellungen').first().json.api }}/media",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "timeout": 60000
         },
@@ -341,7 +341,7 @@
         3300,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+      "notes": "Zugangsdaten: Pinterest elfenidee – OAuth (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
@@ -452,7 +452,7 @@
         "method": "GET",
         "url": "={{ $('Einstellungen').first().json.api }}/media/{{ $('Upload prüfen').first().json.media_id }}",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "timeout": 60000
         }
@@ -465,7 +465,7 @@
         4400,
         100
       ],
-      "notes": "Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+      "notes": "Zugangsdaten: Pinterest elfenidee – OAuth (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {
@@ -519,7 +519,7 @@
         "method": "POST",
         "url": "={{ $('Einstellungen').first().json.api }}/pins",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "timeout": 60000
         },
@@ -535,7 +535,7 @@
         5060,
         0
       ],
-      "notes": "Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus. Zugangsdaten: Pinterest elfenidee – Zugang. Aufbau nach dem Test-Workflow (Trial, Sandbox)."
+      "notes": "Im Zugang „Trial“ erscheinen Pins nur im Sandbox-Modus. Zugangsdaten: Pinterest elfenidee – OAuth (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox)."
     },
     {
       "parameters": {

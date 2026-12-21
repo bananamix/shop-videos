@@ -107,8 +107,8 @@ class TestPinterestBau(unittest.TestCase):
                     self.assertIn("upload_url", p["url"])
                 else:
                     self.assertTrue(p["url"].startswith("={{ $('Einstellungen').first().json.api }}/"), n["name"])
-                    self.assertEqual(p["genericAuthType"], "httpHeaderAuth")
-                    self.assertIn("Pinterest elfenidee – Zugang", n["notes"])
+                    self.assertEqual(p["genericAuthType"], "oAuth2Api", "Token läuft nach 30 Tagen ab: n8n erneuert ihn")
+                    self.assertIn("Pinterest elfenidee – OAuth", n["notes"])
         werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
         self.assertEqual(werte["api"], "https://api-sandbox.pinterest.com/v5", "Trial: Sandbox, bis Standard-Zugang da ist")
 
@@ -141,7 +141,7 @@ class TestPinterestElvesideas(unittest.TestCase):
     def test_eigenes_credential_nie_das_von_elfenidee(self):
         for n in self.w["nodes"]:
             if n["type"].endswith("httpRequest") and n["name"] != "Video hochladen":
-                self.assertIn("Pinterest elvesideas – Zugang", n["notes"], n["name"])
+                self.assertIn("Pinterest elvesideas – OAuth", n["notes"], n["name"])
         self.assertNotIn("elfenidee", json.dumps(self.w, ensure_ascii=False).lower())
 
     def test_ordner_shop_zeit_und_sandbox(self):
@@ -156,7 +156,7 @@ class TestPinterestElvesideas(unittest.TestCase):
     def test_elfenidee_bleibt_unveraendert(self):
         alt = json.loads(self.b["pinterest-posten-elfenidee.json"])
         self.assertEqual(alt["name"], "Shop elfenidee – Pinterest posten")
-        self.assertIn("Pinterest elfenidee – Zugang", json.dumps(alt, ensure_ascii=False))
+        self.assertIn("Pinterest elfenidee – OAuth", json.dumps(alt, ensure_ascii=False))
         self.assertNotIn("elvesideas", json.dumps(alt, ensure_ascii=False))
 
 
