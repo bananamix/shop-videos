@@ -15,7 +15,7 @@ standard_board: Machine Embroidery Designs       # Sammel-Board, Rest (Holidays,
 boards:
   Xmas: Christmas Embroidery Designs
   Easter time: Easter Embroidery Designs
-  autumn: Autumn Embroidery Designs
+  autumn: Autumn Decor Embroidery Designs
   dwarves and gnomes: Gnome Embroidery Designs
   FSL: Free Standing Lace Designs
   Lilly the little girl: Lilly the Little Girl
@@ -27,15 +27,24 @@ boards:
   cartoons: Cute Doodle Embroidery Designs
   hearts: Hearts & Ornaments
   ornaments: Hearts & Ornaments
-# Saison-Fenster nur für Boards mit Saison (Pinterest-Trends für den englischen Raum noch nicht geprüft; hier die
-# Fenster von elfenidee als Ausgangswert). Alle anderen Boards ganzjährig.
+# Saison-Fenster (Pinterest Trends, Region USA, vergangenes Jahr, geprüft von Clemens 21.12.2026; Daten der Wochenkurve
+# gegen die Achse gemessen, +-1 Woche). Hinter dem Fenster steht, was die Kurve zeigt (Index 0-100):
+#   christmas embroidery ideas: 15 ab Anfang September, 37 Anfang Oktober, 60 Ende Oktober, Höhepunkt Mitte November, am
+#     21.12. noch rund 70, danach laut Prognose steiler Abfall -> 01.09. bis 20.12.
+#   easter embroidery: 25 Anfang Dezember, 40 Mitte Januar, Höhepunkt Mitte Februar (100) und Mitte März (90), Abfall in
+#     der Woche vor Ostern (5. April 2026), danach 0 -> ostern-84 (Anfang Januar) bis ostern-5.
+#   autumn decor: Anstieg ab Mitte Juli, Höhepunkt Mitte September (100), Anfang Oktober noch 80, Mitte Oktober 40,
+#     Anfang November 25, ab Dezember 0 -> 15.07. bis 31.10.
+# Halloween (Fledermaus, Rabe) steht im Herbst-Board; „halloween embroidery“ noch nicht geprüft. Gnome, Tiere, Blumen,
+# Spitze (FSL), Herzen: ganzjährig (gnome: ganzjährig 25-45, Spitze im Dezember; „free standing lace“ findet Pinterest
+# Trends nicht).
 saisons:
-  Christmas Embroidery Designs: {von: "09-15", bis: "12-15"}
-  Easter Embroidery Designs: {von: "ostern-56", bis: "ostern-3"}
-  Autumn Embroidery Designs: {von: "07-15", bis: "10-10"}
+  Christmas Embroidery Designs: {von: "09-01", bis: "12-20"}
+  Easter Embroidery Designs: {von: "ostern-84", bis: "ostern-5"}
+  Autumn Decor Embroidery Designs: {von: "07-15", bis: "10-31"}
 # Einzelne Artikel in ein anderes Board (Slug: Boardname), geht vor `boards`.
 artikel:
-  halloween-hippy-bat: Autumn Embroidery Designs    # Fledermaus, Tags nur animals/cartoons
+  halloween-hippy-bat: Autumn Decor Embroidery Designs    # Fledermaus, Tags nur animals/cartoons
 # Artikel ohne Pin: zunächst keine (107 Artikel = 107 Pins, bei einem Pin am Tag rund dreieinhalb Monate; Gratis-Artikel
 # wie bei elfenidee mit Pin). Umsatzauswahl bei Bedarf wie bei elfenidee: renderer.boardseite --umsatz.
 ohne: []
