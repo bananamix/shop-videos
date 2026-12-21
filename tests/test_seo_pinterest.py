@@ -115,3 +115,18 @@ class TestMarke(unittest.TestCase):
             stil = yaml.safe_load((wurzel / "stil" / shop / "stil.yml").read_text(encoding="utf-8"))
             self.assertEqual(seo.von_marke(stil), erwartet)
             self.assertEqual(stil["formate"], "dst · exp · hus · jef · pes · sew · vip · vp3 · xxx")
+
+
+class EigeneTexteElvesideas(unittest.TestCase):
+    """pinterest/texte/elvesideas.yml: Grenzen und Pflichtfelder (englisch, Clemens prüft den Inhalt)."""
+
+    def test_grenzen_und_felder(self):
+        texte = yaml.safe_load((WURZEL / "pinterest/texte/elvesideas.yml").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(texte), 107)
+        for slug, t in texte.items():
+            self.assertEqual(set(t), {"titel", "beschreibung", "alt_text"}, slug)
+            self.assertLessEqual(len(t["titel"]), seo.PIN_TITEL_MAX, slug)
+            self.assertLessEqual(len(t["beschreibung"]), seo.PIN_BESCHREIBUNG_MAX, slug)
+            self.assertLessEqual(t["beschreibung"].count("#"), seo.PIN_HASHTAGS_MAX, slug)
+            self.assertTrue(t["alt_text"].strip(), slug)
+            self.assertNotRegex(t["beschreibung"] + t["titel"], r"[€$]\s?\d|\d\s?(€|EUR|USD)", f"{slug}: kein Preis")
