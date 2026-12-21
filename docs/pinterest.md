@@ -66,9 +66,9 @@ Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/pr
 - Stand 17.12.2026: Median 23 €/Jahr, Rang 180 bei 34 €/Jahr, Rang 250 bei 21 €/Jahr. „Die besten 180“ ergibt mit Gratis- und neuen Artikeln 196 Pins (bei einem Pin am Tag rund 7 Monate).
 - Die Seite zeigt Umsätze: sie bleibt bei Clemens, nie ins Repo oder ins Netz.
 
-**Fingerabdruck:** Bei `aktiv: true` zählt je Artikel nur sein eigener Teil der Pinterest-Einstellung (Reel ja/nein, sein Board). Ein Ausschluss oder ein anderes Board für andere Artikel rendert diesen Artikel nicht neu.
+**Fingerabdruck (getrennt, seit 21.12.2026):** Die Galerie behält ihren Fingerabdruck; Pinterest ein- oder ausschalten rendert kein Galerie-Video neu (Clemens: die Galerie-Videos sind schon im Shop). Das Reel hat einen eigenen (`pin_fingerabdruck` in `stand.json`): Galerie-Fingerabdruck, der eigene Teil der Pinterest-Einstellung (Board) und `REEL_STAND` in `renderer/dienst.py`. Ist die Galerie aktuell im Shop und nur das Reel fehlt oder ist veraltet, rendert der Dienst **nur das Reel** und legt es direkt als Entwurf in `jobs/pinterest/entwurf/<slug>/` ab, ohne `fertig/` und ohne Upload (Log: `REEL`). Ändert sich der Artikel selbst, entstehen Galerie und Reel wie bisher in einem Durchgang. Ein Ausschluss oder ein anderes Board für andere Artikel rendert diesen Artikel nicht neu; neue Reels für alle: `REEL_STAND` ändern.
 
-**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Wie die ganze Pinterest-Einstellung zählt er nur bei `aktiv: true` zum Fingerabdruck.
+**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Er zählt nur zum Fingerabdruck des Reels, nicht zu dem der Galerie.
 
 **Board-Zuordnung:** `pinterest/<shop>.yml: boards` bildet Shop-Kategorien auf Boardnamen ab; die **Reihenfolge ist der Vorrang** (seit 19.12.2026; vorher entschied die zufällige Reihenfolge der Kategorien am Artikel). Gedankenstrich und Bindestrich gelten als gleich (Store API liefert „-“). Anlässe wie Muttertag stehen zuletzt, weil der Shop viele Blumen und Tiere auch dort einordnet.
 

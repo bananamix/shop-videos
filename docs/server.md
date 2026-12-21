@@ -26,7 +26,7 @@ n8n (Netz, Zugangsdaten)                         Renderer (kein Netz)
 | `fertig/<slug>/ergebnis.json` | Renderer | `status: ok`, `produkt_id`, `video`, `poster` (Dateinamen im selben Ordner), `titel`, `beschreibung`, `alt_poster` |
 | `fertig/<slug>/hochgeladen.json` | n8n | nach Upload und erfolgreichem Endpunkt-Aufruf: `{"video_id": …, "poster_id": …}` |
 | `fehler/<slug>/ergebnis.json` | Renderer | `status: fehler`, `fehler` (Meldung). Wird erst nach einer Änderung am Artikel erneut beauftragt, nach 14 Tagen gelöscht |
-| `stand.json` | Renderer | je Produkt-ID: Fingerabdruck, Video- und Poster-ID, Zeitpunkt des Uploads |
+| `stand.json` | Renderer | je Produkt-ID: Fingerabdruck, Video- und Poster-ID, Zeitpunkt des Uploads; mit Pinterest auch `pin_fingerabdruck` des Reels (`docs/pinterest.md`) |
 
 Ablauf in n8n (Workflows in `n8n/`, Einrichtung in `n8n/README.md`):
 
