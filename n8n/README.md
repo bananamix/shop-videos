@@ -10,8 +10,8 @@ Nach jeder Änderung `python3 n8n/bauen.py` ausführen. Die Tests (`tests/test_n
 
 | `workflows/video-abgleich-elfenidee.json` | Shop elfenidee – Video Abgleich | täglich 00:40 | wie oben, für elfenidee (seit 15.12.2026, `docs/elfenidee.md`) |
 | `workflows/video-galerie-elfenidee.json` | Shop elfenidee – Video Galerie | täglich 01:40 | wie oben, Endpunkt `elfenidee/v1/produktvideo` |
-| `workflows/pinterest-posten-elfenidee.json` | Shop elfenidee – Pinterest posten | täglich 19:10 | höchstens ein freigegebener Pin je Tag (`jobs/pinterest/freigabe.txt`), Details in `docs/pinterest.md`; Credential „Pinterest elfenidee – Zugang“ (Header Auth) |
-| `workflows/pinterest-posten-elvesideas.json` | Shop elvesideas – Pinterest posten | täglich 16:10 | wie elfenidee, eigenes Credential „Pinterest elvesideas – Zugang“ (Header Auth, Token des Kontos elvesideas); **vorbereitet, nicht importiert**, `docs/pinterest.md` „Zweites Konto elvesideas“ |
+| `workflows/pinterest-posten-elfenidee.json` | Shop elfenidee – Pinterest posten | täglich 19:10 | höchstens ein freigegebener Pin je Tag (`jobs/pinterest/freigabe.txt`), Details in `docs/pinterest.md`; Credential „Pinterest elfenidee – OAuth“ (OAuth2 API, erneuert sich selbst) |
+| `workflows/pinterest-posten-elvesideas.json` | Shop elvesideas – Pinterest posten | täglich 16:10 | wie elfenidee, eigenes Credential „Pinterest elvesideas – OAuth“ (OAuth2 API, Konto elvesideas); **vorbereitet, nicht importiert**, `docs/pinterest.md` „Zweites Konto elvesideas“ |
 | `workflows/pinterest-test-elfenidee.json` | Shop elfenidee – Pinterest Test (Trial) | nur von Hand | legt **einen** Pin aus `jobs/pinterest/<slug>/` an (Video + `seo.json`), in der Sandbox von Pinterest; kein Zeitplan (17.12.2026, Phase 6) |
 
 Was sich je Shop unterscheidet (URL, `jobs`, Zeiten, Zugangsdaten), steht in `SHOPS` in `bauen.py`. Für elfenidee liegt `jobs/` unter `/home/node/.n8n-files/shop-video/elfenidee`.
@@ -64,3 +64,13 @@ Alle Pinterest-Angaben stammen aus dem Gedächtnis und sind **ungeprüft**; der 
 6. **Ergebnis:** `gepostet.json` im Artikelordner. Ein zweiter Lauf mit demselben `slug` bricht ab, bis die Datei gelöscht ist.
 
 Nach dem Upgrade auf Standard: `api` in „Einstellungen“ auf `https://api.pinterest.com/v5` setzen und das Zugriffstoken im Credential ersetzen (Allowed Domains `api.pinterest.com`). Dann sucht der Workflow ein vorhandenes Board und legt keins mehr an. Außerdem `mit_link` auf `true` setzen: In der Sandbox lehnt Pinterest Pins mit Link ab (Test 17.12.2026, HTTP 400 „This site doesn't allow you to save Pins“), nach dem Upgrade ist der Link nötig und muss erneut geprüft werden. Zeitplan, Freigabe und Warteschlange folgen (`docs/pinterest.md`).
+
+## Pinterest posten, Credential OAuth2 (je Konto eines)
+
+Ein Zugriffstoken gilt 30 Tage (Pinterest-Entwicklerdoku, 21.12.2026). Deshalb nutzt „Pinterest posten“ ein **OAuth2-Credential**: n8n tauscht beim Ablauf den Refresh-Token selbst ein (60 Tage, bei jeder Erneuerung wieder verlängert). Ein von Hand eingetragenes Token reicht nicht. Der Test-Workflow bleibt bei Header Auth (Sandbox-Token). **Ungeprüft**, bis der erste Lauf mit Standard-Zugang gelungen ist.
+
+1. **Redirect-URI festlegen (SSH-Tunnel zum Editor nötig):** Credentials → Add → „OAuth2 API“. n8n zeigt unten die „OAuth Redirect URL“ (bei Aufruf über den Tunnel etwa `http://localhost:5678/rest/oauth2-credential/callback`). Diese Adresse im Pinterest-Portal unter Meine Apps → `elfenidee.com` → Verwalten → Konfigurieren → Redirect URIs eintragen, **genau** so.
+2. **Felder (ohne Geheimnisse):** Name `Pinterest elfenidee – OAuth` bzw. `Pinterest elvesideas – OAuth`; Grant Type „Authorization Code“; Authorization URL `https://www.pinterest.com/oauth/`; Access Token URL `https://api.pinterest.com/v5/oauth/token`; Scope `boards:read boards:write pins:read pins:write`; Authentication „Header“ (Pinterest verlangt Basic-Anmeldung mit App-ID und Secret am Token-Endpunkt); Auth URI Query Parameters leer; Allowed HTTP Request Domains `api.pinterest.com`. App-ID und Secret nur hier eintragen.
+3. **Verbinden:** „Connect my account“ klicken, **im Browser beim jeweiligen Pinterest-Konto angemeldet sein** (elfenidee bzw. elvesideas), Zugriff erlauben. Danach in den HTTP-Knoten des Workflows dieses Credential wählen.
+4. **Live schalten:** im Knoten „Einstellungen“ `api` auf `https://api.pinterest.com/v5` (das OAuth2-Credential zeigt auf die Produktion, nicht auf die Sandbox).
+5. **Kontrolle:** `GET /user_account` mit dem Credential, sonst im Pinterest-Portal das Token prüfen. Läuft der Refresh-Token ab (länger als 60 Tage kein Lauf), muss „Connect my account“ wiederholt werden; der Workflow meldet das als 401 an den Error-Workflow.

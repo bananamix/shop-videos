@@ -49,8 +49,10 @@ API_AUSDRUCK = "{{ $('Einstellungen').first().json.api }}"
 
 
 def pin_anmeldung(shop: Shop) -> str:
-    """Credential „Header Auth“ je Pinterest-Konto: Authorization: Bearer <Token des Kontos> (nie im Repo)."""
-    return f"Pinterest {shop.name} – Zugang"
+    """Credential „OAuth2 API“ je Pinterest-Konto des Workflows „Pinterest posten“ (nie im Repo). n8n holt mit dem Refresh-Token
+    selbst neue Zugriffstoken; ein von Hand eingetragenes Token liefe nach 30 Tagen ab. Der Test-Workflow bleibt bei
+    „Header Auth“ (`PIN_ANMELDUNG`, Sandbox-Token)."""
+    return f"Pinterest {shop.name} – OAuth"
 
 
 # Zeiten in der Zeitzone des Workflows (MEZ). elvesideas (englisch, Zielgruppe eher USA/UK): 16:10 MEZ = 10:10 Uhr an der
@@ -248,13 +250,13 @@ def galerie(shop: Shop) -> dict:
 def pin_post(w: Workflow, name: str, methode: str, pfad: str, pos, json_body: str | None = None,
                 query: list[tuple[str, str]] | None = None, notes: str = "") -> str:
     p = {"method": methode, "url": f"={API_AUSDRUCK}{pfad}", "authentication": "genericCredentialType",
-         "genericAuthType": "httpHeaderAuth", "options": {"timeout": 60000}}
+         "genericAuthType": "oAuth2Api", "options": {"timeout": 60000}}
     if query:
         p.update({"sendQuery": True, "queryParameters": {"parameters": [{"name": n, "value": v} for n, v in query]}})
     if json_body:
         p.update({"sendBody": True, "specifyBody": "json", "jsonBody": json_body})
     return w.knoten(name, "n8n-nodes-base.httpRequest", 4.2, pos, p,
-                    notes=(notes + " " if notes else "") + f"Zugangsdaten: {w.anmeldung}. Aufbau nach dem Test-Workflow (Trial, Sandbox).")
+                    notes=(notes + " " if notes else "") + f"Zugangsdaten: {w.anmeldung} (OAuth2, n8n erneuert das Token selbst). Aufbau nach dem Test-Workflow (Trial, Sandbox).")
 
 
 def pinterest(shop: Shop, cron: str) -> dict:
