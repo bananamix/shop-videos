@@ -43,6 +43,7 @@ from .vorlagen import VorlagenFehler
 
 # Erhöhen, wenn sich das Aussehen aller Videos ändern soll (z. B. neuer Schnitt in clip.py).
 RENDER_STAND = "2026-12-14b"
+REEL_STAND = "2026-12-21"   # nur Reel (Pinterest): ändern, wenn alle Reels neu sollen; die Galerie bleibt davon unberührt
 FEHLER_AUFBEWAHREN = dt.timedelta(days=14)
 EINGANG_AUFBEWAHREN = dt.timedelta(hours=12)  # angelegt, aber nie "bereit" geworden
 FORMATE = ("galerie",)  # Reel nur mit aktiver Pinterest-Einstellung (pinterest/<shop>.yml)
@@ -232,12 +233,27 @@ def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None, m_hash: str
         "vorlagen": v_hash if v_hash is not None else vorlagen_hash(shop),
         "stand": RENDER_STAND,
     }
-    pin = pinterest_fuer_artikel(daten, pinterest_einstellung(shop))
-    if pin is not None:         # nur bei aktivem Pinterest: sonst bleibt der bisherige Fingerabdruck
-        relevant["pinterest"] = pin
     if m_hash is not None:      # nur mit Medien im Fingerabdruck: alle anderen Artikel behalten ihren bisherigen Wert
         relevant["medien"] = m_hash
     return hashlib.sha256(json.dumps(relevant, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def pin_fingerabdruck(daten: dict, shop: str, fp: str) -> str | None:
+    """Fingerabdruck des Reels (Pinterest), getrennt von dem der Galerie (Clemens 21.12.2026: die Galerie-Videos sind
+    schon im Shop, für Pinterest nur die Reels neu machen). None, wenn der Artikel kein Reel bekommt (Pinterest aus
+    oder `ohne:`). Geht ein: der Galerie-Fingerabdruck `fp` (Produkt, Bilder, Medien, Vorlagen), der eigene Teil der
+    Pinterest-Einstellung (Board) und REEL_STAND. Pin-Texte und Saison nicht: die frischt der Dienst in den Entwürfen auf."""
+    pin = pinterest_fuer_artikel(daten, pinterest_einstellung(shop))
+    if not pin or not pin.get("reel"):
+        return None
+    roh = json.dumps({"galerie": fp, "pinterest": pin, "stand": REEL_STAND}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(roh.encode()).hexdigest()[:20]
+
+
+def nur_reel_noetig(stand: dict, pid: str, fp: str, pfp: str | None) -> bool:
+    """Galerie unverändert im Shop, nur das Reel fehlt oder ist veraltet."""
+    alt = stand.get(pid, {})
+    return pfp is not None and alt.get("fingerabdruck") == fp and alt.get("pin_fingerabdruck") != pfp
 
 
 # --- 1. Abgleich: Katalog -> Aufträge ------------------------------------------
@@ -268,9 +284,12 @@ def abgleich(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur
             uebersprungen.append({"id": d.get("id"), "slug": slug, "grund": "keine Medien (--nur-medien)"})
             continue
         fp = fingerabdruck(d, shop, v_hash, m_hash)
-        if stand.get(pid, {}).get("fingerabdruck") == fp or slug in in_arbeit:
+        pfp = pin_fingerabdruck(d, shop, fp)
+        nur_reel = nur_reel_noetig(stand, pid, fp, pfp)
+        if (stand.get(pid, {}).get("fingerabdruck") == fp and not nur_reel) or slug in in_arbeit:
             continue
-        if lies_json(jobs / "fehler" / slug / "ergebnis.json", {}).get("fingerabdruck") == fp:
+        alt_fehler = lies_json(jobs / "fehler" / slug / "ergebnis.json", {})
+        if alt_fehler.get("fingerabdruck") == fp and (not nur_reel or alt_fehler.get("pin_fingerabdruck") == pfp):
             uebersprungen.append({"id": d.get("id"), "slug": slug, "grund": "Fehler beim letzten Rendern"})
             continue  # erst nach einer Änderung (oder nach 14 Tagen) wieder versuchen
         bilder, gesehen = [], set()
@@ -279,7 +298,10 @@ def abgleich(jobs: Path, shop: str, stapel: int, medien: Path | None = None, nur
                 continue
             gesehen.add(b["id"])
             bilder.append({"id": b["id"], "url": b.get("src", ""), "datei": f"{len(bilder) + 1:02d}-{b['id']}"})
-        offen.append({"id": d["id"], "slug": slug, "fingerabdruck": fp, "bilder": bilder})
+        auftrag = {"id": d["id"], "slug": slug, "fingerabdruck": fp, "bilder": bilder}
+        if nur_reel:
+            auftrag["nur_reel"] = True     # nur zur Info; der Dienst entscheidet beim Rendern selbst (stand.json)
+        offen.append(auftrag)
     katalog_zeit = dt.datetime.fromtimestamp(katalog_datei.stat().st_mtime, dt.timezone.utc).replace(microsecond=0)
     for a in offen[:stapel]:  # n8n kann keine Ordner anlegen
         (jobs / "eingang" / a["slug"] / "bilder").mkdir(parents=True, exist_ok=True)
@@ -303,7 +325,12 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
             daten = lies_json(ordner / "produkt.json", None)
             if daten is None:
                 raise VorlagenFehler("produkt.json fehlt")
-            ergebnis["fingerabdruck"] = fingerabdruck(daten, shop, None, medien_hash(medien, slug))
+            fp = ergebnis["fingerabdruck"] = fingerabdruck(daten, shop, None, medien_hash(medien, slug))
+            pfp = pin_fingerabdruck(daten, shop, fp)
+            if pfp is not None:
+                ergebnis["pin_fingerabdruck"] = pfp
+            stand = lies_json(jobs / "stand.json", {})
+            nur_reel = nur_reel_noetig(stand, str(daten.get("id")), fp, pfp)
             produkt = Produkt.aus_store_api(daten)
             if produkt.slug != slug:
                 raise VorlagenFehler(f"Ordner {slug} passt nicht zum Produkt {produkt.slug}")
@@ -316,11 +343,29 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
             for alt in (arbeit / slug, jobs / "fertig" / slug, jobs / "fehler" / slug):
                 shutil.rmtree(alt, ignore_errors=True)
             einstellung = pinterest_einstellung(shop)
-            mit_reel = einstellung.get("aktiv") and not pin_ausgeschlossen(slug, einstellung)
-            formate = FORMATE + ("reel",) if mit_reel else FORMATE
+            mit_reel = pfp is not None
+            if nur_reel:            # Galerie ist im Shop: nur das Reel, direkt in die Entwürfe, kein Upload
+                formate = ("reel",)
+            else:
+                formate = FORMATE + ("reel",) if mit_reel else FORMATE
             m = verarbeiten(ordner, shop, datum or dt.date.today(), arbeit, formate,
                             medien / slug if medien is not None else None)
             seo = lies_json(arbeit / slug / "seo.json", {})
+            if nur_reel:
+                pin = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
+                if pin is None:
+                    raise VorlagenFehler("; ".join(m) or "Reel oder Pin-Texte fehlen")
+                ziel = jobs / "pinterest" / "entwurf" / slug
+                shutil.rmtree(ziel, ignore_errors=True)
+                ziel.mkdir(parents=True)
+                for name in (pin["video"], pin["poster"]):
+                    shutil.copy2(arbeit / slug / name, ziel / name)
+                schreibe_json(ziel / "pin.json", pin)
+                stand = lies_json(jobs / "stand.json", {})
+                stand.setdefault(str(produkt.id), {})["pin_fingerabdruck"] = pfp
+                schreibe_json(jobs / "stand.json", stand)
+                meldungen.append(f"REEL   {slug} ({round(time.time() - start, 1)} s, nur Pinterest-Entwurf)")
+                continue
             galerie = seo.get("dateien", {}).get("galerie", {})
             if not galerie.get("video"):
                 raise VorlagenFehler("; ".join(m) or "kein Video erzeugt")
@@ -330,7 +375,7 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
                 "titel": seo.get("titel"), "beschreibung": seo.get("beschreibung"), "alt_poster": seo.get("alt_poster"),
                 "sekunden": round(time.time() - start, 1), "meldungen": m,
             })
-            if einstellung.get("aktiv"):
+            if mit_reel:
                 pin = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
                 if pin is None:
                     raise VorlagenFehler("Pinterest aktiv, aber Reel oder Pin-Texte fehlen")
@@ -366,6 +411,8 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
                 stand[str(e["produkt_id"])] = {"slug": ordner.name, "fingerabdruck": e["fingerabdruck"],
                                               "video_id": h.get("video_id"), "poster_id": h.get("poster_id"),
                                               "hochgeladen": h.get("zeit") or jetzt()}
+                if e.get("pin_fingerabdruck") and lies_json(ordner / "pin.json", None):
+                    stand[str(e["produkt_id"])]["pin_fingerabdruck"] = e["pin_fingerabdruck"]
                 geaendert = True
             pin = lies_json(ordner / "pin.json", None)
             if pin:     # Entwurf für Pinterest behalten: Reel, Poster, pin.json (Freigabe durch Clemens, dann n8n)

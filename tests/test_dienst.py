@@ -159,6 +159,31 @@ class TestRendern(Basis):
         self.assertEqual(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"], [])
 
 
+    def test_nur_reel_geht_in_entwurf_nicht_in_fertig(self):
+        """Galerie unverändert im Shop: nur das Reel rendern, als Pinterest-Entwurf, kein Upload (Clemens 21.12.2026)."""
+        einst = {"aktiv": True, "standard_board": "Stickdateien"}
+        daten = json.loads((BEISPIEL / "produkt.json").read_text())
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=einst), \
+                mock.patch.object(dienst, "pin_texte", return_value={}):
+            fp = dienst.fingerabdruck(daten, "elvesideas")
+            dienst.schreibe_json(self.jobs / "stand.json", {str(daten["id"]): {"slug": daten["slug"], "fingerabdruck": fp,
+                                                                               "video_id": 5}})
+            self.eingang()
+            m = dienst.rendern(self.jobs, "elvesideas")
+            self.assertTrue(m[0].startswith("REEL"), m)
+            self.assertFalse((self.jobs / "fertig" / daten["slug"]).exists(), "kein Upload in den Shop")
+            entwurf = self.jobs / "pinterest" / "entwurf" / daten["slug"]
+            pin = json.loads((entwurf / "pin.json").read_text())
+            self.assertTrue((entwurf / pin["video"]).stat().st_size > 100_000)
+            self.assertIn("-reel", pin["video"])
+            stand = json.loads((self.jobs / "stand.json").read_text())[str(daten["id"])]
+            self.assertEqual((stand["fingerabdruck"], stand["video_id"]), (fp, 5))   # Galerie-Stand unverändert
+            self.assertEqual(stand["pin_fingerabdruck"], dienst.pin_fingerabdruck(daten, "elvesideas", fp))
+            # danach nichts mehr offen
+            self.katalog([daten])
+            self.assertEqual(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"], [])
+
+
 class TestAufraeumen(Basis):
     def test_alte_fehler_weg(self):
         alt = self.jobs / "fehler" / "alt"
@@ -218,14 +243,20 @@ class TestPinterest(Basis):
         self.assertEqual(dienst.pinterest_fuer_artikel(produkt(7, "hase"), einst), {"reel": False})
         self.assertIsNone(dienst.pinterest_fuer_artikel(produkt(7, "hase"), {"aktiv": False}))
 
-    def test_fingerabdruck_nur_eigener_pinterest_teil(self):
+    def test_pin_fingerabdruck_nur_eigener_pinterest_teil(self):
         a = produkt(1, "a")
+        fp = dienst.fingerabdruck(a, "elfenidee", "v")
         with mock.patch.object(dienst, "pinterest_einstellung", return_value=self.EINST):
-            vorher = dienst.fingerabdruck(a, "elfenidee", "v")
+            vorher = dienst.pin_fingerabdruck(a, "elfenidee", fp)
+        self.assertTrue(vorher)
         with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, ohne=["b"], artikel={"c": "X"})):
-            self.assertEqual(dienst.fingerabdruck(a, "elfenidee", "v"), vorher)
+            self.assertEqual(dienst.pin_fingerabdruck(a, "elfenidee", fp), vorher)
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, artikel={"a": "X"})):
+            self.assertNotEqual(dienst.pin_fingerabdruck(a, "elfenidee", fp), vorher)     # anderes Board
         with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, ohne=["a"])):
-            self.assertNotEqual(dienst.fingerabdruck(a, "elfenidee", "v"), vorher)
+            self.assertIsNone(dienst.pin_fingerabdruck(a, "elfenidee", fp))                # kein Reel
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=self.EINST):
+            self.assertNotEqual(dienst.pin_fingerabdruck(a, "elfenidee", "anders"), vorher)  # Galerie geändert
 
     def test_board_gedankenstrich(self):
         einst = {"boards": {"Kostenlose Stickdateien \u2013 Kostproben": "Gratis"}}
@@ -304,13 +335,28 @@ class TestPinterest(Basis):
             self.assertNotIn(slug, einst.get("ohne") or [], f"saison_artikel: {slug} hat keinen Pin")
             self.assertIsNotNone(dienst.saison_fuer(slug, "", einst))
 
-    def test_fingerabdruck_nur_bei_aktivem_pinterest(self):
+    def test_galerie_fingerabdruck_unabhaengig_von_pinterest(self):
+        """Clemens 21.12.2026: Pinterest einschalten rendert die Galerie-Videos im Shop nicht neu."""
         a = produkt(1, "a")
         aus = dienst.fingerabdruck(a, "elfenidee", "v")
+        for einst in ({"aktiv": False}, self.EINST, dict(self.EINST, ohne=["a"])):
+            with mock.patch.object(dienst, "pinterest_einstellung", return_value=einst):
+                self.assertEqual(dienst.fingerabdruck(a, "elfenidee", "v"), aus)
         with mock.patch.object(dienst, "pinterest_einstellung", return_value={"aktiv": False}):
-            self.assertEqual(dienst.fingerabdruck(a, "elfenidee", "v"), aus)
-        with mock.patch.object(dienst, "pinterest_einstellung", return_value=self.EINST):
-            self.assertNotEqual(dienst.fingerabdruck(a, "elfenidee", "v"), aus)
+            self.assertIsNone(dienst.pin_fingerabdruck(a, "elfenidee", aus))
+
+    def test_abgleich_beauftragt_nur_reel_wenn_galerie_im_shop(self):
+        a, b, c = produkt(1, "a"), produkt(2, "b"), produkt(3, "c")
+        self.katalog([a, b, c])
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value=dict(self.EINST, ohne=["c"])):
+            fp = {d["id"]: dienst.fingerabdruck(d, "elvesideas") for d in (a, b, c)}
+            dienst.schreibe_json(self.jobs / "stand.json", {
+                "1": {"slug": "a", "fingerabdruck": fp[1]},                       # Galerie im Shop, Reel fehlt
+                "2": {"slug": "b", "fingerabdruck": fp[2],
+                      "pin_fingerabdruck": dienst.pin_fingerabdruck(b, "elvesideas", fp[2])},   # beides aktuell
+                "3": {"slug": "c", "fingerabdruck": fp[3]}})                      # ohne Pin: nichts zu tun
+            erg = dienst.abgleich(self.jobs, "elvesideas", 30)
+        self.assertEqual([(x["slug"], x.get("nur_reel")) for x in erg["auftraege"]], [("a", True)])
 
     def test_repo_einstellung_ist_aus(self):
         self.assertFalse(dienst.pinterest_aktiv("elfenidee"), "erst nach Entscheidung der Boards einschalten")

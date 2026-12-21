@@ -13,7 +13,7 @@ Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die 
 | Auswahl | ✅ `ohne:` mit 206 Artikeln (Clemens 20.12.2026: die besten 250 Motive nach Jahresumsatz, neue immer, Gratis nicht immer, Größen-Duplikate zusammengelegt) → 259 Pins; erweitert 20.12.2026 um die nächsten 120 Motive (ab rund 5 €/Jahr, ohne Gratis und Duplikate): `ohne:` 86, 379 Pins; dazu 7 Gratis-Kostproben (Clemens 20.12.2026): `ohne:` 79, 386 Pins; ohne die Tabaktasche „Tabakfreund“ (Clemens 20.12.2026, Pinterest schränkt Tabakwerbung ein): `ohne:` 80, **385 Pins** |
 | Gratis-Hinweis | ✅ `stil/elfenidee/stil.yml: pin_gratis_hinweis` |
 | Reel 9:16 im Renderer | ✅ `renderer.render --formate reel` |
-| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm |
+| Reel bildfüllend 9:16, Sticksimulation | ✅ 20.12.2026, siehe „Reel 9:16“; stumm; **von Clemens freigegeben 21.12.2026** nach der Serverprobe mit 5 Artikeln (`REEL=1 scripts/probe-shop.sh`, Image `6df998c`): Foto nach der Simulation gleich groß und mittig, jedes Bild mindestens 2 s, Bewertungskarte, Lace-Motiv richtig gedreht |
 | Saison-Kalender | ✅ 20.12.2026: `saisons` in `pinterest/elfenidee.yml`, gleichmäßig verteilt in „Pin wählen“ |
 | Eigene Pin-Texte | 🟡 `pinterest/texte/elfenidee.yml`: 385 von 385 (20.12.2026, Lieferung 1 bis 19 und die 7 Gratis-Kostproben; Alt-Texte seit Lieferung 2 nach dem Hauptbild), Durchsicht durch Clemens offen |
 | Pinterest-Konto elfenidee | 🟡 Unternehmenskonto, Domain verifiziert; E-Mail bestätigt (17.12.2026), Boards offen |
@@ -66,9 +66,9 @@ Eingabe sind Seiten der Store API (`https://elfenidee.com/wp-json/wc/store/v1/pr
 - Stand 17.12.2026: Median 23 €/Jahr, Rang 180 bei 34 €/Jahr, Rang 250 bei 21 €/Jahr. „Die besten 180“ ergibt mit Gratis- und neuen Artikeln 196 Pins (bei einem Pin am Tag rund 7 Monate).
 - Die Seite zeigt Umsätze: sie bleibt bei Clemens, nie ins Repo oder ins Netz.
 
-**Fingerabdruck:** Bei `aktiv: true` zählt je Artikel nur sein eigener Teil der Pinterest-Einstellung (Reel ja/nein, sein Board). Ein Ausschluss oder ein anderes Board für andere Artikel rendert diesen Artikel nicht neu.
+**Fingerabdruck (getrennt, seit 21.12.2026):** Die Galerie behält ihren Fingerabdruck; Pinterest ein- oder ausschalten rendert kein Galerie-Video neu (Clemens: die Galerie-Videos sind schon im Shop). Das Reel hat einen eigenen (`pin_fingerabdruck` in `stand.json`): Galerie-Fingerabdruck, der eigene Teil der Pinterest-Einstellung (Board) und `REEL_STAND` in `renderer/dienst.py`. Ist die Galerie aktuell im Shop und nur das Reel fehlt oder ist veraltet, rendert der Dienst **nur das Reel** und legt es direkt als Entwurf in `jobs/pinterest/entwurf/<slug>/` ab, ohne `fertig/` und ohne Upload (Log: `REEL`). Ändert sich der Artikel selbst, entstehen Galerie und Reel wie bisher in einem Durchgang. Ein Ausschluss oder ein anderes Board für andere Artikel rendert diesen Artikel nicht neu; neue Reels für alle: `REEL_STAND` ändern.
 
-**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Wie die ganze Pinterest-Einstellung zählt er nur bei `aktiv: true` zum Fingerabdruck.
+**Einzelne Artikel:** `artikel:` in `pinterest/<shop>.yml` (Slug: Boardname) geht vor den Kategorie-Regeln. Er zählt nur zum Fingerabdruck des Reels, nicht zu dem der Galerie.
 
 **Board-Zuordnung:** `pinterest/<shop>.yml: boards` bildet Shop-Kategorien auf Boardnamen ab; die **Reihenfolge ist der Vorrang** (seit 19.12.2026; vorher entschied die zufällige Reihenfolge der Kategorien am Artikel). Gedankenstrich und Bindestrich gelten als gleich (Store API liefert „-“). Anlässe wie Muttertag stehen zuletzt, weil der Shop viele Blumen und Tiere auch dort einordnet.
 
