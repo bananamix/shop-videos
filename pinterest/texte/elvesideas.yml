@@ -1,0 +1,870 @@
+# Eigene Pin-Texte für elvesideas (Phase 6, englisch). Slug -> titel, beschreibung, alt_text.
+# Haben Vorrang vor den automatischen Texten (renderer/seo.py: pinterest). Fehlt ein Feld, gilt das automatische.
+# Änderungen brauchen kein neues Video: der Dienst schreibt sie in jeder Runde in die Entwürfe (pin.json).
+#
+# Regeln wie bei elfenidee (docs/pinterest.md, „Pin-Texte“):
+# - Titel <= 100 Zeichen, Suchbegriff vorn (die ersten ~40 Zeichen sieht man), kein Preis.
+# - Beschreibung <= 500 Zeichen mit Hashtags: 2-3 natürliche Sätze, keine Formatliste, nichts doppelt, höchstens 4 Hashtags.
+# - Alt-Text beschreibt das Hauptbild im Shop (gesehen am 21.12.2026), nicht den Verkauf.
+# - Nur Angaben, die im Artikel stehen (Name, Tags, Größen-Auswahl, Stiche/Farben aus der Kurzbeschreibung) oder im Bild
+#   zu sehen sind. Die lange Shop-Beschreibung ist ein allgemeiner Text und liefert keine Einzelheiten.
+# - Suchbegriffe sind ungeprüft (Pinterest Trends für den englischen Raum nicht abgefragt).
+# - Reihenfolge wie im Shop. Gratis-Artikel: „Free download“, ohne Zusage zu Kundenkonto o. Ä.
+# Stand 21.12.2026: alle 107 Artikel (Lieferung 1 bis 4), Durchsicht durch Clemens offen.
+
+black-forest-impression:
+  titel: "Black Forest Machine Embroidery Design – Fir Trees and Red Bollenhut"
+  beschreibung: |-
+    A Black Forest souvenir in thread: tall fir trees behind the famous red pompom hat. A lovely way to bring a piece of Germany onto tote bags, cushions or kitchen towels. Available in three sizes.
+
+    #machineembroidery #blackforest #embroiderydesign
+  alt_text: "Embroidered Black Forest motif with dark green fir trees and a red pompom hat"
+
+freshly-hatched-chick:
+  titel: "Chick Machine Embroidery Design – Freshly Hatched in a Cracked Eggshell"
+  beschreibung: |-
+    A fluffy yellow chick with big round eyes peeking out of its cracked eggshell. Sweet for Easter napkins, baby clothes or nursery decor. Comes in two sizes.
+
+    #easterembroidery #chickembroidery #machineembroidery
+  alt_text: "Embroidered yellow chick with big eyes breaking out of a blue-grey eggshell"
+
+hippie-angel:
+  titel: "Angel Embroidery Design – Hippie Angel with Candle, Christmas Machine Embroidery"
+  beschreibung: |-
+    A cheerful angel with curly hair, swirly pink wings and a candle in her hands: a colourful Christmas motif that is anything but stiff. A separate file with a backing grid is included for terry cloth and other high-pile fabrics. Large and medium size.
+
+    #christmasembroidery #angel #machineembroidery
+  alt_text: "Embroidered angel with curly hair, pink swirl wings and a lit candle, wearing a white dress with a colourful hem"
+
+christmas-greeting-card-motifs-ith:
+  titel: "Christmas Card Embroidery Designs ITH – Folded Greeting Cards in the Hoop"
+  beschreibung: |-
+    Stitch your own Christmas cards in the hoop: snowflake and bauble motifs on folded cards, ready to write and send. The motifs use 11 colours and fit a 10 × 15 cm (3.9 × 5.9 in) hoop.
+
+    #inthehoop #christmascards #machineembroidery
+  alt_text: "Four embroidered folded Christmas cards with snowflakes and baubles in turquoise, green and pink"
+
+doodle-bird-set:
+  titel: "Doodle Bird Embroidery Design Set – Two Funny Birds on a Branch"
+  beschreibung: |-
+    Two quirky doodle birds on a twig: one with a pink bow, one in blue with a raised wing. A playful motif for kids' clothes, pouches and cushions. Set size about 9.7 × 16.6 cm (3.8 × 6.5 in), 11 colours.
+
+    #doodlebird #machineembroidery #embroiderydesign
+  alt_text: "Two embroidered doodle birds on branches, a brown one with a pink bow and a blue one with a lifted wing"
+
+black-forest-bollenhut:
+  titel: "Bollenhut Embroidery Design – Red Pompom Hat from the Black Forest"
+  beschreibung: |-
+    The red pompom hat of the Black Forest as a bold, colourful motif. A fun souvenir design for aprons, bags and tea towels. Comes in two sizes.
+
+    #bollenhut #blackforest #machineembroidery
+  alt_text: "Embroidered red Black Forest hat with round red pompoms and a yellow brim"
+
+dandelion-native-wild-plants:
+  titel: "Dandelion Embroidery Design – Wild Plant, Botanical Machine Embroidery"
+  beschreibung: |-
+    A dandelion with yellow blossoms, buds and the typical jagged leaves, stitched in a botanical style. Pretty on linen towels, bags and spring decor. Two sizes.
+
+    #botanicalembroidery #dandelion #machineembroidery
+  alt_text: "Embroidered dandelion with yellow flowers, buds and jagged green leaves"
+
+lillys-sewing-machine:
+  titel: "Sewing Machine Embroidery Design – Lilly Sews, Cute Girl at the Machine"
+  beschreibung: |-
+    Lilly sits at her sewing machine, curly hair and patchwork skirt included. A charming gift motif for sewing fans: project bags, sewing room towels or aprons. Two sizes.
+
+    #sewingembroidery #machineembroidery #lillythelittlegirl
+  alt_text: "Embroidered girl with curly red hair sewing at a red sewing machine on a small table"
+
+wollys-sewing-machine:
+  titel: "Sewing Machine Embroidery Design – Wolly Sews, Boy at the Machine"
+  beschreibung: |-
+    Wolly in his blue cap, happily sewing a colourful patchwork piece. A cute motif for sewing rooms, project bags and gifts for people who love to sew. Two sizes.
+
+    #sewingembroidery #machineembroidery #embroiderydesign
+  alt_text: "Embroidered boy in a blue cap and yellow shirt sewing at a green sewing machine"
+
+lily-of-the-valley:
+  titel: "Lily of the Valley Embroidery Design – Botanical Machine Embroidery"
+  beschreibung: |-
+    Delicate white bells on a slender stem with broad green leaves: lily of the valley in a naturalistic style. Lovely for spring linens, gifts and handkerchiefs. Two sizes.
+
+    #botanicalembroidery #lilyofthevalley #machineembroidery
+  alt_text: "Embroidered lily of the valley with white bell flowers and two broad green leaves"
+
+hippie-rhino:
+  titel: "Rhino Embroidery Design – Hippie Rhino with Rainbow Horn and Flowers"
+  beschreibung: |-
+    A peace-loving rhino with a rainbow horn, covered in flowers and colourful dots, standing in the grass. Fun on kids' clothing, cushions and bags. Large and medium size.
+
+    #hippieanimals #machineembroidery #embroiderydesign
+  alt_text: "Embroidered lilac rhino with a rainbow horn, flowers on its body and coloured dots around it"
+
+doodled-hiking-boots:
+  titel: "Hiking Boots Embroidery Design – Sketchy Doodle Style Machine Embroidery"
+  beschreibung: |-
+    A pair of well-worn hiking boots drawn in loose, sketchy lines. A good fit for hikers: gift bags, towels and jackets. Available in three sizes.
+
+    #hikingembroidery #machineembroidery #embroiderydesign
+  alt_text: "Embroidered pair of red-brown hiking boots in a sketchy drawing style"
+
+solid-hiking-boots:
+  titel: "Hiking Boots Embroidery Design – Solid Brown Leather Boots"
+  beschreibung: |-
+    A pair of sturdy brown hiking boots with criss-cross lacing, fully stitched. A nice motif for outdoor fans on bags, towels and jackets. Comes in two sizes.
+
+    #hikingembroidery #machineembroidery #embroiderydesign
+  alt_text: "Embroidered pair of brown leather hiking boots with laces"
+
+scribble-heart:
+  titel: "Heart Embroidery Design – Scribble Heart, Hand-Drawn Look"
+  beschreibung: |-
+    A big heart drawn with a loose scribble line and four filled hearts inside, one with a pattern. Just two colours, about 9.7 × 9 cm (3.8 × 3.5 in) and 6,630 stitches: quick to stitch for cards, pillowcases and gifts.
+
+    #heartembroidery #machineembroidery #embroiderydesign
+  alt_text: "Embroidered scribbled heart outline in black with four red hearts inside"
+
+gnome-set-with-4-designs:
+  titel: "Gnome Embroidery Design Set of 4 – Gnomes for Spring, Easter, Autumn and Winter"
+  beschreibung: |-
+    Four gnomes in one set: one with a spring flower, one under a toadstool, one with a lantern and one with a painted Easter egg. Mix and match them for seasonal towels, bags and gifts. Two sizes.
+
+    #gnomeembroidery #machineembroidery #seasonaldecor
+  alt_text: "Collage of four embroidered gnomes: with a flower, under a toadstool, with a lantern and with an Easter egg"
+
+gnome-girl-mini-set:
+  titel: "Gnome Girl Embroidery Design – Little Gnome with Braids, Daisy and Butterfly"
+  beschreibung: |-
+    A little gnome girl with braids, a red pointed hat and a daisy in her hand, surrounded by tall flowers and a butterfly. Charming for spring projects and kids' things. Two sizes.
+
+    #gnomeembroidery #machineembroidery #springembroidery
+  alt_text: "Embroidered gnome girl in red with braids holding a daisy beside pink flowers and a butterfly"
+
+autumn-gnome-toadstool:
+  titel: "Autumn Gnome Embroidery Design – Gnome under a Red Toadstool"
+  beschreibung: |-
+    A grey-bearded gnome takes shelter under a big red toadstool, with a small mushroom next to him. Cosy for autumn tea towels, pillows and harvest decor. Two sizes.
+
+    #gnomeembroidery #autumndecor #machineembroidery
+  alt_text: "Embroidered gnome with a grey beard standing under a large red toadstool next to a small one"
+
+easter-gnome:
+  titel: "Easter Gnome Embroidery Design – Gnome with a Big Easter Egg"
+  beschreibung: |-
+    An Easter gnome with a flower on his hat, a paintbrush in his hand and a big decorated egg at his side. Perfect for Easter tea towels, table runners and gifts. Comes in two sizes.
+
+    #eastergnome #easterembroidery #machineembroidery
+  alt_text: "Embroidered gnome in a brown hat with a red flower beside a large colourful Easter egg"
+
+spring-gnome-mini-s:
+  titel: "Spring Gnome Embroidery Design – Gnome with Flowers and Butterflies"
+  beschreibung: |-
+    A gnome in a green hat and jacket, a purple flower in his hand and two butterflies fluttering above him. A friendly motif for spring decor, bags and kids' clothes. Two sizes.
+
+    #gnomeembroidery #springembroidery #machineembroidery
+  alt_text: "Embroidered gnome in green with a purple flower, tall grass and two butterflies"
+
+hippie-chick:
+  titel: "Chick Embroidery Design – Hippie Chick with Flower Power"
+  beschreibung: |-
+    A fluffy yellow chick with rosy cheeks, flowers on its feathers and a tiny peace sign. Spring and Easter cheer for kids' clothes, cushions and tea towels. Large and medium size.
+
+    #hippieanimals #easterembroidery #machineembroidery
+  alt_text: "Embroidered fluffy yellow chick with red cheeks, flowers and a worm in the grass"
+
+hippie-snail:
+  titel: "Snail Embroidery Design – Hippie Snail with a Little House as Shell"
+  beschreibung: |-
+    A turquoise snail carrying a tiny house with a red roof, flowers and a butterfly nearby. A whimsical motif for kids' rooms, bags and baby gifts. Large and medium size.
+
+    #snailembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered turquoise snail with a yellow house with red roof as its shell, in grass with flowers"
+
+hippie-fish:
+  titel: "Fish Embroidery Design – Hippie Goldfish with Flowers and Starfish"
+  beschreibung: |-
+    A goldfish patterned with flowers and swirls, swimming between little starfish. Cheerful for bathroom towels, kids' clothes and summer bags. Large and medium size.
+
+    #fishembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered orange fish with flower patterns among small yellow starfish and blue bubbles"
+
+daisy-delight:
+  titel: "Daisy Embroidery Design – Botanical Daisies Machine Embroidery"
+  beschreibung: |-
+    Daisies in bloom with pink-tipped petals, buds and a rosette of green leaves, stitched in a delicate botanical style. Pretty on linen, cushions and spring decor. Large and small size.
+
+    #daisyembroidery #botanicalembroidery #machineembroidery
+  alt_text: "Embroidered daisies with white pink-tipped petals, buds and a rosette of green leaves"
+
+doodle-motorhome:
+  titel: "Motorhome Embroidery Design – Doodle Camper Van for Campers"
+  beschreibung: |-
+    A cheerful doodled camper van with a heart on the door. A gift idea for campers and van-life fans: tote bags, towels and pillows. Comes in three sizes.
+
+    #campingembroidery #doodle #machineembroidery
+  alt_text: "Embroidered green camper van with red-framed windows and a heart on the door"
+
+little-hippie-horse:
+  titel: "Horse Embroidery Design – Little Hippie Horse with Flowers and Horseshoe"
+  beschreibung: |-
+    A little horse with a brown mane, its body covered in flowers, hearts and swirls, with a horseshoe in the grass. Lovely for kids' clothes, bags and horse lovers' gifts. Large and medium size.
+
+    #horseembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered flower-covered horse with a brown mane and a purple blanket on green fabric"
+
+chicken-doodles-with-chicks:
+  titel: "Chicken Embroidery Design – Doodle Hen with Chicks, Hearts and Snail Shells"
+  beschreibung: |-
+    A long-legged doodle hen and her little chick, with hearts and tiny snail shells around them. A playful farm motif for kitchen towels, kids' clothes and Easter projects. Large and small size.
+
+    #chickenembroidery #doodle #machineembroidery
+  alt_text: "Embroidered pale doodle hen with long legs and a small chick on magenta fabric, with hearts and snail shells"
+
+doodle-hearts:
+  titel: "Heart Embroidery Design – Doodle Heart with Swirls and Bead Garlands"
+  beschreibung: |-
+    A big pink and red heart wrapped in black swirls and strings of purple beads. A cheerful motif for Valentine's gifts, cushions and tote bags. Three sizes.
+
+    #heartembroidery #doodle #machineembroidery
+  alt_text: "Embroidered large pink and red heart with black swirls and purple bead garlands"
+
+doodle-caravan:
+  titel: "Caravan Embroidery Design – Doodle Camper with Washing Line"
+  beschreibung: |-
+    A turquoise caravan with a washing line, a heart and a little snail by the grass. A happy motif for campers: towels, bags and gifts. Comes in three sizes.
+
+    #campingembroidery #caravan #machineembroidery
+  alt_text: "Embroidered turquoise caravan with a washing line and a red heart, standing in grass"
+
+hippie-piglet:
+  titel: "Pig Embroidery Design – Hippie Piglet with Clover and Flowers"
+  beschreibung: |-
+    A rosy-cheeked piglet decorated with flowers, standing in a patch of clover. Cute for baby gifts, kids' clothes and good-luck presents. Large and medium size.
+
+    #pigembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered pink piglet with rosy cheeks and flowers on its body, surrounded by clover leaves"
+
+round-coaster-freebie:
+  titel: "Free Coaster Embroidery Design – In-the-Hoop Round Coaster"
+  beschreibung: |-
+    A round coaster stitched completely in the hoop, with a scalloped edge in green. Quick project: 3 colours, 1,175 stitches, about 9.7 cm (3.8 in) across. Free download.
+
+    #freeembroidery #inthehoop #machineembroidery
+  alt_text: "Round grey felt coaster with a green stitched scalloped edge on a marble surface"
+
+doodle-birds-tower:
+  titel: "Owl and Bird Embroidery Design – Doodle Birds Tower on a Branch"
+  beschreibung: |-
+    A tower of fluffy doodle birds stacked on a branch, with a red flower, hearts and swirls around them. A funny motif for kids' wear, cushions and gift bags. Three sizes.
+
+    #doodlebird #machineembroidery #embroiderydesign
+  alt_text: "Embroidered stack of four fluffy blue and grey doodle birds on a branch with a red flower and hearts"
+
+hippy-sewing-machine:
+  titel: "Sewing Machine Embroidery Design – Colourful Hippy Sewing Machine"
+  beschreibung: |-
+    A rainbow-coloured sewing machine with big eyes, swirls and tiny hearts: a statement piece for sewing rooms and project bags. A large design of about 20 × 25 cm (8 × 10 in), 18 colours and 33,120 stitches.
+
+    #sewingembroidery #machineembroidery #hippy
+  alt_text: "Embroidered watercolour-style sewing machine in rainbow colours with eyes, spools and hearts"
+
+cover-for-jam-jars-with-pictures-of-fruits:
+  titel: "Jam Jar Cover Embroidery Designs – Fruit Labels for Homemade Jam"
+  beschreibung: |-
+    Embroidered lids for homemade jam and honey: the set offers over 20 fruit and flavour motifs, from apple and strawberry to quince and elderberry. Each is about 7 × 6.8 cm (2.75 × 2.7 in). A thoughtful touch for gifts from the kitchen.
+
+    #jamjarcover #machineembroidery #giftsfromthekitchen
+  alt_text: "Jam jars with fabric covers embroidered with fruit pictures on a wooden tray"
+
+ith-insert-cover-set-for-bird-and-bell:
+  titel: "ITH Insert Cover Embroidery Design Set – Christmas Bird and Bell"
+  beschreibung: |-
+    In-the-hoop insert covers with a Christmas bird and a golden bell: little pockets for gift cards, vouchers or a Christmas message. Choose the bird, the bell or both.
+
+    #inthehoop #christmasembroidery #machineembroidery
+  alt_text: "Two embroidered in-the-hoop insert covers, one with a bird in a Santa hat and one with a bell, tied with ribbons"
+
+star-flower-triquetra-3d:
+  titel: "3D Free Standing Lace Star Embroidery Design – Star Flower Triquetra"
+  beschreibung: |-
+    Three-dimensional lace stars in a Celtic triquetra style, stitched without fabric and ready to hang as Christmas ornaments or window decor. Available in a large and a small size.
+
+    #freestandinglace #christmasornaments #machineembroidery
+  alt_text: "Three free standing lace stars in turquoise, red and amber hanging on a fir branch"
+
+doodle-bird-with-hat:
+  titel: "Christmas Bird Embroidery Design – Doodle Bird with Santa Hat"
+  beschreibung: |-
+    A scruffy little doodle bird in a red Santa hat with a fluffy pompom, looking up with big round eyes. A funny Christmas motif for towels, cards and gifts. Large and small size.
+
+    #christmasembroidery #doodlebird #machineembroidery
+  alt_text: "Embroidered fluffy doodle bird head with big eyes, orange beak and a red Santa hat"
+
+christmas-elves-with-heart:
+  titel: "Christmas Elf Embroidery Design – Elves Peeking from Heart-Shaped Baubles"
+  beschreibung: |-
+    Two cheeky elves peeking out from heart-shaped Christmas baubles with fir twigs. A sweet motif for Christmas towels and cards. About 9.5 × 9.7 cm (3.8 × 3.8 in), 12 or 14 colours depending on the elf.
+
+    #christmasembroidery #elves #machineembroidery
+  alt_text: "Two embroidered elves with green and pink caps behind turquoise and purple heart-shaped baubles with fir branches"
+
+dwarf-lights-up-his-lantern:
+  titel: "Winter Gnome Embroidery Design – Gnome with Lantern in a Blue Coat"
+  beschreibung: |-
+    A gnome in a long blue coat and pompom hat lights his lantern in the snow. A cosy motif for Christmas towels, banners and gifts. Large and small size.
+
+    #gnomeembroidery #christmasembroidery #machineembroidery
+  alt_text: "Embroidered gnome with a grey beard in a blue coat and hat holding a glowing lantern"
+
+halloween-hippy-bat:
+  titel: "Halloween Bat Embroidery Design – Hippy Bat with Flowers and Heart"
+  beschreibung: |-
+    A fluffy little bat with purple ears, flowers on its wings and a heart on its chest: spooky season, hippie style. Fun for Halloween bags, kids' shirts and cushions. Large and medium size.
+
+    #halloweenembroidery #bat #machineembroidery
+  alt_text: "Embroidered white fluffy bat with purple ears and wings decorated with flowers and peace signs"
+
+circular-frame:
+  titel: "Circle Frame Embroidery Design – Wreath Frame with Hearts and Flowers"
+  beschreibung: |-
+    A round doodle frame of twigs and swirls with small hearts and flowers, leaving room for a name, date or short saying of your choice. Nice for baby gifts, wall hangings and cushions. Large and small size.
+
+    #embroideryframe #wreath #machineembroidery
+  alt_text: "Three embroidered round frames made of swirling twigs with red hearts, blue dots and small flowers"
+
+cheerful-kites:
+  titel: "Kite Embroidery Design – Cheerful Kites Dancing in the Autumn Wind"
+  beschreibung: |-
+    Two smiling kites dancing in the wind, trailing garlands of colourful bows. A happy autumn motif for kids' clothes, bags and cushions. Large and small size.
+
+    #autumnembroidery #kites #machineembroidery
+  alt_text: "Two embroidered smiling kites, one blue and one orange, with long tails of red and green bows"
+
+autumn-corner-ornament:
+  titel: "Autumn Embroidery Design – Corner Ornament with Pumpkin and Sunflower"
+  beschreibung: |-
+    A corner motif with an orange pumpkin, a sunflower and a red maple leaf, framed by delicate swirls. Perfect for the corners of tea towels, napkins and tablecloths. Available in four sizes, from small to extra large.
+
+    #autumnembroidery #pumpkin #machineembroidery
+  alt_text: "Embroidered corner ornament with a sunflower, an orange pumpkin and a red maple leaf"
+
+full-moon-chapel:
+  titel: "Full Moon Embroidery Design – Chapel and Fir Trees in a Golden Moon"
+  beschreibung: |-
+    A black chapel silhouette with fir trees in front of a big golden full moon. Dramatic and atmospheric on dark fabric: bags, pillows and wall art. Large and small size.
+
+    #fullmoon #machineembroidery #embroiderydesign
+  alt_text: "Embroidered golden full moon with the black silhouette of a chapel and fir trees on dark denim"
+
+raven-moon:
+  titel: "Raven Embroidery Design – Black Raven on a Full Moon, Halloween and Autumn"
+  beschreibung: |-
+    A black raven on a branch in front of a glowing orange moon: moody autumn and Halloween decor. Striking on dark fabric for bags, jackets and cushions. Large and small size.
+
+    #halloweenembroidery #raven #machineembroidery
+  alt_text: "Embroidered black raven on a branch against a large orange full moon on dark fabric"
+
+squirrel-punk:
+  titel: "Squirrel Embroidery Design – Colourful Punk Squirrel with Rainbow Tail"
+  beschreibung: |-
+    A blue squirrel with a punky crest and a rainbow tail, holding on to a branch. Detailed and colourful: 20 colours and about 12.6 × 17.8 cm (5 × 7 in). A showpiece for jackets, bags and kids' projects.
+
+    #squirrelembroidery #machineembroidery #embroiderydesign
+  alt_text: "Embroidered blue squirrel with a spiky crest and a rainbow-coloured tail sitting on a branch"
+
+doodle-bird-mini:
+  titel: "Mini Bird Embroidery Design – Little Doodle Bird, Quick and Cute"
+  beschreibung: |-
+    A tiny, scruffy doodle bird with big eyes and an orange beak. Only 3 colours and 2,935 stitches, about 5.7 cm (2.3 in) wide: ideal for small hoops, bibs and little corners.
+
+    #doodlebird #machineembroidery #embroiderydesign
+  alt_text: "Embroidered black-outlined fluffy white doodle bird face with two antennae and an orange beak"
+
+crocus:
+  titel: "Crocus Embroidery Design – Wild Spring Crocuses, Botanical Machine Embroidery"
+  beschreibung: |-
+    Purple and yellow crocuses pushing out of the soil, a first sign of spring in thread. Pretty for spring linens, cushions and gifts. Large and small size.
+
+    #crocus #springembroidery #machineembroidery
+  alt_text: "Embroidered purple and yellow crocus flowers with green leaves growing from brown soil"
+
+hippy-slot:
+  titel: "Sloth Embroidery Design – Hippy Sloth Hanging from a Branch"
+  beschreibung: |-
+    A relaxed sloth with rosy cheeks, flowers and a peace sign, hanging from a leafy branch. Cute for baby blankets, kids' clothes and bags. About 12.7 × 17.4 cm (5 × 6.9 in), 9 colours, 16,255 stitches.
+
+    #slothembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered sloth with blue eye patches and flowers hanging from a branch with green leaves"
+
+hippy-rabbit:
+  titel: "Bunny Embroidery Design – Smiling Hippy Rabbit for Easter"
+  beschreibung: |-
+    A smiling rabbit with a pink nose, flowers and a peace sign, a little bee at its ear. Spring and Easter motif for tea towels, baby clothes and cushions. About 12.6 × 15.7 cm (5 × 6.2 in), 9 colours, 13,165 stitches.
+
+    #easterembroidery #bunny #machineembroidery
+  alt_text: "Embroidered smiling rabbit with flowers and a peace sign on yellow fabric, a bee flying beside it"
+
+hippy-dog:
+  titel: "Dog Embroidery Design – Hippy Dog with Flowers and Peace Sign"
+  beschreibung: |-
+    A friendly white dog with a blue ear, flowers on its coat and bones at its feet. A lovely gift motif for dog lovers. About 9.9 × 17.7 cm (3.9 × 7 in), 7 colours, 12,295 stitches.
+
+    #dogembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered white dog with a blue ear and blue flowers sitting upright, with small bones at its feet"
+
+hippy-chicken:
+  titel: "Chicken Embroidery Design – Hippy Chicken with an Egg, Easter Machine Embroidery"
+  beschreibung: |-
+    A fluffy hen with a red comb, long lashes and flowers on her feathers, standing in the grass next to an egg. A cheerful Easter and farmhouse motif. About 12 × 17.8 cm (4.7 × 7 in), 12 colours, 20,465 stitches.
+
+    #chickenembroidery #easterembroidery #machineembroidery
+  alt_text: "Embroidered white hen with a red comb and flowers on her feathers standing in grass beside an egg"
+
+hippy-sheep:
+  titel: "Sheep Embroidery Design – Hippy Sheep on the Grass with Flowers"
+  beschreibung: |-
+    A woolly sheep with pink cheeks, flowers and swirls, grazing among purple blossoms. A sweet motif for baby blankets, tote bags and spring projects. About 12.6 × 15.8 cm (5 × 6.2 in), 11 colours, 17,725 stitches.
+
+    #sheepembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered woolly sheep with pink cheeks and flowers on its coat standing in grass with purple flowers"
+
+hippy-cat:
+  titel: "Cat Embroidery Design – Hippy Cat with Flowers and Hearts"
+  beschreibung: |-
+    A round, fluffy white cat with green eyes, covered in colourful flowers, a heart and a peace sign. A gift idea for cat lovers on pillows, tote bags and kids' clothes. Large and medium size.
+
+    #catembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered white cat with green eyes, pink cheeks and colourful flowers and a red heart on its body"
+
+murphy-the-cool-ostrich:
+  titel: "Ostrich Embroidery Design – Murphy the Cool Ostrich, Realistic Portrait"
+  beschreibung: |-
+    A close-up ostrich head with a big orange beak and soft feathers: Murphy has attitude. A bold motif for pillows, jackets and bags, shown here on turquoise fabric. Two sizes.
+
+    #ostrich #machineembroidery #embroiderydesign
+  alt_text: "Embroidered ostrich head with a large orange beak and brown fluffy feathers on turquoise fabric"
+
+hippy-frog:
+  titel: "Frog Embroidery Design – Hippy Frog with Flowers and Peace Sign"
+  beschreibung: |-
+    A laughing green frog with big glasses-like eyes, flowers and a peace sign, with a fly buzzing nearby. A funny gift for kids and frog fans. About 12.7 × 16.5 cm (5 × 6.5 in), 12 colours, 13,430 stitches.
+
+    #frogembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered light green frog with big round eyes, flowers and a peace sign, a fly buzzing above"
+
+cowslip:
+  titel: "Cowslip Embroidery Design – Primula veris, Botanical Machine Embroidery"
+  beschreibung: |-
+    Cowslip with its clusters of small orange-yellow flowers and wrinkled leaves, labelled in script with its Latin name, Primula veris. A pretty botanical motif for spring linens and gifts. Large and small size.
+
+    #botanicalembroidery #cowslip #machineembroidery
+  alt_text: "Embroidered cowslip with yellow flower clusters, green leaves and the words Primula veris in script"
+
+corn-flower:
+  titel: "Cornflower Embroidery Design – Centaurea cyanus, Botanical Machine Embroidery"
+  beschreibung: |-
+    A bunch of blue cornflowers with the Latin name Centaurea cyanus written beneath, in the style of an old botanical plate. Lovely on tea towels, napkins and wildflower-themed gifts. Large and small size.
+
+    #botanicalembroidery #cornflower #machineembroidery
+  alt_text: "Embroidered bunch of blue cornflowers with the words Centaurea cyanus in script"
+
+poppies:
+  titel: "Poppy Embroidery Design – Papaver rhoeas, Red Poppies Machine Embroidery"
+  beschreibung: |-
+    Red poppies with buds and slender stems, labelled with their Latin name, Papaver rhoeas. A classic wildflower motif for kitchen linens, cushions and summer gifts. Large and small size.
+
+    #poppyembroidery #botanicalembroidery #machineembroidery
+  alt_text: "Embroidered red poppies with green stems and the words Papaver rhoeas in script"
+
+red-clover:
+  titel: "Red Clover Embroidery Design – Trifolium pratense, Botanical Embroidery"
+  beschreibung: |-
+    Purple-pink clover blossoms with fresh green leaves and the Latin name Trifolium pratense in script. A wild meadow motif for linens, bags and nature-loving gifts. Large and small size.
+
+    #botanicalembroidery #clover #machineembroidery
+  alt_text: "Embroidered red clover with purple blossoms, green leaves and the words Trifolium pratense in script"
+
+daffodils:
+  titel: "Daffodil Embroidery Design – Easter Bells, Spring Machine Embroidery"
+  beschreibung: |-
+    Yellow and orange daffodils with long green leaves: spring explodes in thread. Beautiful for Easter tea towels, table linens and cards. Large and small size.
+
+    #daffodils #easterembroidery #machineembroidery
+  alt_text: "Embroidered yellow and orange daffodils with long green leaves"
+
+lilac:
+  titel: "Lilac Embroidery Design – Flowering Lilac in Blue-Purple, Machine Embroidery"
+  beschreibung: |-
+    Two full panicles of lilac in shades of blue and purple with fresh green leaves. A fragrant-looking motif for spring cushions, linens and gifts. Large and small size.
+
+    #lilac #springembroidery #machineembroidery
+  alt_text: "Embroidered blue-purple lilac blossoms with green leaves"
+
+lace-easter-egg-set:
+  titel: "Easter Egg Free Standing Lace Embroidery Designs – Colourful Lace Easter Eggs"
+  beschreibung: |-
+    Five lace Easter eggs in pink, orange, turquoise and more, stitched without fabric on water-soluble stabiliser. Hang them on Easter branches, add them to cards or use them as place cards. Each egg is about 8.5 × 6.5 cm (3.4 × 2.6 in).
+
+    #freestandinglace #easterembroidery #machineembroidery
+  alt_text: "Five embroidered lace Easter eggs in pink, orange, white and turquoise on a grey wooden background"
+
+birds-roses:
+  titel: "Bird and Rose Embroidery Design – Two Songbirds on a Rose Branch"
+  beschreibung: |-
+    Two little grey birds perched above a full apricot-coloured rose with green leaves: a romantic motif stitched in fine detail. Lovely for cushions, wedding gifts and linens. Three sizes.
+
+    #roseembroidery #birdembroidery #machineembroidery
+  alt_text: "Embroidered two grey songbirds on a branch with a blooming apricot rose and green leaves"
+
+otto-the-pilot:
+  titel: "Duck Embroidery Design – Otto the Pilot Flying with Aviator Cap"
+  beschreibung: |-
+    Otto the duck, in leather cap and goggles, flies through the air. A fun motif for kids' clothes, travel bags and gifts for aviation fans. About 10.5 × 17.6 cm (4.1 × 6.9 in), 11 colours, 10,700 stitches. Three sizes.
+
+    #duckembroidery #machineembroidery #kidsembroidery
+  alt_text: "Embroidered duck wearing a brown pilot cap and goggles flying with spread wings"
+
+harrys-vacation:
+  titel: "Bird Embroidery Design – Harry on Vacation in a Hammock with a Drink"
+  beschreibung: |-
+    Harry the bird is on holiday: straw hat on, drink in the wing, swinging in a hammock between the branches. A relaxed summer motif for beach bags, towels and gifts for people who need a break. Large and small size.
+
+    #birdembroidery #summerembroidery #machineembroidery
+  alt_text: "Embroidered blue bird in a straw hat resting in a purple hammock between branches with a drink"
+
+doodle-bird-love-letter:
+  titel: "Love Letter Embroidery Design – Doodle Bird with a Heart Envelope"
+  beschreibung: |-
+    A fluffy blue doodle bird delivers a love letter sealed with a red heart. A sweet motif for Valentine's Day, wedding gifts and cards. About 9.7 × 9.4 cm (3.8 × 3.7 in), 9 colours, 11,830 stitches.
+
+    #valentinesembroidery #doodlebird #machineembroidery
+  alt_text: "Embroidered fluffy blue bird holding an envelope with a red heart in its beak, sitting on a twig"
+
+birds-in-love:
+  titel: "Love Birds Embroidery Design – Doodle Birds in Love on a Branch"
+  beschreibung: |-
+    Two fluffy doodle birds snuggle on a branch while red hearts float above them. Perfect for Valentine's Day, anniversaries and wedding gifts. Three sizes.
+
+    #valentinesembroidery #lovebirds #machineembroidery
+  alt_text: "Two embroidered fluffy blue doodle birds, one with a pink bow, on a branch with red hearts above"
+
+happy-flowers:
+  titel: "Happy Flowers Embroidery Design – Smiling Flowers, Friends Forever"
+  beschreibung: |-
+    A purple and an orange flower with smiling faces and curly green stems. Cheerful for kids' clothes, baby blankets and friendship gifts. Large and medium size.
+
+    #flowerembroidery #cartoonembroidery #machineembroidery
+  alt_text: "Two embroidered smiling cartoon flowers, one purple and one orange, with green stems and grass"
+
+lillys-book:
+  titel: "Free Embroidery Design – Lilly Reads a Book, Little Girl Stick Figure"
+  beschreibung: |-
+    Lilly lies on her tummy with a book, legs in the air. A relaxed free design for bookworms: 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in). Free download.
+
+    #freeembroidery #bookworm #machineembroidery
+  alt_text: "Embroidered stick figure girl with orange hair lying on her stomach reading a book"
+
+lace-butterfly-set:
+  titel: "Butterfly Free Standing Lace Embroidery Designs – Colourful Lace Butterflies"
+  beschreibung: |-
+    Two lace butterflies with ornate swirling wings, stitched without fabric on water-soluble stabiliser. Use them as ornaments, gift toppers or spring decor. About 6.5 × 6.4 cm and 5 × 4.9 cm (2.6 × 2.5 in and 2 × 1.9 in).
+
+    #freestandinglace #butterfly #machineembroidery
+  alt_text: "Two embroidered lace butterflies, one in orange and green and one in pink, on a grey wooden background"
+
+lace-hearts:
+  titel: "Heart Free Standing Lace Embroidery Design – Two Lace Hearts Intertwined"
+  beschreibung: |-
+    Two lace hearts intertwined, stitched in two colours without fabric. Use them as ornaments, gift tags or Valentine's and wedding decor. About 9 × 8 cm and 7 × 6.3 cm (3.6 × 3.1 in and 2.8 × 2.5 in).
+
+    #freestandinglace #heartembroidery #machineembroidery
+  alt_text: "Two embroidered lace double hearts, one red and one purple, on a grey wooden background"
+
+mussel-snails-sea-star:
+  titel: "Seashell Embroidery Designs – Mussel, Snail Shell and Starfish for Beach Decor"
+  beschreibung: |-
+    A set of maritime motifs: a spiral snail shell, a scallop-like mussel and an orange starfish on a blue wave background. Great for bathroom towels, beach bags and summer projects. Three designs, 5 colours, up to 9.7 cm (3.8 in) per motif.
+
+    #seashells #maritime #machineembroidery
+  alt_text: "Three embroidered motifs on dark cards: a snail shell, a mussel and an orange starfish, each on blue waves"
+
+crayfish:
+  titel: "Crab Embroidery Design – Little Crayfish in Deep-Sea Waves"
+  beschreibung: |-
+    A red crayfish in the middle of swirling blue sea lines on dark fabric. A striking maritime motif for bags, towels and jackets. About 12.6 × 13.3 cm (5 × 5.2 in), 6 colours, 14,135 stitches.
+
+    #crabembroidery #maritime #machineembroidery
+  alt_text: "Embroidered red crayfish with orange edges surrounded by blue wave lines on dark fabric"
+
+aquatic-turtle:
+  titel: "Sea Turtle Embroidery Design – Turtle Swimming in Rippling Water"
+  beschreibung: |-
+    A green sea turtle gliding through shimmering turquoise ripples on black fabric. Beautiful for beach bags, towels and ocean lovers' gifts. About 12.6 × 17.1 cm (5 × 6.7 in), 5 colours, 16,090 stitches.
+
+    #seaturtle #oceanembroidery #machineembroidery
+  alt_text: "Embroidered green sea turtle in a cloud of turquoise wave lines on black fabric"
+
+seahorse:
+  titel: "Seahorse Embroidery Design – Little Seahorse in Blue Water"
+  beschreibung: |-
+    A green-yellow seahorse framed by soft turquoise wave lines. A delicate maritime motif for bathroom linens and baby gifts. About 12.5 cm (4.9 in) square, 5 colours, 14,375 stitches.
+
+    #seahorse #oceanembroidery #machineembroidery
+  alt_text: "Embroidered olive-green seahorse in a ring of turquoise wave lines on light fabric"
+
+flower-of-live:
+  titel: "Free Flower of Life Embroidery Design – Sacred Geometry Machine Embroidery"
+  beschreibung: |-
+    The Flower of Life as a delicate one-colour line pattern. A free design that is quick to stitch: 2,370 stitches, about 6 cm (2.4 in) across. Nice for bags, jackets and cushions. Free download.
+
+    #freeembroidery #flowerofLife #machineembroidery
+  alt_text: "Embroidered Flower of Life circle of overlapping circles in multicoloured thread on dark fabric"
+
+mushrooms-set:
+  titel: "Mushroom Embroidery Designs – Boletus and Chanterelle Set"
+  beschreibung: |-
+    Four mushroom motifs in light line style: boletus, chanterelle and a group of both. Great for kitchen towels, aprons and foraging gifts. Each design uses 2 colours and is about 5 to 6 cm (2 to 2.4 in).
+
+    #mushroomembroidery #kitchenembroidery #machineembroidery
+  alt_text: "Four embroidered mushroom motifs: brown boletus, grey mushroom, orange chanterelle and a mixed group"
+
+watering-can-flowers:
+  titel: "Watering Can Embroidery Design – Spring Flowers in a Vintage Can"
+  beschreibung: |-
+    A vintage watering can filled with sunflowers, roses and blue blossoms, sketched in brown. A garden motif for tea towels, aprons and gifts for plant lovers. Available in four sizes, from small to extra large.
+
+    #gardenembroidery #flowerembroidery #machineembroidery
+  alt_text: "Embroidered brown watering can with a bouquet of yellow sunflowers, pink roses and blue flowers"
+
+jellyfish:
+  titel: "Jellyfish Embroidery Design – Colourful Jellyfish in Turquoise Waves"
+  beschreibung: |-
+    An orange jellyfish drifting inside soft turquoise wave lines: a dreamy underwater motif for towels, bags and kids' rooms. About 12.6 cm (5 in) square, 6 colours, 13,350 stitches.
+
+    #jellyfish #oceanembroidery #machineembroidery
+  alt_text: "Embroidered orange jellyfish with trailing tentacles inside turquoise wave lines"
+
+fruit-set:
+  titel: "Fruit Embroidery Designs – Raspberry, Apple, Plum and Strawberry Set"
+  beschreibung: |-
+    Four fruit motifs in a light sketch style: raspberry, apple, plum and strawberry. Ideal for kitchen towels, aprons and jam labels. Each in 2 colours, 4,950 to 6,190 stitches, about 5.8 to 9.7 cm (2.3 to 3.8 in).
+
+    #fruitembroidery #kitchenembroidery #machineembroidery
+  alt_text: "Four embroidered fruit motifs in line style: raspberries, apple slices, plums and a strawberry"
+
+vegetables-set2:
+  titel: "Vegetable Embroidery Designs – Tomatoes, Cucumber, Broccoli and Potatoes"
+  beschreibung: |-
+    A kitchen-garden set in a light sketch style: tomatoes, sliced cucumber, broccoli and potatoes. Stitch them on aprons, towels or produce bags. Choose one combined design or separate files.
+
+    #vegetableembroidery #kitchenembroidery #machineembroidery
+  alt_text: "Four embroidered vegetable motifs: tomatoes, cucumber slices, broccoli and potatoes"
+
+vegetable-set1:
+  titel: "Vegetable Embroidery Designs – Carrots, Onion, Garlic and Peppers"
+  beschreibung: |-
+    Carrots, garlic, a red pepper and an onion in a light sketch style. A fresh set for aprons, kitchen towels and market bags. Choose one combined design or separate files.
+
+    #vegetableembroidery #kitchenembroidery #machineembroidery
+  alt_text: "Four embroidered vegetable motifs: orange carrots, purple garlic, a red pepper and an onion"
+
+king-of-barbecue:
+  titel: "BBQ Embroidery Design – King of the Barbecue, Funny Grill Master Apron Motif"
+  beschreibung: |-
+    A grinning grill master in green shorts and sunglasses with a sausage on his fork: made for barbecue aprons and gifts for dad. Large and small size.
+
+    #bbqembroidery #apronembroidery #machineembroidery
+  alt_text: "Embroidered cartoon man in sunglasses and green shorts holding a sausage next to a charcoal grill on red fabric"
+
+rose-boots:
+  titel: "Boot and Rose Embroidery Design – Combat Boot with Rose, Needle Painting"
+  beschreibung: |-
+    A laced leather boot with a dark red rose at its toe, in a detailed needle-painting style. A rebellious-romantic motif for jackets, bags and denim. Large and medium size.
+
+    #needlepainting #roseembroidery #machineembroidery
+  alt_text: "Embroidered tall brown lace-up boot with a deep red rose and green leaves at its sole"
+
+colorful-hippie-lama:
+  titel: "Llama Embroidery Design – Colourful Hippie Llama Portrait"
+  beschreibung: |-
+    A llama face with a rainbow fringe, painted in blocks of blue, green and orange. A colourful statement for cushions, tote bags and kids' rooms. 21 colours, 19,660 stitches, about 12.7 × 16.5 cm (5 × 6.5 in).
+
+    #llamaembroidery #hippieanimals #machineembroidery
+  alt_text: "Embroidered llama head with a multicoloured fringe and a body in blue, orange and green blocks"
+
+bird-electric-guitar:
+  titel: "Rock Bird Embroidery Design – Scribble Bird Playing Electric Guitar"
+  beschreibung: |-
+    A blue bird in sunglasses shows the rock-and-roll sign while playing a red electric guitar. A fun motif for music fans, T-shirts and gifts. Large and small size.
+
+    #rockembroidery #birdembroidery #machineembroidery
+  alt_text: "Embroidered blue bird in sunglasses playing a red electric guitar with raised wings"
+
+lillys-gift-heart:
+  titel: "Gift Embroidery Design – Lilly with a Present and Floating Hearts"
+  beschreibung: |-
+    Lilly hugs a big yellow-bowed gift while little hearts float up. A sweet motif for birthdays, Valentine's Day and thank-you presents. 7 colours, 8,750 stitches, about 9.7 × 7.8 cm (3.8 × 3.1 in).
+
+    #giftembroidery #lillythelittlegirl #machineembroidery
+  alt_text: "Embroidered stick figure girl hugging a red gift with a yellow bow, hearts rising above her"
+
+lilly-kitten:
+  titel: "Kitten Embroidery Design – Lilly with Her Little Cat and a Heart"
+  beschreibung: |-
+    Lilly strokes her orange kitten while a heart floats between them. A tender motif for cat lovers and kids' gifts. 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in).
+
+    #catembroidery #lillythelittlegirl #machineembroidery
+  alt_text: "Embroidered stick figure girl in a flowered dress stroking an orange cat, with a red heart between them"
+
+lillys-flowers:
+  titel: "Flower Embroidery Design – Lilly Plants Heart Flowers"
+  beschreibung: |-
+    Lilly carries a little bucket and plants red heart flowers along the ground. A gentle gift motif for friends and gardeners. 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in).
+
+    #gardenembroidery #lillythelittlegirl #machineembroidery
+  alt_text: "Embroidered stick figure girl with a small bucket and red heart-shaped flowers growing in a row"
+
+singing-lilly:
+  titel: "Music Embroidery Design – Singing Lilly with Headphones in the Grass"
+  beschreibung: |-
+    Lilly sits in the grass with headphones, music notes floating around her. A happy motif for music lovers and kids' clothes. 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in).
+
+    #musicembroidery #lillythelittlegirl #machineembroidery
+  alt_text: "Embroidered girl with curly hair and blue headphones sitting in green grass, music notes beside her"
+
+lillys-baloon-to-fly:
+  titel: "Balloon Embroidery Design – Lilly Floats Away with a Heart Balloon"
+  beschreibung: |-
+    Lilly holds on to a big turquoise heart-shaped balloon and floats off. A dreamy motif for baby gifts, birthdays and nursery decor. 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in).
+
+    #balloonembroidery #lillythelittlegirl #machineembroidery
+  alt_text: "Embroidered stick figure girl in a colourful dress holding a turquoise heart-shaped balloon"
+
+lace-winter-bird:
+  titel: "Winter Bird Embroidery Design – Lace Bird in a Santa Hat Sleeping in the Snow"
+  beschreibung: |-
+    A little bird in a blue winter cap, asleep in a nest with snow falling, inside a round lace frame. A sweet Christmas ornament or gift tag. About 9.6 cm (3.8 in) across, 7 colours, 16,060 stitches.
+
+    #freestandinglace #christmasornaments #machineembroidery
+  alt_text: "Round embroidered lace ornament with a blue-rimmed frame showing a bird in a blue winter hat in a nest"
+
+lilly-in-love-with-her-herart:
+  titel: "Heart Embroidery Design – Lilly Hugging a Big Red Heart"
+  beschreibung: |-
+    Lilly with golden curls hugs a big red heart: a tender motif for Valentine's Day, weddings and love notes in thread. 5 colours, 5,660 stitches, about 9.7 × 7 cm (3.8 × 2.7 in).
+
+    #heartembroidery #valentinesembroidery #machineembroidery
+  alt_text: "Embroidered stick figure girl with golden curly hair hugging a large red heart"
+
+pudgy-angels:
+  titel: "Angel Embroidery Designs – Pudgy Christmas Angels with Harp, Trumpet and Song Book"
+  beschreibung: |-
+    Three plump little angels make music in heaven: one plays a harp, one a trumpet and one sings from a book, surrounded by stars. A charming Christmas set for cards, towels and nursery decor. Each angel is about 9 × 9.5 cm (3.5 × 3.7 in).
+
+    #christmasembroidery #angels #machineembroidery
+  alt_text: "Three embroidered chubby angels with wings playing a harp, a trumpet and reading a book among silver stars"
+
+xmas-birds:
+  titel: "Christmas Bird Embroidery Design – Funny Birds with Candles and Antlers"
+  beschreibung: |-
+    Three silly birds in the snow: one wears a Santa hat, one lights a candle, one has reindeer antlers. A merry motif for Christmas towels, pillows and bags. Available in four sizes, from small to extra large.
+
+    #christmasembroidery #birdembroidery #machineembroidery
+  alt_text: "Three embroidered blue birds with a Santa hat, a candle and reindeer antlers standing on snow on red fabric"
+
+angel-and-candle:
+  titel: "Angel Embroidery Design – Little Angel Holding a Big Candle, Christmas"
+  beschreibung: |-
+    A curly-haired angel in a starry dress embraces a tall candle with a glowing flame, surrounded by small stars. A gentle Advent motif for cards, linens and gifts. Large and small size.
+
+    #christmasembroidery #angel #machineembroidery
+  alt_text: "Embroidered curly-haired angel in a purple starry dress hugging a tall candle with a glowing flame"
+
+butterfly-set:
+  titel: "Butterfly Embroidery Designs – Colourful Butterfly Set with Floral Frame"
+  beschreibung: |-
+    A set of realistic butterflies in orange, yellow and brown, plus a decorative round frame. Use them singly or together on cushions, bags and spring decor. Butterflies range from 5 × 5 to 9.3 × 9.7 cm (2 × 2 to 3.7 × 3.8 in).
+
+    #butterflyembroidery #springembroidery #machineembroidery
+  alt_text: "Embroidered orange, yellow and brown butterflies arranged around a small round floral frame"
+
+corner-frames:
+  titel: "Embroidery Frame Designs – Corner Frames with Scrolls, Flowers and Hearts"
+  beschreibung: |-
+    Corner and border frames made of swirling twigs with small flowers, hearts and beads. Perfect for monograms, baby names and decorative edges on towels and cushions. Medium and small size.
+
+    #embroideryframe #monogram #machineembroidery
+  alt_text: "Embroidered frame of scrolling twigs with small colourful flowers, hearts and beads forming a digit shape"
+
+xmax-lace-set-8:
+  titel: "Christmas Free Standing Lace Embroidery Designs – Set of 8 Lace Ornaments"
+  beschreibung: |-
+    Eight lace Christmas ornaments: an angel, bell, gingerbread man, poinsettia, candy cane, fir tree, sleigh and rocking horse. Stitched without fabric, ready for the tree, gift tags or cards. Each about 5.7 to 9.9 cm (2.2 to 3.9 in).
+
+    #freestandinglace #christmasornaments #machineembroidery
+  alt_text: "Eight embroidered lace Christmas ornaments on a grey wooden background: angel, bell, gingerbread man, poinsettia, candy cane, tree, sleigh and rocking horse"
+
+shower-of-stars:
+  titel: "Star Embroidery Designs – Shower of Stars Set in Many Sizes"
+  beschreibung: |-
+    A sprinkling of stars in different sizes, from tiny sparkles to big stars of about 8.5 × 9 cm (3.3 × 3.5 in). Combine them for Christmas, nursery decor or night-sky motifs. One colour per star, 212 to 3,000 stitches.
+
+    #starembroidery #christmasembroidery #machineembroidery
+  alt_text: "Embroidered stars in turquoise, pink and white of many sizes on dark grey fabric"
+
+autumn-leaves:
+  titel: "Autumn Leaves Free Standing Lace Embroidery Designs – Oak and Maple Leaves"
+  beschreibung: |-
+    A set of lace leaves in warm orange, red and gold, stitched without fabric. Scatter them on the autumn table, thread them into a garland or use them as place cards. Each leaf is about 5.4 × 6.5 to 9.7 × 9.9 cm (2.1 × 2.6 to 3.8 × 3.9 in).
+
+    #freestandinglace #autumndecor #machineembroidery
+  alt_text: "Embroidered lace oak and maple leaves in orange, red and gold on a grey wooden background"
+
+bread-and-croissant:
+  titel: "Bread and Croissant Embroidery Design – Bread Bag Motif for the Kitchen"
+  beschreibung: |-
+    A light, sketchy bread loaf and croissant for bread bags, kitchen towels and bakery-themed gifts, shown on a drawstring bread bag. Choose one combined design or separate files.
+
+    #breadbag #kitchenembroidery #machineembroidery
+  alt_text: "Cream drawstring bread bag embroidered with a loaf of bread, next to a bread roll"
+
+easter-lace-set:
+  titel: "Easter Free Standing Lace Embroidery Designs – Egg, Basket and Butterfly Lace Set"
+  beschreibung: |-
+    Lace Easter eggs with blossoms, an egg basket and two butterflies, stitched without fabric. Hang them on an Easter tree, use them as napkin rings or add them to Easter cards. Each about 7.5 to 11.5 cm wide (3 to 4.5 in).
+
+    #freestandinglace #easterembroidery #machineembroidery
+  alt_text: "Embroidered lace Easter set on a grey wooden background: two blossom eggs, an Easter basket, a blue and a pink butterfly"
+
+dragonfly-set-rippled-stitch:
+  titel: "Dragonfly Embroidery Designs – Rippled Stitch Dragonfly Set in Blue and Green"
+  beschreibung: |-
+    Dragonflies with delicate, rippled-stitch wings in blue and green, stitched in a light, airy style. Pretty for summer linens, cushions and bags. Large and small size.
+
+    #dragonflyembroidery #machineembroidery #embroiderydesign
+  alt_text: "Four embroidered blue dragonflies with transparent rippled-stitch wings in green and yellow tones"
+
+singing-birds:
+  titel: "Singing Birds Embroidery Design – Three Blue Birds with Music Notes"
+  beschreibung: |-
+    Three scruffy blue birds sing with open beaks under a line of music notes, with a small lettered song line. A funny motif for music lovers, choir gifts and kids' clothes. Three sizes.
+
+    #musicembroidery #birdembroidery #machineembroidery
+  alt_text: "Three embroidered blue birds singing beneath a line of music notes and orange lettering"
+
+singing-angel:
+  titel: "Free Angel Embroidery Design – Singing Angel with Harp, Christmas Freebie"
+  beschreibung: |-
+    A little angel with a harp, blue wings and a patterned dress, singing with closed eyes. A free Christmas design: 5 colours, 3,665 stitches, about 6.5 × 6 cm (2.6 × 2.4 in). Free download.
+
+    #freeembroidery #christmasembroidery #angel
+  alt_text: "Embroidered angel with blonde hair, light blue wings and a red patterned dress holding a harp"
+
+xmas-fsl-set-17:
+  titel: "Christmas Free Standing Lace Embroidery Designs – Set of 17 Lace Ornaments"
+  beschreibung: |-
+    Seventeen lace Christmas ornaments in one set: snowflakes, a gnome, stars, a candle, candy cane, sleigh, rocking horse, angel, bell, gingerbread man and more. Stitched without fabric for the tree, gift tags and cards. Each about 5.7 to 9.7 cm (2.2 to 3.8 in).
+
+    #freestandinglace #christmasornaments #machineembroidery
+  alt_text: "Collage of embroidered lace Christmas ornaments including snowflakes, a gnome, a candle, candy cane, sleigh, angel and gingerbread man"
+
