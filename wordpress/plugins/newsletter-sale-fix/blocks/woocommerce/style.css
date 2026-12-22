@@ -1,0 +1,12 @@
+/* Tag used on prices */
+ins {
+    text-decoration: none;
+}
+.screen-reader-text {
+    display: none
+}
+@media (max-width: 800px) {
+    td[data-responsive-image="true"] {
+        height: auto !important;
+    }
+}
