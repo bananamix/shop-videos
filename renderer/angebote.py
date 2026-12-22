@@ -3,7 +3,7 @@
 Aus den Artikeln im Angebot (Store API) werden die vier mit dem höchsten Rabatt gewählt. Gibt es weniger als vier,
 entsteht kein Video (Entscheidung Clemens, 21.12.2026). Im Video steht nur der Rabatt in Prozent, kein Preis.
 
-Ohne Ton (Clemens, 22.12.2026).
+Ohne hörbaren Ton (Clemens, 22.12.2026); die Datei hat eine stumme AAC-Spur, weil Meta für Reels AAC/Stereo/48 kHz vorgibt.
 Aufbau: Intro 4 s · 4 Artikel zu je 9 s · Abschluss 5 s. Der Renderer erzeugt nur die Datei; Posten macht n8n nach Freigabe.
 """
 from __future__ import annotations
@@ -310,8 +310,11 @@ def rendern(angebote: list[Angebot], ziel: Path, shop: str = "elvesideas") -> Pa
     v = Video(angebote, stil, stil_ordner)
     ziel.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{B}x{H}", "-r", str(FPS), "-i", "-",
-           "-an", "-t", str(GESAMT),
+           "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-t", str(GESAMT),
+           # Meta-Vorgaben für Reels: Closed GOP von 2 s, feste Bildrate, AAC stereo 48 kHz (hier stumm, Clemens 22.12.2026)
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+           "-g", str(2 * FPS), "-keyint_min", str(2 * FPS), "-sc_threshold", "0", "-flags", "+cgop",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
            "-movflags", "+faststart", "-metadata", f"title=Weekly deals – {stil.get('marke', shop)}",
            str(ziel)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)

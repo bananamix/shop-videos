@@ -17,7 +17,7 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 - Intro 4 s: „This week's deals“, Logo.
 - 4 Artikel zu je 9 s: **drei Fotos je Artikel**, weich überblendet (0,9 s), **Foto füllt das ganze Format**, jedes Foto zoomt hinein und schwenkt dabei seitlich, unten Name und drei Kennzahlen aus der Stickdatei (**Stiche, Farben, Sprungstiche**, Wortlaut wie `sticksim.kennzahlen_text`), oben links die Marke „-NN %“ (Clemens, 22.12.2026).
 - Abschluss 5 s: Übersicht der vier Artikel, Shopadresse, Gültigkeit („until Sunday“).
-- Texte englisch, höchstens 2 Zeilen, außerhalb der Sicherheitsabstände von Facebook/Instagram; **Kein Ton** (Clemens, 22.12.2026). Sprache Englisch (elvesideas).
+- Texte englisch, höchstens 2 Zeilen, außerhalb der Sicherheitsabstände von Facebook/Instagram; **Kein hörbarer Ton** (Clemens, 22.12.2026); die Datei hat eine stumme AAC-Spur (Meta-Vorgabe AAC/Stereo/48 kHz) und eine Closed GOP von 2 s. Sprache Englisch (elvesideas).
 
 ## Ablauf (Vorschlag)
 1. n8n holt montags früh die Artikel im Angebot aus der Store API und vergleicht mit der zuletzt geposteten Woche (Zustand in `jobs/`). Unverändert oder leer: Ende, kein Video.
@@ -41,3 +41,8 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 - **Probelauf 22.12.2026** mit den echten Angeboten der Store API (6 im Angebot; Auswahl: Autumn Leaves 39 %, Butterfly Set 33 %, Hippy Sewing Machine 27 %, Doodled Hiking Boots up to 16 %; Hippy Frog 14 % und Lace Hearts 16 % kamen nicht in die Auswahl). Lokal ohne Kennzahlen, weil die Stickdateien nur auf dem Server liegen.
 - **Noch nicht gebaut:** Anbindung an Dienst/n8n (Abruf der Angebote, Zustand der letzten Woche, Freigabe, Posten), Probevideo mit echten Daten, Prüfung des Meta-Tokens.
 - **Bekannte Lücke:** Bei Variantenartikeln stammen Normal- und Angebotspreis der Store API aus den niedrigsten Preisen; der Rabatt kann je Variante abweichen. `Angebot.bis_prozent` zeigt dann „up to“, wird aber noch nicht aus den Daten gesetzt.
+
+## Meta-Zugang (geprüft 22.12.2026)
+- Meta-App „elvesideas.com“ (Entwicklungsmodus, Clemens Administrator); Anwendungsfall „Seiten verwalten“ mit `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` (Status „Bereit zum Testen“). Standard Access genügt, solange nur Rollen der App posten (Meta-Doku, Access Levels).
+- Reels auf Seiten: `POST /{page-id}/video_reels` (start), Upload über `rupload.facebook.com`, Abschluss mit `upload_phase=finish&video_state=PUBLISHED&description=…`; Grenze 30 Beiträge je 24 h; Video 9:16, 1080×1920, 24–60 fps, 3–90 s, H.264 4:2:0, Closed GOP 2–5 s, AAC.
+- Offen: Seiten-Token (nur in n8n), Seiten-ID, Workflow, Gegenprobe vor dem Posten.
