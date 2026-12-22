@@ -62,13 +62,40 @@ def prozent_rabatt(p: Produkt) -> int:
     return int((normal - angebot) * 100 / normal)
 
 
-def auswahl(produkte: list[Produkt]) -> list[tuple[Produkt, int]]:
-    """Die vier Artikel mit dem höchsten Rabatt (Gleichstand: nach Slug); weniger als vier im Angebot → leere Liste."""
+def hat_medien(slug: str, medien: Path) -> bool:
+    """Gibt es in `medien/<slug>/` eine Stickdatei (stick.<endung>)? Nur dann gibt es Kennzahlen für das Video."""
+    return any(f.name.startswith("stick.") and f.suffix != ".yml" for f in (medien / slug).glob("stick.*"))
+
+
+def auswahl(produkte: list[Produkt], medien: Path | None = None) -> list[tuple[Produkt, int]]:
+    """Die vier Artikel mit dem höchsten Rabatt (Gleichstand: nach Slug).
+
+    Mit `medien` werden Artikel ohne Medienordner übersprungen (Clemens, 22.12.2026), der nächste rückt nach.
+    Weniger als vier übrig → leere Liste, es entsteht kein Video."""
     im_angebot = [(p, prozent_rabatt(p)) for p in produkte if not p.ist_gratis()]
-    im_angebot = [(p, r) for p, r in im_angebot if r > 0]
+    im_angebot = [(p, r) for p, r in im_angebot if r > 0 and (medien is None or hat_medien(p.slug, medien))]
     if len(im_angebot) < ANZAHL:
         return []
     return sorted(im_angebot, key=lambda x: (-x[1], x[0].slug))[:ANZAHL]
+
+
+def fotos_waehlen(bilder: list[Path], anzahl: int = BILDER_JE_ARTIKEL) -> list[Path]:
+    """Hauptbild plus die nächsten Fotos der Store API in Reihenfolge; Datenblätter und Programmvorschauen fallen weg."""
+    from .render import ist_datenblatt, ist_vorschau
+    gewaehlt = []
+    for pfad in bilder:
+        with Image.open(pfad) as bild:
+            if gewaehlt and (ist_datenblatt(bild) or ist_vorschau(bild)):
+                continue
+            gewaehlt.append(pfad)
+        if len(gewaehlt) == anzahl:
+            break
+    return gewaehlt
+
+
+def ist_variante(p: Produkt) -> bool:
+    """Variantenartikel: Preise der Store API sind die niedrigsten, der Rabatt kann je Variante abweichen („up to“)."""
+    return p.roh.get("type") == "variable"
 
 
 def signatur(produkte: list[Produkt]) -> str:

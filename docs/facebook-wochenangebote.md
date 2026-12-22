@@ -36,6 +36,8 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 
 ## Stand der Umsetzung (21.12.2026)
 - `renderer/angebote.py`: Auswahl (`auswahl`, `signatur`), Rabatt in Prozent aus `prices` der Store API (abgerundet), Videovorlage; `python3 -m renderer.angebote --muster` rendert ein Probevideo aus den öffentlichen Testartikeln mit erfundenen Rabatten (rund 85 s Rechenzeit). Tests: `tests/test_angebote.py`.
-- Kennzahlen kommen im Betrieb aus `sticksim.kennzahlen(medien/<slug>/stick.*)`; im Muster sind sie erfunden. **Artikel ohne Medienordner haben keine Kennzahlen:** Entscheidung offen (Artikel überspringen oder ohne Zeilen zeigen).
+- Kennzahlen kommen im Betrieb aus `sticksim.kennzahlen(medien/<slug>/stick.*)`; im Muster sind sie erfunden. **Artikel ohne Medienordner werden übersprungen** (Entscheidung Clemens, 22.12.2026; `auswahl(produkte, medien)`), der nächste mit dem höchsten Rabatt rückt nach; bleiben weniger als vier, gibt es kein Video.
+- **Fotos:** Hauptbild plus die nächsten zwei Fotos der Store API (`fotos_waehlen`: Datenblätter und Programmvorschauen fallen weg). Variantenartikel (`ist_variante`) zeigen „up to“.
+- **Probelauf 22.12.2026** mit den echten Angeboten der Store API (6 im Angebot; Auswahl: Autumn Leaves 39 %, Butterfly Set 33 %, Hippy Sewing Machine 27 %, Doodled Hiking Boots up to 16 %; Hippy Frog 14 % und Lace Hearts 16 % kamen nicht in die Auswahl). Lokal ohne Kennzahlen, weil die Stickdateien nur auf dem Server liegen.
 - **Noch nicht gebaut:** Anbindung an Dienst/n8n (Abruf der Angebote, Zustand der letzten Woche, Freigabe, Posten), Probevideo mit echten Daten, Prüfung des Meta-Tokens.
 - **Bekannte Lücke:** Bei Variantenartikeln stammen Normal- und Angebotspreis der Store API aus den niedrigsten Preisen; der Rabatt kann je Variante abweichen. `Angebot.bis_prozent` zeigt dann „up to“, wird aber noch nicht aus den Daten gesetzt.

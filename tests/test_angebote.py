@@ -51,3 +51,21 @@ class Wochenangebote(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AuswahlMitMedien(unittest.TestCase):
+    def test_ohne_medienordner_uebersprungen(self):
+        import tempfile
+        from pathlib import Path
+        from renderer.angebote import auswahl
+        liste = [produkt(s, 1000, 900 - 10 * k) for k, s in enumerate("abcde")]    # Rabatte 10, 11, 12, 13, 14 %
+        with tempfile.TemporaryDirectory() as t:
+            medien = Path(t)
+            for s in "abcd":                                                      # e (14 %) hat keinen Ordner
+                (medien / s).mkdir()
+                (medien / s / "stick.pes").write_bytes(b"x")
+            (medien / "e").mkdir()
+            (medien / "e" / "stick.yml").write_text("drehen: 0\n")               # nur stick.yml zählt nicht
+            self.assertEqual({p.slug for p, _ in auswahl(liste, medien)}, set("abcd"))
+            (medien / "d" / "stick.pes").unlink()
+            self.assertEqual(auswahl(liste, medien), [])                           # nur drei übrig → kein Video
