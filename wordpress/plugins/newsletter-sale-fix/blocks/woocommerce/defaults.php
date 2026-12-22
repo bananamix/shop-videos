@@ -1,4 +1,5 @@
 <?php
-// Auch für das Einstellungsformular: Vorhandene Blöcke kennen die Option noch nicht
-// und sollen sie nicht als "Nein" speichern.
-$defaults = ['show_variations' => 1];
+defined('ABSPATH') || exit;
+if (is_file(nwsf_original_block_dir() . '/defaults.php')) {
+    include nwsf_original_block_dir() . '/defaults.php';
+}

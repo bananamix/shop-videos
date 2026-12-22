@@ -2,6 +2,62 @@
 
 defined('ABSPATH') || exit;
 
+/** Merkt sich den Ordner des Originalblocks. */
+function nwsf_original_block_dir($set = null) {
+    static $dir = '';
+    if ($set !== null) {
+        $dir = $set;
+    }
+    return $dir;
+}
+
+/**
+ * Schaltet die Korrekturen ein, solange der Originalblock mit "nur Angebote" läuft.
+ *
+ * @return callable Schaltet sie wieder ab
+ */
+function nwsf_start($include_out_of_stock) {
+    $ids = nwsf_on_sale_ids($include_out_of_stock);
+
+    // Auswahl: nur die Produktabfragen des Blocks auf die reduzierten Artikel begrenzen
+    $query = function ($q) use ($ids) {
+        if (!in_array('product', (array) $q->get('post_type'), true)) {
+            return;
+        }
+        $wanted = $q->get('post__in') ? array_intersect((array) $q->get('post__in'), $ids) : $ids;
+        // Ein leeres post__in würde WordPress ignorieren und alles liefern
+        $q->set('post__in', $wanted ? array_values($wanted) : [0]);
+    };
+
+    $on_sale = function ($value, $product) use ($ids) {
+        return in_array($product->get_id(), $ids, true) ? true : $value;
+    };
+
+    $price = function ($html, $product) use ($ids, $include_out_of_stock) {
+        if (!in_array($product->get_id(), $ids, true)) {
+            return $html;
+        }
+        if (!$product->is_type('variable')) {
+            return nwsf_sale_price_html($product);
+        }
+        $lines = [];
+        foreach (nwsf_sale_variations($product, $include_out_of_stock) as $variation) {
+            $lines[] = esc_html($variation['label']) . ': ' . $variation['price'];
+        }
+        return $lines ? implode('<br>', $lines) : $html;
+    };
+
+    add_action('pre_get_posts', $query, PHP_INT_MAX);
+    add_filter('woocommerce_product_is_on_sale', $on_sale, PHP_INT_MAX, 2);
+    add_filter('woocommerce_get_price_html', $price, PHP_INT_MAX, 2);
+
+    return function () use ($query, $on_sale, $price) {
+        remove_action('pre_get_posts', $query, PHP_INT_MAX);
+        remove_filter('woocommerce_product_is_on_sale', $on_sale, PHP_INT_MAX);
+        remove_filter('woocommerce_get_price_html', $price, PHP_INT_MAX);
+    };
+}
+
 /**
  * IDs aller Artikel, die in diesem Moment reduziert sind.
  *
