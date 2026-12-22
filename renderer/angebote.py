@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from .clip import farbe, quadrat, weich
+from .clip import farbe, kamera_hoch, quadrat, weich
 from .daten import Produkt
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -37,6 +37,7 @@ class Angebot:
     bild: Path
     slug: str = ""
     bis_prozent: bool = False      # Variantenartikel: Rabatt aus den niedrigsten Preisen, daher "up to"
+    kennzahlen: dict | None = None  # sticksim.kennzahlen(): stiche, farben, spruenge, schnitte (aus der Stickdatei)
 
 
 def _cent(wert) -> int:
@@ -83,6 +84,14 @@ class Schriften:
         return ImageFont.truetype(getattr(self, art), groesse)
 
 
+def kennzeilen(k: dict | None) -> list[str]:
+    """Stiche, Farben und Sprungstiche als drei Zeilen (aus sticksim.kennzahlen_text); ohne Stickdatei keine."""
+    if not k:
+        return []
+    from .sticksim import kennzahlen_text
+    return kennzahlen_text(k).split(" · ")
+
+
 def umbrechen(text: str, font, breite: int, max_zeilen: int = 2) -> list[str]:
     zeilen, aktuell = [], ""
     for wort in text.split():
@@ -118,17 +127,11 @@ class Video:
         logo = stil_ordner / stil.get("logo", "logo.png")
         self.logo = Image.open(logo).convert("RGBA") if logo.exists() else None
         self.fotos = [quadrat(Image.open(a.bild).convert("RGB"), 1500) for a in angebote]
-        self.hinter = [self._hintergrund(f) for f in self.fotos]
+        maske = Image.linear_gradient("L").resize((B, H)).point(lambda v: max(0, int((v - 70) * 1.7)))
+        self.verlauf = Image.new("RGBA", (B, H), (8, 38, 36, 255))
+        self.verlauf.putalpha(maske.point(lambda v: min(v, 235)))
+        self.kennzeilen = [kennzeilen(a.kennzahlen) for a in angebote]
         self.namen = [umbrechen(a.name, self.sf.f("fett", 64), B - 160 - SICHER_RECHTS // 2) for a in angebote]
-
-    def _hintergrund(self, foto: Image.Image) -> Image.Image:
-        g = foto
-        s = max(B / g.width, H / g.height)
-        g = g.resize((int(g.width * s) + 1, int(g.height * s) + 1))
-        g = g.crop(((g.width - B) // 2, (g.height - H) // 2, (g.width - B) // 2 + B, (g.height - H) // 2 + H))
-        g = g.resize((B // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((B, H))
-        dunkel = Image.new("RGB", (B, H), self.c["petrol"][:3])
-        return Image.blend(g, dunkel, 0.72)
 
     def _logo(self, bild: Image.Image, breite: int, y: int) -> None:
         if self.logo is None:
@@ -151,44 +154,47 @@ class Video:
         return bild
 
     def artikel(self, i: int, t: float) -> Image.Image:
+        """Foto füllt das ganze Format; unten Name und Kennzahlen (Stiche, Farben, Sprungstiche), oben links der Rabatt."""
         a = self.an[i]
-        bild = self.hinter[i].convert("RGBA")
-        kante = 840
-        foto = self.fotos[i].resize((kante, kante), Image.BILINEAR,
-                                    box=self._ausschnitt(t / T_ARTIKEL, BEWEGUNGEN[i % len(BEWEGUNGEN)]))
-        x0, y0 = 60, SICHER_OBEN + 110
-        maske = Image.new("L", (kante, kante), 0)
-        ImageDraw.Draw(maske).rounded_rectangle((0, 0, kante - 1, kante - 1), 36, fill=255)
-        rahmen = Image.new("RGBA", (kante + 24, kante + 24), (255, 255, 255, 255))
-        m2 = Image.new("L", rahmen.size, 0)
-        ImageDraw.Draw(m2).rounded_rectangle((0, 0, rahmen.width - 1, rahmen.height - 1), 44, fill=255)
-        ein = weich(t / 0.7)
-        versatz = int((1 - ein) * 80)
+        bild = kamera_hoch(self.fotos[i], t / T_ARTIKEL, (B, H), BEWEGUNGEN[i % len(BEWEGUNGEN)]).convert("RGBA")
+        bild.alpha_composite(self.verlauf)
         ebene = Image.new("RGBA", (B, H), (0, 0, 0, 0))
-        ebene.paste(rahmen, (x0 - 12, y0 - 12 + versatz), m2)
-        ebene.paste(foto, (x0, y0 + versatz), maske)
-        # Rabattmarke: springt bei 0,5 s herein
-        p = weich((t - 0.5) / 0.5)
+        d = ImageDraw.Draw(ebene)
+        # Rabattmarke oben links (rechts bleibt frei, dort verdeckt die Oberfläche)
+        p = weich((t - 0.4) / 0.5)
         if p > 0:
-            r = int(150 * (0.6 + 0.4 * p) * (1 + 0.04 * (1 - abs(((t * 1.2) % 2) - 1))))
-            mx, my = x0 + kante - 70, y0 + 150
-            d = ImageDraw.Draw(ebene)
+            r = int(140 * (0.6 + 0.4 * p) * (1 + 0.04 * (1 - abs(((t * 1.2) % 2) - 1))))
+            mx, my = 70 + 140, SICHER_OBEN + 70 + 140
             d.ellipse((mx - r, my - r, mx + r, my + r), fill=self.c["herz"], outline=(255, 255, 255, 255), width=8)
-            f = self.sf.f("fett", 92)
+            f = self.sf.f("fett", 88)
             text = f"-{a.prozent}%"
             if a.bis_prozent:
-                kl = self.sf.f("halb", 38)
-                d.text((mx - kl.getlength("up to") / 2, my - 82), "up to", font=kl, fill=(255, 255, 255, 255))
-                d.text((mx - f.getlength(text) / 2, my - 40), text, font=f, fill=(255, 255, 255, 255))
+                kl = self.sf.f("halb", 36)
+                d.text((mx - kl.getlength("up to") / 2, my - 78), "up to", font=kl, fill=(255, 255, 255, 255))
+                d.text((mx - f.getlength(text) / 2, my - 38), text, font=f, fill=(255, 255, 255, 255))
             else:
-                d.text((mx - f.getlength(text) / 2, my - 52), text, font=f, fill=(255, 255, 255, 255))
-        # Name
-        d = ImageDraw.Draw(ebene)
+                d.text((mx - f.getlength(text) / 2, my - 50), text, font=f, fill=(255, 255, 255, 255))
+        # Name, höchstens zwei Zeilen, unten linksbündig
         fn = self.sf.f("fett", 64)
-        ya = y0 + kante + 70
         n = weich((t - 0.3) / 0.6)
-        for k, zeile in enumerate(self.namen[i]):
-            _mitte(d, zeile, fn, ya + k * 80 + int((1 - n) * 30), (255, 255, 255, int(255 * n)), (B - SICHER_RECHTS // 2) // 2)
+        zeilen = self.namen[i]
+        ya = 1130 - (len(zeilen) - 1) * 80
+        for k, zeile in enumerate(zeilen):
+            d.text((70, ya + k * 80 + int((1 - n) * 30)), zeile, font=fn, fill=(255, 255, 255, int(255 * n)))
+        # Kennzahlen aus der Stickdatei als Plaketten
+        fk = self.sf.f("halb", 46)
+        for k, zeile in enumerate(self.kennzeilen[i]):
+            q = weich((t - 0.9 - 0.25 * k) / 0.4)
+            if q <= 0:
+                continue
+            y = 1290 + k * 78 + int((1 - q) * 24)
+            br = int(fk.getlength(zeile)) + 56
+            pl = Image.new("RGBA", (B, H), (0, 0, 0, 0))
+            dp = ImageDraw.Draw(pl)
+            dp.rounded_rectangle((70, y, 70 + br, y + 64), 32, fill=(255, 255, 255, 235))
+            dp.ellipse((90, y + 22, 110, y + 42), fill=self.c["herz"])
+            dp.text((124, y + 8), zeile, font=fk, fill=self.c["petrol"])
+            ebene.alpha_composite(_alpha(pl, q))
         bild.alpha_composite(ebene)
         return bild
 
@@ -278,11 +284,16 @@ def main() -> int:
         print("Ohne --muster fehlt noch die Anbindung an die Store API (Dienst/n8n).", file=sys.stderr)
         return 2
     bsp = WURZEL / "beispiele"
-    muster = [("Freshly hatched chick", 30, "freshly-hatched-chick/bilder/01-18744.jpg"),
-              ("Bread and croissant", 25, "bread-and-croissant/bilder/01-856.jpg"),
-              ("Vegetable set", 40, "vegetable-set1/bilder/01-13565.jpg"),
-              ("Sample design with a long name", 20, "bread-and-croissant/bilder/03-871.jpg")]
-    liste = [Angebot(n, r, bsp / pfad) for n, r, pfad in sorted(muster, key=lambda m: -m[1])]
+    # Kennzahlen erfunden (die Stickdateien liegen nie im Repo); im Betrieb aus sticksim.kennzahlen(medien/<slug>/stick.*)
+    muster = [("Freshly hatched chick", 30, "freshly-hatched-chick/bilder/01-18744.jpg",
+               {"stiche": 11776, "farben": 10, "spruenge": 0, "schnitte": 0}),
+              ("Bread and croissant", 25, "bread-and-croissant/bilder/01-856.jpg",
+               {"stiche": 49312, "farben": 13, "spruenge": 2, "schnitte": 1}),
+              ("Vegetable set", 40, "vegetable-set1/bilder/01-13565.jpg",
+               {"stiche": 8420, "farben": 7, "spruenge": 0, "schnitte": 0}),
+              ("Sample design with a long name", 20, "bread-and-croissant/bilder/03-871.jpg",
+               {"stiche": 23950, "farben": 1, "spruenge": 4, "schnitte": 0})]
+    liste = [Angebot(n, r, bsp / pfad, kennzahlen=k) for n, r, pfad, k in sorted(muster, key=lambda m: -m[1])]
     print(rendern(liste, Path(a.ausgabe), a.shop))
     return 0
 

@@ -15,7 +15,7 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 
 ## Vorschlag zum Aufbau (45 s, 9:16), noch zu besprechen
 - Intro 4 s: „This week's deals“, Logo.
-- 4 Artikel zu je 9 s: Produktbild mit leichter Bewegung, Name, Marke „-NN %“.
+- 4 Artikel zu je 9 s: **Foto füllt das ganze Format** (leichte Kamerabewegung), unten Name und drei Kennzahlen aus der Stickdatei (**Stiche, Farben, Sprungstiche**, Wortlaut wie `sticksim.kennzahlen_text`), oben links die Marke „-NN %“ (Clemens, 22.12.2026).
 - Abschluss 5 s: Übersicht der vier Artikel, Shopadresse, Gültigkeit („until Sunday“).
 - Texte englisch, höchstens 2 Zeilen, außerhalb der Sicherheitsabstände von Facebook/Instagram; Ton: Nähmaschinenton (`ton/probe-02.mp3`).
 
@@ -36,5 +36,6 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 
 ## Stand der Umsetzung (21.12.2026)
 - `renderer/angebote.py`: Auswahl (`auswahl`, `signatur`), Rabatt in Prozent aus `prices` der Store API (abgerundet), Videovorlage; `python3 -m renderer.angebote --muster` rendert ein Probevideo aus den öffentlichen Testartikeln mit erfundenen Rabatten (rund 85 s Rechenzeit). Tests: `tests/test_angebote.py`.
+- Kennzahlen kommen im Betrieb aus `sticksim.kennzahlen(medien/<slug>/stick.*)`; im Muster sind sie erfunden. **Artikel ohne Medienordner haben keine Kennzahlen:** Entscheidung offen (Artikel überspringen oder ohne Zeilen zeigen).
 - **Noch nicht gebaut:** Anbindung an Dienst/n8n (Abruf der Angebote, Zustand der letzten Woche, Freigabe, Posten), Probevideo mit echten Daten, Prüfung des Meta-Tokens.
 - **Bekannte Lücke:** Bei Variantenartikeln stammen Normal- und Angebotspreis der Store API aus den niedrigsten Preisen; der Rabatt kann je Variante abweichen. `Angebot.bis_prozent` zeigt dann „up to“, wird aber noch nicht aus den Daten gesetzt.
