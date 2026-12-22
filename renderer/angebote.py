@@ -3,6 +3,7 @@
 Aus den Artikeln im Angebot (Store API) werden die vier mit dem höchsten Rabatt gewählt. Gibt es weniger als vier,
 entsteht kein Video (Entscheidung Clemens, 21.12.2026). Im Video steht nur der Rabatt in Prozent, kein Preis.
 
+Ohne Ton (Clemens, 22.12.2026).
 Aufbau: Intro 4 s · 4 Artikel zu je 9 s · Abschluss 5 s. Der Renderer erzeugt nur die Datei; Posten macht n8n nach Freigabe.
 """
 from __future__ import annotations
@@ -26,15 +27,20 @@ ANZAHL = 4
 T_INTRO, T_ARTIKEL, T_ENDE = 4.0, 9.0, 5.0
 GESAMT = T_INTRO + ANZAHL * T_ARTIKEL + T_ENDE          # 45 s
 SICHER_OBEN, SICHER_UNTEN, SICHER_RECHTS = 220, 400, 160   # Instagram/Facebook verdecken das (Werte ungeprüft)
-BEWEGUNGEN = [(1.00, 1.18, (0.5, 0.2), (0.5, 0.6)), (1.20, 1.02, (0.5, 0.6), (0.5, 0.3)),
-              (1.02, 1.22, (0.3, 0.5), (0.7, 0.4)), (1.18, 1.00, (0.5, 0.4), (0.5, 0.7))]
+BEWEGUNGEN = [(1.00, 1.28, (0.5, 0.45), (0.5, 0.55)),    # immer hineinzoomen; kamera_hoch schwenkt dazu seitlich,
+              (1.05, 1.34, (0.7, 0.55), (0.3, 0.45)),     # die Richtung ergibt sich aus x1 >= x0
+              (1.00, 1.30, (0.3, 0.50), (0.7, 0.50))]
+
+
+BILDER_JE_ARTIKEL = 3
+UEBERBLENDEN = 0.9    # weiche Überblendung zwischen den Fotos eines Artikels, Sekunden
 
 
 @dataclass
 class Angebot:
     name: str
     prozent: int
-    bild: Path
+    bilder: list[Path]             # bis zu drei Fotos; weniger werden nicht wiederholt
     slug: str = ""
     bis_prozent: bool = False      # Variantenartikel: Rabatt aus den niedrigsten Preisen, daher "up to"
     kennzahlen: dict | None = None  # sticksim.kennzahlen(): stiche, farben, spruenge, schnitte (aus der Stickdatei)
@@ -126,7 +132,7 @@ class Video:
         self.sf = Schriften(stil, stil_ordner)
         logo = stil_ordner / stil.get("logo", "logo.png")
         self.logo = Image.open(logo).convert("RGBA") if logo.exists() else None
-        self.fotos = [quadrat(Image.open(a.bild).convert("RGB"), 1500) for a in angebote]
+        self.fotos = [[quadrat(Image.open(b).convert("RGB"), 1500) for b in a.bilder[:BILDER_JE_ARTIKEL]] for a in angebote]
         maske = Image.linear_gradient("L").resize((B, H)).point(lambda v: max(0, int((v - 70) * 1.7)))
         self.verlauf = Image.new("RGBA", (B, H), (8, 38, 36, 255))
         self.verlauf.putalpha(maske.point(lambda v: min(v, 235)))
@@ -153,10 +159,27 @@ class Video:
         bild.alpha_composite(_alpha(l, weich(t / 0.8)))
         return bild
 
+    def _foto(self, i: int, t: float) -> Image.Image:
+        """Bis zu drei Fotos nacheinander, weich überblendet; jedes zoomt hinein und schwenkt dabei seitlich."""
+        fotos = self.fotos[i]
+        n = len(fotos)
+        seg = T_ARTIKEL / n
+        starts = [max(0.0, j * seg - UEBERBLENDEN) if j else 0.0 for j in range(n)]
+        enden = [(j + 1) * seg if j < n - 1 else T_ARTIKEL for j in range(n)]
+
+        def bild_j(j: int) -> Image.Image:
+            p = (t - starts[j]) / (enden[j] - starts[j])
+            return kamera_hoch(fotos[j], max(0.0, min(1.0, p)), (B, H), BEWEGUNGEN[j % len(BEWEGUNGEN)])
+
+        j = next((k for k in range(n) if t < enden[k] or k == n - 1), n - 1)
+        if j < n - 1 and t >= starts[j + 1]:
+            return Image.blend(bild_j(j), bild_j(j + 1), weich((t - starts[j + 1]) / (enden[j] - starts[j + 1])))
+        return bild_j(j)
+
     def artikel(self, i: int, t: float) -> Image.Image:
         """Foto füllt das ganze Format; unten Name und Kennzahlen (Stiche, Farben, Sprungstiche), oben links der Rabatt."""
         a = self.an[i]
-        bild = kamera_hoch(self.fotos[i], t / T_ARTIKEL, (B, H), BEWEGUNGEN[i % len(BEWEGUNGEN)]).convert("RGBA")
+        bild = self._foto(i, t).convert("RGBA")
         bild.alpha_composite(self.verlauf)
         ebene = Image.new("RGBA", (B, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ebene)
@@ -213,7 +236,7 @@ class Video:
         for i, a in enumerate(self.an):
             sp, ze = i % 2, i // 2
             p = weich((t - 0.15 * i) / 0.5)
-            kachel = self.fotos[i].resize((kante, kante), Image.BILINEAR)
+            kachel = self.fotos[i][0].resize((kante, kante), Image.BILINEAR)
             m = Image.new("L", (kante, kante), 0)
             ImageDraw.Draw(m).rounded_rectangle((0, 0, kante - 1, kante - 1), 28, fill=255)
             e = Image.new("RGBA", (B, H), (0, 0, 0, 0))
@@ -245,26 +268,25 @@ class Video:
         i = int((sek - T_INTRO) // T_ARTIKEL)
         if i < ANZAHL:
             neu = self.artikel(i, sek - T_INTRO - i * T_ARTIKEL)
-            if i > 0 and sek - T_INTRO - i * T_ARTIKEL < 0.4:     # kurze Blende vom vorigen Artikel
+            if i > 0 and sek - T_INTRO - i * T_ARTIKEL < 0.6:     # weiche Blende vom vorigen Artikel
                 alt = self.artikel(i - 1, T_ARTIKEL)
-                return Image.blend(alt, neu, weich((sek - T_INTRO - i * T_ARTIKEL) / 0.4))
+                return Image.blend(alt, neu, weich((sek - T_INTRO - i * T_ARTIKEL) / 0.6))
             return neu
         return self.ende(sek - T_INTRO - ANZAHL * T_ARTIKEL)
 
 
-def rendern(angebote: list[Angebot], ziel: Path, shop: str = "elvesideas", ton: Path | None = None) -> Path:
+def rendern(angebote: list[Angebot], ziel: Path, shop: str = "elvesideas") -> Path:
     if len(angebote) != ANZAHL:
         raise ValueError(f"genau {ANZAHL} Artikel nötig, nicht {len(angebote)}")
     stil_ordner = WURZEL / "stil" / shop
     stil = yaml.safe_load((stil_ordner / "stil.yml").read_text(encoding="utf-8"))
     v = Video(angebote, stil, stil_ordner)
-    ton = ton or WURZEL / "ton" / "probe-02.mp3"
     ziel.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{B}x{H}", "-r", str(FPS), "-i", "-",
-           "-stream_loop", "-1", "-i", str(ton), "-t", str(GESAMT), "-af", f"afade=t=out:st={GESAMT - 2}:d=2",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+           "-an", "-t", str(GESAMT),
+           "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
            "-movflags", "+faststart", "-metadata", f"title=Weekly deals – {stil.get('marke', shop)}",
-           "-shortest", str(ziel)]
+           str(ziel)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for n in range(int(GESAMT * FPS)):
         p.stdin.write(v.bild(n / FPS).convert("RGB").tobytes())
@@ -285,15 +307,17 @@ def main() -> int:
         return 2
     bsp = WURZEL / "beispiele"
     # Kennzahlen erfunden (die Stickdateien liegen nie im Repo); im Betrieb aus sticksim.kennzahlen(medien/<slug>/stick.*)
-    muster = [("Freshly hatched chick", 30, "freshly-hatched-chick/bilder/01-18744.jpg",
+    def fotos(ordner: str, *namen: str) -> list[Path]:
+        return [bsp / ordner / "bilder" / n for n in namen]
+    muster = [("Freshly hatched chick", 30, fotos("freshly-hatched-chick", "01-18744.jpg", "02-18746.jpg", "03-18745.jpg"),
                {"stiche": 11776, "farben": 10, "spruenge": 0, "schnitte": 0}),
-              ("Bread and croissant", 25, "bread-and-croissant/bilder/01-856.jpg",
+              ("Bread and croissant", 25, fotos("bread-and-croissant", "01-856.jpg", "03-871.jpg", "04-869.jpg"),
                {"stiche": 49312, "farben": 13, "spruenge": 2, "schnitte": 1}),
-              ("Vegetable set", 40, "vegetable-set1/bilder/01-13565.jpg",
+              ("Vegetable set", 40, fotos("vegetable-set1", "01-13565.jpg", "02-13530.jpg", "03-13538.jpg"),
                {"stiche": 8420, "farben": 7, "spruenge": 0, "schnitte": 0}),
-              ("Sample design with a long name", 20, "bread-and-croissant/bilder/03-871.jpg",
+              ("Sample design with a long name", 20, fotos("bread-and-croissant", "05-873.jpg", "06-874.jpg", "07-875.jpg"),
                {"stiche": 23950, "farben": 1, "spruenge": 4, "schnitte": 0})]
-    liste = [Angebot(n, r, bsp / pfad, kennzahlen=k) for n, r, pfad, k in sorted(muster, key=lambda m: -m[1])]
+    liste = [Angebot(n, r, bl, kennzahlen=k) for n, r, bl, k in sorted(muster, key=lambda m: -m[1])]
     print(rendern(liste, Path(a.ausgabe), a.shop))
     return 0
 

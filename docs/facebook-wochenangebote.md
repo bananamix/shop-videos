@@ -15,9 +15,9 @@ Einmal pro Woche ein Video (45 s) auf der Facebook-Seite von elvesideas, das die
 
 ## Vorschlag zum Aufbau (45 s, 9:16), noch zu besprechen
 - Intro 4 s: „This week's deals“, Logo.
-- 4 Artikel zu je 9 s: **Foto füllt das ganze Format** (leichte Kamerabewegung), unten Name und drei Kennzahlen aus der Stickdatei (**Stiche, Farben, Sprungstiche**, Wortlaut wie `sticksim.kennzahlen_text`), oben links die Marke „-NN %“ (Clemens, 22.12.2026).
+- 4 Artikel zu je 9 s: **drei Fotos je Artikel**, weich überblendet (0,9 s), **Foto füllt das ganze Format**, jedes Foto zoomt hinein und schwenkt dabei seitlich, unten Name und drei Kennzahlen aus der Stickdatei (**Stiche, Farben, Sprungstiche**, Wortlaut wie `sticksim.kennzahlen_text`), oben links die Marke „-NN %“ (Clemens, 22.12.2026).
 - Abschluss 5 s: Übersicht der vier Artikel, Shopadresse, Gültigkeit („until Sunday“).
-- Texte englisch, höchstens 2 Zeilen, außerhalb der Sicherheitsabstände von Facebook/Instagram; Ton: Nähmaschinenton (`ton/probe-02.mp3`).
+- Texte englisch, höchstens 2 Zeilen, außerhalb der Sicherheitsabstände von Facebook/Instagram; **Kein Ton** (Clemens, 22.12.2026). Sprache Englisch (elvesideas).
 
 ## Ablauf (Vorschlag)
 1. n8n holt montags früh die Artikel im Angebot aus der Store API und vergleicht mit der zuletzt geposteten Woche (Zustand in `jobs/`). Unverändert oder leer: Ende, kein Video.
