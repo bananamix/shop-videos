@@ -26,6 +26,7 @@ services:
   # /home/node/.n8n-files/shop-video/elfenidee) und eigene Medienordner. Sonst wie elvesideas.
   renderer-elfenidee:
     <<: *renderer
+    mem_limit: 2g             # 23.12.2026: 1g reichte nicht (Galerie + Reel, „goldfisch-spiralstich“)
     command: ["python3", "-m", "renderer.dienst", "/jobs", "--shop", "elfenidee", "--medien", "/medien", "--nur-medien"]
     volumes:
       - ./jobs/elfenidee:/jobs
