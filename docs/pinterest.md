@@ -78,7 +78,7 @@ Offene Punkte, in dieser Reihenfolge zu klären:
 
 ## Plan: zweiter Pin für gut verkaufte Artikel, Formate gemischt (Clemens, 23.12.2026)
 
-**Entschieden:** Gut verkaufte Artikel bekommen einen zweiten Pin; Bild-, Video- und Collage-Pins werden gemischt. Alles Weitere in diesem Abschnitt ist **Vorschlag**. Noch nichts gebaut.
+**Entschieden (Clemens, 23.12.2026):** Gut verkaufte Artikel bekommen einen zweiten Pin, und zwar die **100 umsatzstärksten** gepinnten Motive; **2 Pins am Tag**; Bild-, Video- und Collage-Pins werden gemischt. Alles Weitere in diesem Abschnitt ist **Vorschlag**. Noch nichts gebaut.
 
 | Punkt | Vorschlag |
 |---|---|
@@ -103,7 +103,7 @@ Offene Punkte, in dieser Reihenfolge zu klären:
 
 **Reihenfolge:** erst, wenn die Erst-Pins live laufen und `mit_link` geprüft ist.
 
-**Offen für Clemens:** Zahl der Artikel (100?), 2 Pins am Tag (bei nur einem verschieben sich die Erst-Pins und die Saisonverteilung muss neu gerechnet werden).
+**Offen:** Uhrzeit des zweiten Pins.
 
 ## Reihenfolge
 
