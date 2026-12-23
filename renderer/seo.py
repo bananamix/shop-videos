@@ -134,6 +134,41 @@ def pinterest_de(produkt: Produkt, stil: dict) -> dict:
     }
 
 
+def facebook(produkt: Produkt, stil: dict) -> dict:
+    """Facebook-Caption zum Reel (Phase 7): eigene Texte, nicht die von Instagram. Ohne Hashtag-Block, mit Link in den Shop.
+
+    Aufbau: Motiv und Art, ein bis zwei Sätze zum Artikel, Link. Kein Preis. Bei `sprache: de` deutsch.
+    """
+    marke = stil.get("marke", "Elvesideas")
+    if stil.get("sprache") == "de":
+        art = produkt.art_text_de()
+        art_kurz = {"Free Standing Lace (FSL)": "FSL Stickdatei", "In-the-Hoop-Stickdatei": "ITH Stickdatei"}.get(art, "Stickdatei")
+        kopf = f"{pin_kern_de(produkt.name)} – {art_kurz} für die Stickmaschine"
+        saetze = [_einleitung_de(produkt)]
+        saetze += [f"{z}." for z in (produkt.varianten_text_de(), produkt.masse_text_de(), produkt.stiche_text_de()) if z]
+        if produkt.ist_gratis_de():
+            saetze.append(stil.get("pin_gratis_hinweis") or "Gratis-Download.")
+            aufruf = f"Hier bei {marke} herunterladen"
+        else:
+            aufruf = f"Sofort-Download bei {marke}"
+    else:
+        kopf = f"{satzanfang(kurzname(produkt.name))} – {produkt.art_text()}"
+        saetze = [erster_satz(produkt.beschreibung, 200)]
+        if produkt.stiche_text():
+            saetze.append(f"{produkt.stiche_text()}.")
+        formate = stil.get("formate", "")
+        if formate:
+            saetze.append(f"Formats: {formate.replace(' · ', ', ')}.")
+        if produkt.ist_gratis():
+            saetze.append("Free download.")
+            aufruf = f"Get it at {marke}"
+        else:
+            aufruf = f"Instant download at {marke}"
+    link = produkt.permalink
+    teile = [kopf, " ".join(s for s in saetze if s), f"{aufruf}: {link}" if link else ""]
+    return {"text": "\n\n".join(t for t in teile if t), "link": link}
+
+
 def angaben(produkt: Produkt, stil: dict) -> dict:
     name = satzanfang(kurzname(produkt.name))  # ohne "Machine embroidery …"-Vorsilbe, steht im Titel ohnehin
     formate = stil.get("formate", "")
@@ -147,6 +182,7 @@ def angaben(produkt: Produkt, stil: dict) -> dict:
         "alt_poster": f"{name} machine embroidery design {von_marke(stil)}",
         "produkt_url": produkt.permalink,
         "pinterest": pinterest(produkt, stil),
+        "facebook": facebook(produkt, stil),
         "marke": stil.get("marke", "Elvesideas"),
     }
 
