@@ -1,6 +1,6 @@
 # Pinterest (Phase 6): Arbeitsplan
 
-Stand: 20.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
+Stand: 23.12.2026 · Grundlage: `vps-ops` `docs/shops/konzept-shop-videos.md`, Entscheidung 16 (15.12.2026) · Start **nur mit dem elfenidee-Konto**, deutsche Pin-Texte, 1 Video-Pin pro Tag nach Freigabe durch Clemens. Ein zweites Konto (elvesideas) soll später nur eine Einstellung sein.
 
 Pinterest-API-Angaben unten sind aus dem Gedächtnis; **geprüft** sind nur die im Stand-Abschnitt genannten (Test-Workflow, Sandbox). Offen: `link` im Pin und Verhalten im Live-Konto. Vor dem Bauen in der Pinterest-Entwicklerdoku gegenlesen (Clemens oder eine Session mit Zugriff).
 
@@ -75,6 +75,35 @@ Offene Punkte, in dieser Reihenfolge zu klären:
 6. **Saison:** Fenster und `saison_artikel` für neue Weihnachts-/Oster-/Herbstartikel prüfen.
 7. **Bilder und Rechte:** Clemens hat die Rechte an allen Shop-Bildern; Bildquelle der kopierten Artikel klären (elfenidee-Fotos oder neue).
 8. **Beide Shops, ein Artikel:** gleiches Motiv in beiden Shops ergibt zwei sehr ähnliche Pins in zwei Konten; Pinterest wertet doppelte Inhalte schwächer. Eigene Bilder/Texte je Konto (Messung nach 8/12 Wochen).
+
+## Plan: zweiter Pin für gut verkaufte Artikel, Formate gemischt (Clemens, 23.12.2026)
+
+**Entschieden:** Gut verkaufte Artikel bekommen einen zweiten Pin; Bild-, Video- und Collage-Pins werden gemischt. Alles Weitere in diesem Abschnitt ist **Vorschlag**. Noch nichts gebaut.
+
+| Punkt | Vorschlag |
+|---|---|
+| Welche Artikel | die 100 umsatzstärksten gepinnten Motive (Umsatzdatei bleibt außerhalb des Repos, hier nur Slugs) |
+| Erster Pin | wie bisher Video (Reel 9:16) |
+| Zweiter Pin | abwechselnd Bild-Pin und Collage-Pin |
+| Takt | 2 Pins am Tag: ein Erst-Pin (Video) und ein Zweit-Pin, zu verschiedenen Uhrzeiten. Ergibt 100 Tage lang 50 % Video, 25 % Bild, 25 % Collage |
+| Abstand | mindestens 6 Wochen nach dem ersten Pin desselben Artikels (ungeprüfter Erfahrungswert) |
+| Saison | Zweit-Pin nur im Saisonfenster des Artikels; passt der Abstand nicht mehr hinein, wartet er bis zum nächsten Jahr |
+| Inhalt | anderes Bild, anderer Titel, andere Beschreibung und anderer Alt-Text als beim ersten Pin; gleiches Board und gleicher Link |
+
+**Die zwei neuen Formate** (beide 1000×1500, 2:3):
+- **Bild-Pin:** ein Shopfoto mit kurzer Überschrift.
+- **Collage-Pin:** 3 bis 4 Fotos des Artikels (Shopfotos, Zusatzfotos aus `medien/<slug>/`) in **einem** selbst zusammengesetzten Bild. Das Pinterest-eigene Collage-Format lässt sich nach heutiger Kenntnis nur in der App anlegen (Websuche 23.12.2026, ungeprüft gegen die Entwicklerdoku). Alternative wäre ein Karussell mit 2 bis 5 Bildern (ebenfalls ungeprüft).
+
+**Zu bauen:**
+1. Renderer: Bild und Collage je Artikel, mit Tests (Format, sicherer Bereich, kein Preis).
+2. Dienst: zweiten Entwurf mit eigener `pin.json` ablegen; die Reels werden dafür nicht neu gerendert.
+3. Texte: zweiter Textsatz für die 100 Artikel in `pinterest/texte/<shop>.yml`, Durchsicht durch Clemens.
+4. n8n: Zweit-Pin als Bild posten (ohne Medien-Upload), eigene Freigabe je Zweit-Pin, `gepostet/` getrennt vom Erst-Pin, „höchstens ein Pin am Tag“ je Sorte, Abstandsregel.
+5. Prüfseite: Erst- und Zweit-Pin nebeneinander.
+
+**Reihenfolge:** erst, wenn die Erst-Pins live laufen und `mit_link` geprüft ist.
+
+**Offen für Clemens:** Zahl der Artikel (100?), 2 Pins am Tag (bei nur einem verschieben sich die Erst-Pins und die Saisonverteilung muss neu gerechnet werden).
 
 ## Reihenfolge
 
