@@ -81,7 +81,7 @@ class Szene:
     sim: object = None             # Sticksimulation (nur art == "stick")
     zitat: dict | None = None      # Bewertung (nur art == "zitat")
     frames: list | None = None     # Bilder des Nähvideos als JPEG (nur art == "naehvideo")
-    name: str = ""                 # Name der Stickdatei auf Bewertungs- und Abschlusskarte (nur Reel)
+    name: str = ""                 # Name der Stickdatei auf Bewertungs- und Abschlusskarte
 
 
 class Zeichner:
@@ -441,9 +441,9 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
         if sz.art == "zitat":       # Foto unscharf und abgedunkelt als Hintergrund der Karte
             c["basis"] = Image.blend(c["basis"].filter(ImageFilter.GaussianBlur(22)).convert("RGB"),
                                      Image.new("RGB", c["basis"].size, (24, 24, 28)), 0.38)
-            c["karte"] = _zitat_ebene(z, sz.zitat, 640 if fmt == "galerie" else 700)
+            c["karte"] = _zitat_ebene(z, sz.zitat, (560 if sz.name else 640) if fmt == "galerie" else 700)
             if sz.name:             # Name der Stickdatei unter der Karte, als Band wie die Infozeilen
-                c["band"] = z.band(sz.name, 52, b - 2 * REEL_RECHTS_FREI)
+                c["band"] = z.band(sz.name, 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         if sz.art == "hook" and sz.zeilen:     # Titel im Band wie die Infozeilen: auf unruhigen Fotos lesbar (Clemens 20.12.2026)
             c["band"] = z.band(sz.zeilen[0], 64, b - 120 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         elif sz.art == "info" and sz.zeilen:
@@ -486,12 +486,13 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
     if sz.art == "zitat":
         from .prototyp import platzieren
         p = weich((sek - 0.1) / 0.5)
-        mitte_y = kante / 2 - 20 if fmt == "galerie" else h / 2 - (60 if "band" in c else 0)
+        mitte_y = kante / 2 - (135 if "band" in c else 20) if fmt == "galerie" else h / 2 - (60 if "band" in c else 0)
         platzieren(rahmen, c["karte"], b / 2, mitte_y, -2.0 + (1 - p) * 4, skala=0.86 + 0.14 * p + 0.02 * sek / ZITAT_DAUER,
                    alpha=p)
         if "band" in c:
             band = c["band"]
-            rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), h - REEL_UNTEN_FREI - band.height))
+            unten = GALERIE_UNTEN_FREI if fmt == "galerie" else REEL_UNTEN_FREI
+            rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), h - unten - band.height))
         return rahmen.convert("RGB")
 
     if sz.art == "ende":
@@ -544,7 +545,7 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
                          text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder,
                          foto_halten=STICK_FOTO_REEL if fmt == "reel" else 0.0,
-                         datei_name=(texte.get("hook") or [""])[0] if fmt == "reel" else "")
+                         datei_name=(texte.get("hook") or [""])[0])
     gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
