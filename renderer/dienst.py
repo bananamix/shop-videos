@@ -42,8 +42,8 @@ from .render import WURZEL, verarbeiten
 from .vorlagen import VorlagenFehler
 
 # Erhöhen, wenn sich das Aussehen aller Videos ändern soll (z. B. neuer Schnitt in clip.py).
-RENDER_STAND = "2026-12-14b"
-REEL_STAND = "2026-12-21"   # nur Reel (Pinterest): ändern, wenn alle Reels neu sollen; die Galerie bleibt davon unberührt
+RENDER_STAND = "2026-12-23"
+REEL_STAND = "2026-12-23"   # nur Reel (Pinterest): ändern, wenn alle Reels neu sollen; die Galerie bleibt davon unberührt
 FEHLER_AUFBEWAHREN = dt.timedelta(days=14)
 EINGANG_AUFBEWAHREN = dt.timedelta(hours=12)  # angelegt, aber nie "bereit" geworden
 FORMATE = ("galerie",)  # Reel nur mit aktiver Pinterest-Einstellung (pinterest/<shop>.yml)

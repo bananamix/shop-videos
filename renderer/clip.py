@@ -81,6 +81,7 @@ class Szene:
     sim: object = None             # Sticksimulation (nur art == "stick")
     zitat: dict | None = None      # Bewertung (nur art == "zitat")
     frames: list | None = None     # Bilder des Nähvideos als JPEG (nur art == "naehvideo")
+    name: str = ""                 # Name der Stickdatei auf Bewertungs- und Abschlusskarte
 
 
 class Zeichner:
@@ -152,7 +153,7 @@ class Zeichner:
             y += zh
         return ebene
 
-    def abschluss_ebenen(self, groesse: tuple[int, int], zeilen: list[str]) -> list[tuple[Image.Image, int, int]]:
+    def abschluss_ebenen(self, groesse: tuple[int, int], zeilen: list[str], name: str = "") -> list[tuple[Image.Image, int, int]]:
         """Logo, Knopf und Domain als einzelne Ebenen (für versetztes Einblenden)."""
         b, h = groesse
         nutzbar = b - 2 * (REEL_RECHTS_FREI if h > b else 110)
@@ -177,6 +178,15 @@ class Zeichner:
             ImageDraw.Draw(e).text((2, 0), text, font=font, fill=farbe(self.stil["farben"]["petrol"]))
             ebenen.append((e, int((b - e.width) / 2), int(mitte_y - 60)))
             unter = mitte_y + 70
+        if name:                       # Name der Stickdatei noch einmal (Clemens, 23.12.2026)
+            umbruch, font = self.textblock(name, nutzbar, 56)
+            hoehe = int(font.size * 1.25)
+            unter += 40
+            for z in umbruch:
+                e = Image.new("RGBA", (int(font.getlength(z)) + 4, int(font.size * 1.35)), (0, 0, 0, 0))
+                ImageDraw.Draw(e).text((2, 0), z, font=font, fill=farbe(self.stil["farben"]["petrol"]))
+                ebenen.append((e, int((b - e.width) / 2), int(unter)))
+                unter += hoehe
         cta = zeilen[0] if zeilen else ""
         font = self.font(64)
         kb, kh = int(font.getlength(cta) + 120), 120
@@ -336,7 +346,8 @@ ZITAT_DAUER = 3.0     # Sekunden der Zitatkarte (Bewertung), vor dem Abschluss; 
 
 def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: int,
                 dauer: float = GESAMT_DAUER, sim: object = None, zitat: dict | None = None,
-                text_min: float = 0.0, naehvideo: list | None = None, foto_halten: float = 0.0) -> list[Szene]:
+                text_min: float = 0.0, naehvideo: list | None = None, foto_halten: float = 0.0,
+                datei_name: str = "") -> list[Szene]:
     """Szenen mit Bewegung und Übergang; reproduzierbar über seed, keine direkten Wiederholungen.
 
     Mit `sim` (Sticksimulation) folgt auf den Hook eine Szene, in der das Motiv Stich für Stich entsteht und am Ende
@@ -385,8 +396,8 @@ def schnittplan(bilder: list[Image.Image], texte: dict[str, list[str]], seed: in
         szenen.append(Szene(info_bilder[i], je, zeile, "info", (z0, z1, start, ziel), ueb))
         letzte_bew, letzter_ueb = name, ueb
     if zitat:
-        szenen.append(Szene(bilder[0], ZITAT_DAUER, [], "zitat", (1.0, 1.12, (0.5, 0.5), (0.5, 0.5)), "blende", zitat=zitat))
-    szenen.append(Szene(bilder[0], ende_d, texte.get("ende", []), "ende", (1.06, 1.16, (0.3, 0.4), (0.7, 0.6)), "blende"))
+        szenen.append(Szene(bilder[0], ZITAT_DAUER, [], "zitat", (1.0, 1.12, (0.5, 0.5), (0.5, 0.5)), "blende", zitat=zitat, name=datei_name))
+    szenen.append(Szene(bilder[0], ende_d, texte.get("ende", []), "ende", (1.06, 1.16, (0.3, 0.4), (0.7, 0.6)), "blende", name=datei_name))
     return szenen
 
 
@@ -430,13 +441,15 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
         if sz.art == "zitat":       # Foto unscharf und abgedunkelt als Hintergrund der Karte
             c["basis"] = Image.blend(c["basis"].filter(ImageFilter.GaussianBlur(22)).convert("RGB"),
                                      Image.new("RGB", c["basis"].size, (24, 24, 28)), 0.38)
-            c["karte"] = _zitat_ebene(z, sz.zitat, 640 if fmt == "galerie" else 700)
+            c["karte"] = _zitat_ebene(z, sz.zitat, (560 if sz.name else 640) if fmt == "galerie" else 700)
+            if sz.name:             # Name der Stickdatei unter der Karte, als Band wie die Infozeilen
+                c["band"] = z.band(sz.name, 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         if sz.art == "hook" and sz.zeilen:     # Titel im Band wie die Infozeilen: auf unruhigen Fotos lesbar (Clemens 20.12.2026)
             c["band"] = z.band(sz.zeilen[0], 64, b - 120 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         elif sz.art == "info" and sz.zeilen:
             c["band"] = z.band(sz.zeilen[0], 52, b - 160 if fmt == "galerie" else b - 2 * REEL_RECHTS_FREI)
         elif sz.art == "ende":
-            c["ebenen"] = z.abschluss_ebenen((b, h), sz.zeilen)
+            c["ebenen"] = z.abschluss_ebenen((b, h), sz.zeilen, sz.name)
             c["schleier"] = Image.new("RGBA", (b, h), farbe(z.stil["farben"]["hintergrund_ende"], 222))
 
     kante = 1080
@@ -473,9 +486,13 @@ def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Im
     if sz.art == "zitat":
         from .prototyp import platzieren
         p = weich((sek - 0.1) / 0.5)
-        mitte_y = kante / 2 - 20 if fmt == "galerie" else h / 2
+        mitte_y = kante / 2 - (135 if "band" in c else 20) if fmt == "galerie" else h / 2 - (60 if "band" in c else 0)
         platzieren(rahmen, c["karte"], b / 2, mitte_y, -2.0 + (1 - p) * 4, skala=0.86 + 0.14 * p + 0.02 * sek / ZITAT_DAUER,
                    alpha=p)
+        if "band" in c:
+            band = c["band"]
+            unten = GALERIE_UNTEN_FREI if fmt == "galerie" else REEL_UNTEN_FREI
+            rahmen.alpha_composite(mit_alpha(band, p), (int((b - band.width) / 2), h - unten - band.height))
         return rahmen.convert("RGB")
 
     if sz.art == "ende":
@@ -527,7 +544,8 @@ def rendern(bilder: list[Image.Image], texte: dict[str, list[str]], fmt: str, st
     nv_bilder = naehvideo_bilder(naehvideo, kante=max(b, h)) if naehvideo is not None else None
     szenen = schnittplan(bilder, texte, seed * 10 + (1 if fmt == "reel" else 0), sim=sim, zitat=bewertung,
                          text_min=float(stil.get("text_min_sek") or 0), naehvideo=nv_bilder,
-                         foto_halten=STICK_FOTO_REEL if fmt == "reel" else 0.0)
+                         foto_halten=STICK_FOTO_REEL if fmt == "reel" else 0.0,
+                         datei_name=(texte.get("hook") or [""])[0])
     gesamt = sum(sz.dauer for sz in szenen)      # 22,5 s, mit Zitatkarte 25,5 s (länger mit text_min_sek)
 
     ziel.parent.mkdir(parents=True, exist_ok=True)
