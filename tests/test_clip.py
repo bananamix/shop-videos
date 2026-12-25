@@ -1,5 +1,6 @@
 """Tests für Schnittplan und SEO-Angaben. Aufruf: python -m unittest discover -s tests"""
 import unittest
+from unittest import mock
 
 from PIL import Image
 
@@ -24,6 +25,14 @@ class TestSchnittplan(unittest.TestCase):
         self.assertEqual([s.art for s in plan][-2:], ["zitat", "ende"])
         self.assertNotIn("zitat", [s.art for s in ohne])
         self.assertAlmostEqual(plan[1].dauer, ohne[1].dauer)     # Infoszenen bleiben gleich lang
+
+    def test_zitatkarte_bei_elfenidee_auf_deutsch(self):
+        zitat = {"text": "Einfach perfekt.", "rating": 5, "verified": True, "vorname": ""}
+        for shop, text in (("elfenidee", "Verifizierter Kauf"), ("elvesideas", "Verified buyer")):
+            stil = __import__("yaml").safe_load((WURZEL / f"stil/{shop}/stil.yml").read_text(encoding="utf-8"))
+            with mock.patch("renderer.prototyp.zitat_karte") as karte:
+                clip._zitat_ebene(clip.Zeichner(stil, WURZEL / f"stil/{shop}"), zitat, 640)
+            self.assertEqual(karte.call_args.args[-1], text)
 
     def test_zitatszene_rendert_ein_bild(self):
         zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}
