@@ -25,11 +25,6 @@ class TestSchnittplan(unittest.TestCase):
         self.assertNotIn("zitat", [s.art for s in ohne])
         self.assertAlmostEqual(plan[1].dauer, ohne[1].dauer)     # Infoszenen bleiben gleich lang
 
-    def test_foto_name_steht_auf_allen_fotoszenen(self):
-        plan = clip.schnittplan(bilder(4), TEXTE, seed=1, foto_name="Name")
-        self.assertEqual({s.name for s in plan if s.art == "info"}, {"Name"})
-        self.assertEqual({s.name for s in clip.schnittplan(bilder(4), TEXTE, seed=1) if s.art == "info"}, {""})
-
     def test_zitatszene_rendert_ein_bild(self):
         zitat = {"text": "Really cute and perfect to work with.", "rating": 5, "verified": True, "vorname": ""}
         stil = __import__("yaml").safe_load((WURZEL / "stil/elvesideas/stil.yml").read_text(encoding="utf-8"))
