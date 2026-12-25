@@ -184,6 +184,49 @@ class TestRendern(Basis):
             self.assertEqual(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"], [])
 
 
+class TestFacebook(Basis):
+    def test_elvesideas_ist_noch_aus(self):
+        self.assertFalse(dienst.facebook_aktiv("elvesideas"))
+
+    def test_fingerabdruck_nur_wenn_aktiv(self):
+        d = produkt(7, "hase")
+        with mock.patch.object(dienst, "pinterest_einstellung", return_value={}):
+            self.assertIsNone(dienst.pin_fingerabdruck(d, "elvesideas", "fp"))
+            with mock.patch.object(dienst, "facebook_einstellung", return_value={"aktiv": True}):
+                self.assertTrue(dienst.pin_fingerabdruck(d, "elvesideas", "fp"))
+            with mock.patch.object(dienst, "facebook_einstellung", return_value={"aktiv": True, "ohne": ["hase"]}):
+                self.assertIsNone(dienst.pin_fingerabdruck(d, "elvesideas", "fp"))
+
+    def test_entwurf_und_aufraeumen(self):
+        ordner = self.jobs / "fertig" / "hase"
+        dienst.schreibe_json(ordner / "post.json", {"slug": "hase", "video": "h.mp4", "poster": "h.jpg"})
+        dienst.schreibe_json(ordner / "hochgeladen.json", {})
+        for name in ("h.mp4", "h.jpg"):
+            (ordner / name).write_bytes(b"x")
+        self.assertIn("ENTWURF hase (Facebook)", dienst.aufraeumen(self.jobs))
+        entwurf = self.jobs / "facebook" / "entwurf" / "hase"
+        self.assertTrue((entwurf / "h.mp4").exists() and (entwurf / "post.json").exists())
+        self.assertFalse((self.jobs / "pinterest").exists())
+        dienst.schreibe_json(self.jobs / "facebook" / "gepostet" / "hase.json", {"slug": "hase"})
+        dienst.aufraeumen(self.jobs)
+        self.assertFalse(entwurf.exists())
+
+    def test_nur_reel_schreibt_facebook_entwurf(self):
+        ziel = self.jobs / "eingang" / "freshly-hatched-chick"
+        shutil.copytree(BEISPIEL, ziel)
+        (ziel / "bereit").touch()
+        daten = json.loads((ziel / "produkt.json").read_text())
+        fp = dienst.fingerabdruck(daten, "elvesideas")
+        dienst.schreibe_json(self.jobs / "stand.json", {str(daten["id"]): {"fingerabdruck": fp}})
+        with mock.patch.object(dienst, "facebook_einstellung", return_value={"aktiv": True}):
+            m = dienst.rendern(self.jobs, "elvesideas")
+        self.assertIn("nur Facebook-Entwurf", m[0])
+        entwurf = self.jobs / "facebook" / "entwurf" / "freshly-hatched-chick"
+        post = json.loads((entwurf / "post.json").read_text())
+        self.assertIn(post["link"], post["text"])
+        self.assertTrue((entwurf / post["video"]).stat().st_size > 100_000)
+
+
 class TestAufraeumen(Basis):
     def test_alte_fehler_weg(self):
         alt = self.jobs / "fehler" / "alt"

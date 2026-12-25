@@ -1,0 +1,5 @@
+# Facebook-Reels für elvesideas (Phase 7, docs/facebook.md). VORBEREITET, AUS:
+# Der Dienst rendert erst Reels und schreibt post.json, wenn `aktiv: true` steht. Einschalten erst, wenn Clemens eine
+# Reel-Probe freigegeben hat. Dann neues Image; elvesideas bekommt die Reels in rund 4 Nächten (30 je Nacht).
+aktiv: false
+ohne: []   # Slugs ohne Facebook-Post

@@ -46,7 +46,7 @@ RENDER_STAND = "2026-12-25"
 REEL_STAND = "2026-12-23"   # nur Reel (Pinterest): ändern, wenn alle Reels neu sollen; die Galerie bleibt davon unberührt
 FEHLER_AUFBEWAHREN = dt.timedelta(days=14)
 EINGANG_AUFBEWAHREN = dt.timedelta(hours=12)  # angelegt, aber nie "bereit" geworden
-FORMATE = ("galerie",)  # Reel nur mit aktiver Pinterest-Einstellung (pinterest/<shop>.yml)
+FORMATE = ("galerie",)  # Reel nur mit aktiver Pinterest- oder Facebook-Einstellung (pinterest/, facebook/<shop>.yml)
 
 
 # --- Pinterest (Phase 6) ---------------------------------------------------------
@@ -166,6 +166,47 @@ def pin_bauen(seo: dict, produkt: Produkt, einstellung: dict, texte: dict | None
             "board": board, "saison": saison_fuer(produkt.slug, board, einstellung)}
 
 
+# --- Facebook (Phase 7) ----------------------------------------------------------
+def facebook_einstellung(shop: str) -> dict:
+    """facebook/<shop>.yml: aktiv, ohne (Slugs ohne Post). Leer = aus."""
+    f = WURZEL / "facebook" / f"{shop}.yml"
+    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.exists() else {}
+
+
+def facebook_aktiv(shop: str) -> bool:
+    return bool(facebook_einstellung(shop).get("aktiv"))
+
+
+def facebook_fuer_artikel(slug: str, einstellung: dict) -> bool:
+    return bool(einstellung.get("aktiv")) and slug not in set(einstellung.get("ohne") or [])
+
+
+def facebook_bauen(seo: dict, produkt: Produkt, einstellung: dict) -> dict | None:
+    """Inhalt von post.json; None, wenn Reel oder Caption fehlen. Veröffentlicht wird nichts (n8n nach Freigabe)."""
+    if not facebook_fuer_artikel(produkt.slug, einstellung):
+        return None
+    reel = seo.get("dateien", {}).get("reel", {})
+    text = seo.get("facebook") or {}
+    if not (reel.get("video") and reel.get("poster") and text.get("text") and text.get("link")):
+        return None
+    return {"slug": produkt.slug, "produkt_id": produkt.id, "text": text["text"], "link": text["link"],
+            "video": reel["video"], "poster": reel["poster"]}
+
+
+# Je Plattform: Ordner unter jobs/ und Beschreibungsdatei des Entwurfs
+PLATTFORMEN = {"pinterest": ("Pinterest", "pin.json"), "facebook": ("Facebook", "post.json")}
+
+
+def entwurf_ablegen(jobs: Path, plattform: str, quelle: Path, inhalt: dict) -> None:
+    """Reel, Poster und Beschreibung nach jobs/<plattform>/entwurf/<slug>/ (ersetzt einen älteren Entwurf)."""
+    ziel = jobs / plattform / "entwurf" / quelle.name
+    shutil.rmtree(ziel, ignore_errors=True)
+    ziel.mkdir(parents=True)
+    for name in (inhalt["video"], inhalt["poster"]):
+        shutil.copy2(quelle / name, ziel / name)
+    schreibe_json(ziel / PLATTFORMEN[plattform][1], inhalt)
+
+
 # --- Hilfen ------------------------------------------------------------------
 def lies_json(pfad: Path, standard):
     try:
@@ -246,14 +287,18 @@ def fingerabdruck(daten: dict, shop: str, v_hash: str | None = None, m_hash: str
 
 
 def pin_fingerabdruck(daten: dict, shop: str, fp: str) -> str | None:
-    """Fingerabdruck des Reels (Pinterest), getrennt von dem der Galerie (Clemens 21.12.2026: die Galerie-Videos sind
-    schon im Shop, für Pinterest nur die Reels neu machen). None, wenn der Artikel kein Reel bekommt (Pinterest aus
-    oder `ohne:`). Geht ein: der Galerie-Fingerabdruck `fp` (Produkt, Bilder, Medien, Vorlagen), der eigene Teil der
+    """Fingerabdruck des Reels (Pinterest, Facebook), getrennt von dem der Galerie (Clemens 21.12.2026: die Galerie-Videos sind
+    schon im Shop, für Pinterest nur die Reels neu machen). None, wenn der Artikel kein Reel bekommt (beides aus
+    oder `ohne:`). Facebook geht nur ein, wenn es für den Artikel aktiv ist: sonst bleibt der Wert wie vorher. Geht ein: der Galerie-Fingerabdruck `fp` (Produkt, Bilder, Medien, Vorlagen), der eigene Teil der
     Pinterest-Einstellung (Board) und REEL_STAND. Pin-Texte und Saison nicht: die frischt der Dienst in den Entwürfen auf."""
     pin = pinterest_fuer_artikel(daten, pinterest_einstellung(shop))
-    if not pin or not pin.get("reel"):
+    fb = facebook_fuer_artikel(daten.get("slug", ""), facebook_einstellung(shop))
+    if not (pin and pin.get("reel")) and not fb:
         return None
-    roh = json.dumps({"galerie": fp, "pinterest": pin, "stand": REEL_STAND}, sort_keys=True, ensure_ascii=False)
+    teile = {"galerie": fp, "pinterest": pin, "stand": REEL_STAND}
+    if fb:
+        teile["facebook"] = True
+    roh = json.dumps(teile, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(roh.encode()).hexdigest()[:20]
 
 
@@ -350,6 +395,9 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
             for alt in (arbeit / slug, jobs / "fertig" / slug, jobs / "fehler" / slug):
                 shutil.rmtree(alt, ignore_errors=True)
             einstellung = pinterest_einstellung(shop)
+            fb_einstellung = facebook_einstellung(shop)
+            mit_pin = bool((pinterest_fuer_artikel(daten, einstellung) or {}).get("reel"))
+            mit_fb = facebook_fuer_artikel(slug, fb_einstellung)
             mit_reel = pfp is not None
             if nur_reel:            # Galerie ist im Shop: nur das Reel, direkt in die Entwürfe, kein Upload
                 formate = ("reel",)
@@ -358,20 +406,23 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
             m = verarbeiten(ordner, shop, datum or dt.date.today(), arbeit, formate,
                             medien / slug if medien is not None else None)
             seo = lies_json(arbeit / slug / "seo.json", {})
+            entwuerfe = {}
+            if mit_reel:
+                if mit_pin:
+                    entwuerfe["pinterest"] = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
+                if mit_fb:
+                    entwuerfe["facebook"] = facebook_bauen(seo, produkt, fb_einstellung)
+                fehlt = [PLATTFORMEN[n][0] for n, v in entwuerfe.items() if v is None]
+                if fehlt:
+                    raise VorlagenFehler("; ".join(m) or f"Reel oder Texte fehlen ({', '.join(fehlt)})")
             if nur_reel:
-                pin = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
-                if pin is None:
-                    raise VorlagenFehler("; ".join(m) or "Reel oder Pin-Texte fehlen")
-                ziel = jobs / "pinterest" / "entwurf" / slug
-                shutil.rmtree(ziel, ignore_errors=True)
-                ziel.mkdir(parents=True)
-                for name in (pin["video"], pin["poster"]):
-                    shutil.copy2(arbeit / slug / name, ziel / name)
-                schreibe_json(ziel / "pin.json", pin)
+                for plattform, inhalt in entwuerfe.items():
+                    entwurf_ablegen(jobs, plattform, arbeit / slug, inhalt)
                 stand = lies_json(jobs / "stand.json", {})
                 stand.setdefault(str(produkt.id), {})["pin_fingerabdruck"] = pfp
                 schreibe_json(jobs / "stand.json", stand)
-                meldungen.append(f"REEL   {slug} ({round(time.time() - start, 1)} s, nur Pinterest-Entwurf)")
+                namen = ", ".join(PLATTFORMEN[n][0] for n in entwuerfe)
+                meldungen.append(f"REEL   {slug} ({round(time.time() - start, 1)} s, nur {namen}-Entwurf)")
                 continue
             galerie = seo.get("dateien", {}).get("galerie", {})
             if not galerie.get("video"):
@@ -382,12 +433,9 @@ def rendern(jobs: Path, shop: str, datum: dt.date | None = None, medien: Path | 
                 "titel": seo.get("titel"), "beschreibung": seo.get("beschreibung"), "alt_poster": seo.get("alt_poster"),
                 "sekunden": round(time.time() - start, 1), "meldungen": m,
             })
-            if mit_reel:
-                pin = pin_bauen(seo, produkt, einstellung, pin_texte(shop))
-                if pin is None:
-                    raise VorlagenFehler("Pinterest aktiv, aber Reel oder Pin-Texte fehlen")
-                schreibe_json(arbeit / slug / "pin.json", pin)
-                ergebnis["pin"] = True
+            for plattform, inhalt in entwuerfe.items():
+                schreibe_json(arbeit / slug / PLATTFORMEN[plattform][1], inhalt)
+                ergebnis["pin" if plattform == "pinterest" else plattform] = True
             schreibe_json(arbeit / slug / "ergebnis.json", ergebnis)
             (jobs / "fertig").mkdir(exist_ok=True)
             os.replace(arbeit / slug, jobs / "fertig" / slug)  # erst ganz fertig sichtbar
@@ -418,27 +466,28 @@ def aufraeumen(jobs: Path, jetzt_zeit: float | None = None) -> list[str]:
                 stand[str(e["produkt_id"])] = {"slug": ordner.name, "fingerabdruck": e["fingerabdruck"],
                                               "video_id": h.get("video_id"), "poster_id": h.get("poster_id"),
                                               "hochgeladen": h.get("zeit") or jetzt()}
-                if e.get("pin_fingerabdruck") and lies_json(ordner / "pin.json", None):
+                if e.get("pin_fingerabdruck") and any(lies_json(ordner / d, None) for _, d in PLATTFORMEN.values()):
                     stand[str(e["produkt_id"])]["pin_fingerabdruck"] = e["pin_fingerabdruck"]
                 geaendert = True
-            pin = lies_json(ordner / "pin.json", None)
-            if pin:     # Entwurf für Pinterest behalten: Reel, Poster, pin.json (Freigabe durch Clemens, dann n8n)
-                ziel = jobs / "pinterest" / "entwurf" / ordner.name
-                shutil.rmtree(ziel, ignore_errors=True)
-                ziel.mkdir(parents=True)
-                for name in (pin["video"], pin["poster"], "pin.json"):
-                    shutil.copy2(ordner / name, ziel / name)
-                meldungen.append(f"ENTWURF {ordner.name} (Pinterest)")
+            for plattform, (anzeige, datei) in PLATTFORMEN.items():
+                inhalt = lies_json(ordner / datei, None)
+                if inhalt:     # Entwurf behalten (Freigabe durch Clemens, dann n8n)
+                    entwurf_ablegen(jobs, plattform, ordner, inhalt)
+                    meldungen.append(f"ENTWURF {ordner.name} ({anzeige})")
             shutil.rmtree(ordner)
             meldungen.append(f"HOCH   {ordner.name}")
         if geaendert:
             schreibe_json(jobs / "stand.json", stand)
-    entwurf = jobs / "pinterest" / "entwurf"
-    if entwurf.exists():    # gepostet: n8n schreibt pinterest/gepostet/<slug>.json, der Entwurf kann weg
+    for plattform in PLATTFORMEN:
+        entwurf = jobs / plattform / "entwurf"
+        if not entwurf.exists():
+            continue
+        # gepostet: n8n schreibt <plattform>/gepostet/<slug>.json, der Entwurf kann weg
         for ordner in sorted(p for p in entwurf.iterdir() if p.is_dir()):
-            if (jobs / "pinterest" / "gepostet" / f"{ordner.name}.json").exists():
+            if (jobs / plattform / "gepostet" / f"{ordner.name}.json").exists():
                 shutil.rmtree(ordner)
-                meldungen.append(f"GEPOSTET {ordner.name} (Entwurf entfernt)")
+                anzeige = "" if plattform == "pinterest" else f" {PLATTFORMEN[plattform][0]}"
+                meldungen.append(f"GEPOSTET {ordner.name} (Entwurf{anzeige} entfernt)")
     eingang = jobs / "eingang"
     if eingang.exists():
         for ordner in eingang.iterdir():
@@ -496,14 +545,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--nur-medien", action="store_true", help="nur Artikel mit Medienordner beauftragen")
     ap.add_argument("--einmal", action="store_true", help="eine Runde, dann Ende (für Tests)")
     a = ap.parse_args(argv)
-    for d in ("katalog", "eingang", "fertig", "fehler", "pinterest/entwurf", "pinterest/gepostet"):
+    for d in ("katalog", "eingang", "fertig", "fehler", "pinterest/entwurf", "pinterest/gepostet",
+              "facebook/entwurf", "facebook/gepostet"):
         (a.jobs / d).mkdir(parents=True, exist_ok=True)
-    if pinterest_aktiv(a.shop):      # Dateien, die n8n immer lesen können muss (n8n legt keine Dateien an)
-        pin_wurzel = a.jobs / "pinterest"
-        if not (pin_wurzel / "freigabe.txt").exists():
-            (pin_wurzel / "freigabe.txt").write_text("# Freigegebene Pins: ein Artikel-Slug je Zeile (Freigabe durch Clemens)\n", encoding="utf-8")
-        if not (pin_wurzel / "gepostet" / "_start.json").exists():
-            schreibe_json(pin_wurzel / "gepostet" / "_start.json", {})
+    for plattform, aktiv, was in (("pinterest", pinterest_aktiv(a.shop), "Pins"),
+                                  ("facebook", facebook_aktiv(a.shop), "Facebook-Posts")):
+        if not aktiv:
+            continue
+        wurzel = a.jobs / plattform      # Dateien, die n8n immer lesen können muss (n8n legt keine Dateien an)
+        if not (wurzel / "freigabe.txt").exists():
+            (wurzel / "freigabe.txt").write_text(f"# Freigegebene {was}: ein Artikel-Slug je Zeile (Freigabe durch Clemens)\n",
+                                                 encoding="utf-8")
+        if not (wurzel / "gepostet" / "_start.json").exists():
+            schreibe_json(wurzel / "gepostet" / "_start.json", {})
     print(f"{jetzt()} Renderer-Dienst {RENDER_STAND} gestartet, jobs={a.jobs}, shop={a.shop}", flush=True)
     while True:
         for m in runde(a.jobs, a.shop, a.stapel, a.medien, a.nur_medien):
