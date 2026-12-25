@@ -1,6 +1,6 @@
 # Facebook-Reels für elvesideas (Phase 7)
 
-Stand: 25.12.2026 · Gebaut, **ausgeschaltet**, auf dem Server noch nichts davon. Meta-App „elvesideas.com“ (ID 827098145963591) von Clemens angelegt.
+Stand: 25.12.2026 · Gebaut, **ausgeschaltet**, auf dem Server noch nichts davon. Seiten-ID 109543104301616; Seiten-Token am 25.12.2026 erzeugt. Meta-App „elvesideas.com“ (ID 827098145963591) von Clemens angelegt.
 
 ## Ablauf
 
@@ -13,9 +13,10 @@ Schnittstelle: Graph API v27.0, `/{page-id}/video_reels` (start, Upload an `rupl
 ## Einrichten (Clemens)
 
 1. **App-Einstellungen → Allgemeines:** App-Symbol 1024×1024, Datenschutz-URL `https://elvesideas.com/privacy/`, Kategorie, speichern. Den App-Geheimcode braucht niemand.
-2. **business.facebook.com → Einstellungen:** Die Facebook-Seite und die App müssen im selben Unternehmensportfolio liegen (Konten → Seiten bzw. Apps).
-3. **Benutzer → Systembenutzer:** hinzufügen (`n8n-elvesideas`, Rolle Mitarbeiter). Assets zuweisen: nur die Seite elvesideas (Inhalte erstellen) und die App. Dann „Token generieren“: App elvesideas.com, Ablauf „nie“, Rechte nur `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`.
-4. **Seiten-Token holen:** <https://developers.facebook.com/tools/explorer/>, das Systembenutzer-Token in das Feld „Zugriffsschlüssel“ einfügen, Abfrage `me/accounts?fields=name,id,access_token`. Die `id` ist die Seiten-ID (nicht geheim), `access_token` ist das Seiten-Token (**geheim**, nur in n8n).
+   Das Symbol braucht einen **transparenten** Hintergrund (Herz aus `stil/elvesideas/herz.png`).
+2. **Graph API Explorer** (<https://developers.facebook.com/tools/explorer/>): App elvesideas.com, Rechte nur `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, „Generate Access Token“, nur die Seite Elvesideas freigeben. Kein Systembenutzer und keine Business-Einstellungen nötig.
+3. **Token Debugger** (<https://developers.facebook.com/tools/debug/accesstoken/>): „Zugriffstoken verlängern“.
+4. **Seiten-Token:** mit dem langen Token im Explorer `109543104301616?fields=name,id,access_token` abfragen (`me/accounts` blieb leer, 25.12.2026). Im Debugger prüfen: Typ „Page“, Ablaufdatum „Nie“. Das Token ist **geheim** und kommt nur in n8n. „Datenzugriff läuft ab“ zeigt rund 3 Monate: ob dann eine neue Freigabe nötig ist, ist ungeprüft.
 5. **n8n (SSH-Tunnel):** Credentials → Add → „Header Auth“, Name `Facebook elvesideas – Seite`, Header-Name `Authorization`, Wert `OAuth ` und dahinter das Seiten-Token; Allowed Domains `graph.facebook.com, rupload.facebook.com`.
 6. **Workflow** `n8n/workflows/facebook-posten-elvesideas.json` (vom Merge-Commit) importieren, das Credential in „Upload anmelden“, „Video hochladen“, „Reel abschließen“ und „Status abfragen“ wählen, in „Einstellungen“ `page_id` eintragen, Error workflow „VPS – Fehlermeldung“, Tag `shop-videos`.
 
@@ -24,6 +25,6 @@ Schnittstelle: Graph API v27.0, `/{page-id}/video_reels` (start, Upload an `rupl
 - `video_state` steht auf `DRAFT`: „Execute workflow“ lädt ein Reel als **Entwurf** auf die Seite, ohne Nachweis in `gepostet/`.
 - Sieht der Entwurf gut aus: `video_state` auf `PUBLISHED`, einmal von Hand starten, das Reel **abgemeldet im Browser** ansehen. Erst dann den Zeitplan veröffentlichen.
 
-**Ungeprüft:** ob die App für öffentlich sichtbare Posts auf der eigenen Seite in den Modus „Live“ oder durch das App Review muss; ob das Seiten-Token aus einem nie ablaufenden Systembenutzer-Token ebenfalls nicht abläuft; ob `graph.facebook.com` das Token im Header `Authorization: OAuth …` annimmt (für den Upload dokumentiert). Der erste Lauf zeigt es.
+**Ungeprüft:** ob die App für öffentlich sichtbare Posts auf der eigenen Seite in den Modus „Live“ oder durch das App Review muss; ob `graph.facebook.com` das Token im Header `Authorization: OAuth …` annimmt (für den Upload dokumentiert). Der erste Lauf zeigt es.
 
 Instagram ist nicht Teil davon.
