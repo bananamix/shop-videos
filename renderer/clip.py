@@ -430,7 +430,8 @@ def _zitat_ebene(z: Zeichner, zitat: dict, breite: int) -> Image.Image:
     return zitat_karte(zitat["text"], zitat["rating"], zitat["verified"], breite,
                        str(pfad) if pfad.is_file() else z.pfad_fett,
                        Image.open(herz).convert("RGBA") if herz.exists() else None,
-                       z.pfad_halb, farbe(z.stil["farben"]["petrol"])[:3], zitat.get("vorname", ""))
+                       z.pfad_halb, farbe(z.stil["farben"]["petrol"])[:3], zitat.get("vorname", ""),
+                       "Verifizierter Kauf" if z.stil.get("sprache") == "de" else "Verified buyer")
 
 
 def bild_der_szene(z: Zeichner, sz: Szene, fmt: str, t: float, sek: float) -> Image.Image:
