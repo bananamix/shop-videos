@@ -25,6 +25,9 @@ class Basis(unittest.TestCase):
     def setUp(self):
         self.jobs = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.jobs, ignore_errors=True)
+        ohne_fb = mock.patch.object(dienst, "facebook_einstellung", return_value={})   # Tests je nach Bedarf selbst an
+        ohne_fb.start()
+        self.addCleanup(ohne_fb.stop)
 
     def katalog(self, produkte):
         dienst.schreibe_json(self.jobs / "katalog" / "katalog.json", produkte)
@@ -184,10 +187,13 @@ class TestRendern(Basis):
             self.assertEqual(dienst.abgleich(self.jobs, "elvesideas", 30)["auftraege"], [])
 
 
-class TestFacebook(Basis):
-    def test_elvesideas_ist_noch_aus(self):
-        self.assertFalse(dienst.facebook_aktiv("elvesideas"))
+class TestFacebookEinstellung(unittest.TestCase):
+    def test_nur_elvesideas_ist_an(self):
+        self.assertTrue(dienst.facebook_aktiv("elvesideas"), "eingeschaltet 26.12.2026")
+        self.assertFalse(dienst.facebook_aktiv("elfenidee"))
 
+
+class TestFacebook(Basis):
     def test_fingerabdruck_nur_wenn_aktiv(self):
         d = produkt(7, "hase")
         with mock.patch.object(dienst, "pinterest_einstellung", return_value={}):

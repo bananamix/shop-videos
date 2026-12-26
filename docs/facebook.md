@@ -1,6 +1,6 @@
 # Facebook-Reels für elvesideas (Phase 7)
 
-Stand: 25.12.2026 · Gebaut, **ausgeschaltet**, auf dem Server noch nichts davon. Seiten-ID 109543104301616; Seiten-Token am 25.12.2026 erzeugt. Meta-App „elvesideas.com“ (ID 827098145963591) von Clemens angelegt.
+Stand: 25.12.2026 · Gebaut; Reels **eingeschaltet** (26.12.2026, wirkt mit neuem Image), Workflow noch nicht aktiv. Seiten-ID 109543104301616; Seiten-Token am 25.12.2026 erzeugt. Meta-App „elvesideas.com“ (ID 827098145963591) von Clemens angelegt.
 
 ## Ablauf
 
