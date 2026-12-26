@@ -1,7 +1,5 @@
 # Facebook-Reels für elvesideas (Phase 7, docs/facebook.md). EIN seit 26.12.2026:
 # Der Dienst rendert die Reels und legt Entwürfe in jobs/facebook/entwurf/ an. Gepostet wird nur, was in
 # jobs/facebook/freigabe.txt steht (n8n). Erstlauf rund 4 Nächte (30 je Nacht).
-aktiv: true` steht. Einschalten erst, wenn Clemens eine
-# Reel-Probe freigegeben hat. Dann neues Image; elvesideas bekommt die Reels in rund 4 Nächten (30 je Nacht).
 aktiv: true
 ohne: []   # Slugs ohne Facebook-Post
