@@ -1,0 +1,707 @@
+{
+  "name": "Shop elvesideas – Facebook posten",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "10 18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "350e62af-68ca-5d24-b9b5-0ffaea6e7faf",
+      "name": "Zeitplan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "70e7eebe-e33b-5920-8588-723f54ab57e2",
+      "name": "Von Hand starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f344f50b-af20-5b17-87b1-f2eb38fbb313",
+              "name": "shop",
+              "value": "https://elvesideas.com",
+              "type": "string"
+            },
+            {
+              "id": "9c83f162-2792-5994-acf5-3b651c58d1ff",
+              "name": "jobs",
+              "value": "/home/node/.n8n-files/shop-video",
+              "type": "string"
+            },
+            {
+              "id": "882fec4d-d8d5-50e9-ab96-ffebedb8648a",
+              "name": "anzahl",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "1a301753-722d-5092-ab3c-d2ed72a987fe",
+              "name": "start",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "007590e7-5a80-5e22-9f0b-ee7561be7f9c",
+              "name": "page_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a2534fe4-7cf3-595f-963e-f000fe236a49",
+              "name": "video_state",
+              "value": "DRAFT",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "21782d93-fa70-548c-bafb-81dfe7618ab6",
+      "name": "Einstellungen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "notes": "anzahl: höchstens so viele Artikel je Lauf (erst 10, später 30)"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/facebook/freigabe.txt",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "03fb4987-069c-5be1-a526-9b270ee2b4ba",
+      "name": "Freigabe-Datei",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "8588727f-e671-5d35-b3e2-0ea24815cea8",
+      "name": "Freigabe lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/facebook/gepostet/*.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "bd3def6e-3d85-50b4-b966-84a3dc82aa11",
+      "name": "Gepostet-Dateien",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "4a891821-b500-52ff-8fa4-3a6d15628517",
+      "name": "Gepostet lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { anzahl: $input.all().length } }];"
+      },
+      "id": "ef16c26e-3233-556b-a5ba-9c92d116dc1e",
+      "name": "Gepostet bündeln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Einstellungen').first().json.jobs }}/facebook/entwurf/*/post.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "51f200ee-7d37-558d-bcf5-3a1808060b3f",
+      "name": "Entwurf-Dateien",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "7dfc3a64-718c-5599-afc0-60aa1d8ae0bd",
+      "name": "Entwürfe lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Facebook posten: freigegebenen Entwurf wählen. Freigabe = Slug in jobs/facebook/freigabe.txt (eine Zeile je Artikel,\n// Reihenfolge = Posting-Reihenfolge). Höchstens ein Post pro Tag (MEZ) und nie zweimal derselbe Artikel.\nconst e = $('Einstellungen').first().json;\nif (!/^\\d+$/.test(String(e.page_id || ''))) throw new Error('page_id in „Einstellungen“ fehlt (Zahl, die ID der Facebook-Seite)');\nconst zeilen = String(($('Freigabe lesen').first().json.data || '')).split(/\\r?\\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));\nconst gepostet = $('Gepostet lesen').all().map(i => i.json.data || {}).filter(d => d.slug);\nconst tag = z => new Date(z).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });\nconst heute = e.heute || tag(Date.now());   // e.heute nur in Tests\nif (gepostet.some(d => d.zeit && tag(d.zeit) === heute)) return [];\nconst schon = new Set(gepostet.map(d => d.slug));\nconst entwuerfe = new Map($input.all().map(i => i.json.data || {})\n  .filter(d => d.slug && d.video && d.text).map(d => [d.slug, d]));\nconst slug = zeilen.find(s => entwuerfe.has(s) && !schon.has(s));\nif (!slug) return [];\nreturn [{ json: { ...entwuerfe.get(slug), ordner: `${e.jobs}/facebook/entwurf/${slug}` } }];\n"
+      },
+      "id": "922244d3-4090-51e0-af19-36f698d35143",
+      "name": "Post wählen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "notes": "Nur Artikel aus freigabe.txt, höchstens einer je Tag; sonst endet der Lauf ohne Fehler"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Einstellungen').first().json.page_id }}/video_reels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ upload_phase: \"start\" }) }}"
+      },
+      "id": "ad6155d4-45f3-57c9-8edf-559fdc2cdc24",
+      "name": "Upload anmelden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        100
+      ],
+      "notes": "Zugangsdaten: Facebook elvesideas – Seite"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Antwort auf „start“ prüfen. Das Token geht nur an rupload.facebook.com, nie an eine andere Adresse.\nconst a = $json;\nif (!a.video_id || !String(a.upload_url || '').startsWith('https://rupload.facebook.com/')) {\n  throw new Error('Facebook: keine video_id oder unerwartete upload_url: ' + JSON.stringify(a).slice(0, 300));\n}\nreturn [{ json: { video_id: String(a.video_id), upload_url: a.upload_url } }];\n"
+      },
+      "id": "7a3041df-f831-5107-9754-4e00b2cf8f82",
+      "name": "Upload prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Post wählen').first().json.ordner }}/{{ $('Post wählen').first().json.video }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "d7f7e459-726a-5fe2-916a-faa22c4b8b74",
+      "name": "Video lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dateigröße in Bytes für den Upload (Kopfzeile file_size).\nconst puffer = await this.helpers.getBinaryDataBuffer(0, 'data');\nreturn [{ json: { bytes: puffer.length }, binary: $input.first().binary }];\n"
+      },
+      "id": "89abf6c4-0ffe-5310-9101-11d2f0b12d76",
+      "name": "Größe bestimmen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Upload prüfen').first().json.upload_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "file_size",
+              "value": "={{ $json.bytes }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data"
+      },
+      "id": "c84e5f16-b6bb-579b-b960-acad153673cd",
+      "name": "Video hochladen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        100
+      ],
+      "notes": "Zugangsdaten: Facebook elvesideas – Seite"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Einstellungen').first().json.page_id }}/video_reels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ upload_phase: 'finish', video_id: $('Upload prüfen').first().json.video_id, video_state: $('Einstellungen').first().json.video_state, description: $('Post wählen').first().json.text }) }}"
+      },
+      "id": "d504d328-d23b-504a-9568-32adeeb8843b",
+      "name": "Reel abschließen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        100
+      ],
+      "notes": "Zugangsdaten: Facebook elvesideas – Seite"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Antwort auf „finish“ prüfen und den Nachweis bauen. Der Nachweis wird sofort geschrieben (vor der Statusprüfung),\n// damit derselbe Artikel nie zweimal veröffentlicht wird. Ein Entwurf (video_state DRAFT) bekommt keinen Nachweis.\nif ($json.success !== true) throw new Error('Facebook: finish ohne success: ' + JSON.stringify($json).slice(0, 300));\nconst e = $('Einstellungen').first().json;\nif (e.video_state !== 'PUBLISHED') return [];\nconst a = $('Post wählen').first().json;\nconst daten = { slug: a.slug, video_id: $('Upload prüfen').first().json.video_id, link: a.link, zeit: new Date().toISOString() };\nreturn [{\n  json: { pfad: `${e.jobs}/facebook/gepostet/${a.slug}.json`, ...daten },\n  binary: { data: { data: Buffer.from(JSON.stringify(daten)).toString('base64'), mimeType: 'application/json', fileName: 'post.json' } },\n}];\n"
+      },
+      "id": "7911f102-12fd-56a9-a3fa-96be012f77fa",
+      "name": "gepostet bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.pfad }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "2657720c-7340-514b-8866-66ab64070e0d",
+      "name": "gepostet schreiben",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "id": "27fcb06e-7267-549d-b415-8009d5599ae7",
+      "name": "Verarbeitung abwarten",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3960,
+        100
+      ],
+      "webhookId": "e4007a81-71b1-5bdc-8732-9a8e4e630d15"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Upload prüfen').first().json.video_id }}?fields=status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "6e981a63-f060-5a49-9f6f-5e02c0aa9d0c",
+      "name": "Status abfragen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        100
+      ],
+      "notes": "Zugangsdaten: Facebook elvesideas – Seite"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verarbeitung bei Facebook abwarten (höchstens 40 Mal alle 15 s). Fehler gehen an den Error-Workflow.\nconst s = $json.status || {};\nconst phasen = ['uploading_phase', 'processing_phase', 'publishing_phase'];\nconst kaputt = phasen.filter(p => (s[p] || {}).status === 'error');\nif (kaputt.length || ['error', 'expired', 'upload_failed'].includes(s.video_status)) {\n  throw new Error('Facebook: Reel fehlgeschlagen (Nachweis in jobs/facebook/gepostet/ ggf. löschen): ' + JSON.stringify(s).slice(0, 400));\n}\nconst fertig = s.video_status === 'ready' || ['complete', 'completed'].includes((s.publishing_phase || {}).status);\nif (!fertig && $runIndex >= 40) throw new Error('Facebook: nach 10 Minuten noch nicht fertig: ' + JSON.stringify(s).slice(0, 400));\nreturn [{ json: { fertig } }];\n"
+      },
+      "id": "57ffbde8-0c82-5c89-828b-394d57961176",
+      "name": "Status auswerten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "44994482-1b94-5c06-811e-1dece0b4d9a8",
+              "leftValue": "={{ $json.fertig }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "44994482-1b94-5c06-811e-1dece0b4d9a8",
+      "name": "Fertig?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4620,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Zeitplan": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Von Hand starten": {
+      "main": [
+        [
+          {
+            "node": "Einstellungen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Einstellungen": {
+      "main": [
+        [
+          {
+            "node": "Freigabe-Datei",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabe-Datei": {
+      "main": [
+        [
+          {
+            "node": "Freigabe lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabe lesen": {
+      "main": [
+        [
+          {
+            "node": "Gepostet-Dateien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet-Dateien": {
+      "main": [
+        [
+          {
+            "node": "Gepostet lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet lesen": {
+      "main": [
+        [
+          {
+            "node": "Gepostet bündeln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gepostet bündeln": {
+      "main": [
+        [
+          {
+            "node": "Entwurf-Dateien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entwurf-Dateien": {
+      "main": [
+        [
+          {
+            "node": "Entwürfe lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entwürfe lesen": {
+      "main": [
+        [
+          {
+            "node": "Post wählen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post wählen": {
+      "main": [
+        [
+          {
+            "node": "Upload anmelden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload anmelden": {
+      "main": [
+        [
+          {
+            "node": "Upload prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload prüfen": {
+      "main": [
+        [
+          {
+            "node": "Video lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video lesen": {
+      "main": [
+        [
+          {
+            "node": "Größe bestimmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Größe bestimmen": {
+      "main": [
+        [
+          {
+            "node": "Video hochladen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video hochladen": {
+      "main": [
+        [
+          {
+            "node": "Reel abschließen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reel abschließen": {
+      "main": [
+        [
+          {
+            "node": "gepostet bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gepostet bauen": {
+      "main": [
+        [
+          {
+            "node": "gepostet schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gepostet schreiben": {
+      "main": [
+        [
+          {
+            "node": "Verarbeitung abwarten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verarbeitung abwarten": {
+      "main": [
+        [
+          {
+            "node": "Status abfragen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status abfragen": {
+      "main": [
+        [
+          {
+            "node": "Status auswerten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status auswerten": {
+      "main": [
+        [
+          {
+            "node": "Fertig?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fertig?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Verarbeitung abwarten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "saveManualExecutions": true
+  },
+  "tags": []
+}

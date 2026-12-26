@@ -427,6 +427,69 @@ def pinterest_test(shop: Shop) -> dict:
     return w.json()
 
 
+# --- Workflow 4: Facebook posten (Phase 7) -------------------------------------
+FB_VERSION = "v27.0"   # Graph API, Stand Meta-Doku „Reels Publishing“ (25.12.2026)
+FB_CRON = "10 18 * * *"   # 18:10 MEZ (Vorschlag, englische Zielgruppe)
+
+
+def fb_anfrage(w: Workflow, shop: Shop, name: str, methode: str, url: str, pos, body: str | None = None,
+               extra: dict | None = None) -> str:
+    """Anfrage mit dem Seiten-Token aus dem Credential „Header Auth“ (Authorization: OAuth …); nie im Repo."""
+    p = {"method": methode, "url": url, "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+         "options": {"timeout": 300000}}
+    if body:
+        p.update({"sendBody": True, "specifyBody": "json", "jsonBody": body})
+    p.update(extra or {})
+    return w.knoten(name, "n8n-nodes-base.httpRequest", 4.2, pos, p, notes=f"Zugangsdaten: Facebook {shop.name} – Seite")
+
+
+def facebook(shop: Shop, cron: str) -> dict:
+    """Höchstens ein freigegebenes Reel je Tag auf die Facebook-Seite. Ablauf: start → Upload → finish → Status."""
+    w = Workflow(f"Shop {shop.name} – Facebook posten")
+    z, h = ausloeser(w, cron)
+    e = einstellungen(w, shop, 1, extra=(("page_id", "", "string"), ("video_state", "DRAFT", "string")))
+    w.verbinde(z, e)
+    w.verbinde(h, e)
+    fd = datei_lesen(w, "Freigabe-Datei", f"={JOBS_AUSDRUCK}/facebook/freigabe.txt", (440, 100))
+    fl = w.knoten("Freigabe lesen", "n8n-nodes-base.extractFromFile", 1, (660, 100),
+                  {"operation": "text", "binaryPropertyName": "data", "options": {}})
+    gd = datei_lesen(w, "Gepostet-Dateien", f"={JOBS_AUSDRUCK}/facebook/gepostet/*.json", (880, 100))
+    gl = json_auspacken(w, "Gepostet lesen", (1100, 100))
+    gb = w.knoten("Gepostet bündeln", "n8n-nodes-base.code", 2, (1320, 100),
+                  {"jsCode": "return [{ json: { anzahl: $input.all().length } }];"})
+    ed = datei_lesen(w, "Entwurf-Dateien", f"={JOBS_AUSDRUCK}/facebook/entwurf/*/post.json", (1540, 100))
+    el = json_auspacken(w, "Entwürfe lesen", (1760, 100))
+    pw = w.knoten("Post wählen", "n8n-nodes-base.code", 2, (1980, 100), code("facebook_waehlen.js"),
+                  notes="Nur Artikel aus freigabe.txt, höchstens einer je Tag; sonst endet der Lauf ohne Fehler")
+    basis = f"=https://graph.facebook.com/{FB_VERSION}/{{{{ $('Einstellungen').first().json.page_id }}}}/video_reels"
+    st = fb_anfrage(w, shop, "Upload anmelden", "POST", basis, (2200, 100),
+                    body='={{ JSON.stringify({ upload_phase: "start" }) }}')
+    up = w.knoten("Upload prüfen", "n8n-nodes-base.code", 2, (2420, 100), code("facebook_upload.js"))
+    vl = datei_lesen(w, "Video lesen", "={{ $('Post wählen').first().json.ordner }}/{{ $('Post wählen').first().json.video }}",
+                     (2640, 100))
+    gr = w.knoten("Größe bestimmen", "n8n-nodes-base.code", 2, (2860, 100), code("facebook_groesse.js"))
+    vh = fb_anfrage(w, shop, "Video hochladen", "POST", "={{ $('Upload prüfen').first().json.upload_url }}", (3080, 100),
+                    extra={"sendHeaders": True, "headerParameters": {"parameters": [
+                        {"name": "offset", "value": "0"}, {"name": "file_size", "value": "={{ $json.bytes }}"}]},
+                        "sendBody": True, "contentType": "binaryData", "inputDataFieldName": "data"})
+    fi = fb_anfrage(w, shop, "Reel abschließen", "POST", basis, (3300, 100), body=(
+        "={{ JSON.stringify({ upload_phase: 'finish', video_id: $('Upload prüfen').first().json.video_id, "
+        "video_state: $('Einstellungen').first().json.video_state, "
+        "description: $('Post wählen').first().json.text }) }}"))
+    gp = w.knoten("gepostet bauen", "n8n-nodes-base.code", 2, (3520, 100), code("facebook_gepostet.js"))
+    gs = datei_schreiben(w, "gepostet schreiben", "={{ $json.pfad }}", (3740, 100))
+    wa = w.knoten("Verarbeitung abwarten", "n8n-nodes-base.wait", 1.1, (3960, 100), {"amount": 15},
+                  webhookId=str(uuid.uuid5(NS, f"{w.name}/wait")))
+    sa = fb_anfrage(w, shop, "Status abfragen", "GET",
+                    f"=https://graph.facebook.com/{FB_VERSION}/{{{{ $('Upload prüfen').first().json.video_id }}}}?fields=status",
+                    (4180, 100))
+    sp = w.knoten("Status auswerten", "n8n-nodes-base.code", 2, (4400, 100), code("facebook_status.js"))
+    fe = wenn(w, "Fertig?", "={{ $json.fertig }}", (4620, 100))
+    w.kette(e, fd, fl, gd, gl, gb, ed, el, pw, st, up, vl, gr, vh, fi, gp, gs, wa, sa, sp, fe)
+    w.verbinde(fe, wa, 1)      # noch nicht fertig: nach 15 s erneut prüfen
+    return w.json()
+
+
 def bauen() -> dict[str, str]:
     aus = {}
     for shop in SHOPS:
@@ -436,6 +499,7 @@ def bauen() -> dict[str, str]:
         aus[name] = json.dumps(pinterest(shop, cron), ensure_ascii=False, indent=2) + "\n"
     elfenidee = next(s for s in SHOPS if s.name == "elfenidee")
     aus["pinterest-test-elfenidee.json"] = json.dumps(pinterest_test(elfenidee), ensure_ascii=False, indent=2) + "\n"
+    aus["facebook-posten-elvesideas.json"] = json.dumps(facebook(SHOPS[0], FB_CRON), ensure_ascii=False, indent=2) + "\n"
     return aus
 
 

@@ -36,7 +36,7 @@ class TestBau(unittest.TestCase):
     def test_aufbau(self):
         for name, inhalt in bauen.bauen().items():
             w = json.loads(inhalt)
-            self.assertRegex(w["name"], r"^Shop (elvesideas|elfenidee) – (Video (Abgleich|Galerie)|Pinterest posten|Pinterest Test \(Trial\))$")
+            self.assertRegex(w["name"], r"^Shop (elvesideas|elfenidee) – (Video (Abgleich|Galerie)|Pinterest posten|Pinterest Test \(Trial\)|Facebook posten)$")
             namen = {n["name"] for n in w["nodes"]}
             self.assertEqual(len(namen), len(w["nodes"]), "Knotennamen doppelt")
             self.assertEqual(len({n["id"] for n in w["nodes"]}), len(w["nodes"]))
@@ -54,7 +54,8 @@ class TestBau(unittest.TestCase):
         w = {n: json.loads(i) for n, i in bauen.bauen().items()}
         self.assertEqual(set(w), {"video-abgleich.json", "video-galerie.json", "pinterest-posten-elfenidee.json",
                                   "pinterest-posten-elvesideas.json", "video-abgleich-elfenidee.json", "video-galerie-elfenidee.json",
-                                  "pinterest-test-elfenidee.json"})
+                                  "pinterest-test-elfenidee.json", "facebook-posten-elvesideas.json"})
+        w.pop("facebook-posten-elvesideas.json")
         w.pop("pinterest-test-elfenidee.json")
         w.pop("pinterest-posten-elfenidee.json")
         w.pop("pinterest-posten-elvesideas.json")
@@ -84,8 +85,8 @@ class TestBau(unittest.TestCase):
     def test_nur_eigene_ziele(self):
         """Schreibende Anfragen nur an den Shop, mit Basic Auth (medien-bot)."""
         for name, inhalt in bauen.bauen().items():
-            if name.startswith("pinterest"):
-                continue  # eigene Prüfung: test_pinterest_ziele
+            if name.startswith(("pinterest", "facebook")):
+                continue  # eigene Prüfung je Plattform
             for n in json.loads(inhalt)["nodes"]:
                 p = n["parameters"]
                 if n["type"].endswith("httpRequest") and p.get("method") == "POST":
@@ -158,6 +159,58 @@ class TestPinterestElvesideas(unittest.TestCase):
         self.assertEqual(alt["name"], "Shop elfenidee – Pinterest posten")
         self.assertIn("Pinterest elfenidee – OAuth", json.dumps(alt, ensure_ascii=False))
         self.assertNotIn("elvesideas", json.dumps(alt, ensure_ascii=False))
+
+
+class TestFacebookBau(unittest.TestCase):
+    def setUp(self):
+        self.w = json.loads(bauen.bauen()["facebook-posten-elvesideas.json"])
+        self.k = {n["name"]: n for n in self.w["nodes"]}
+
+    def test_ziele_und_credential(self):
+        """Anfragen mit Token nur an Facebook; das Token steht nur im Credential."""
+        for n in self.w["nodes"]:
+            if not n["type"].endswith("httpRequest"):
+                continue
+            url = n["parameters"]["url"]
+            if n["name"] == "Video hochladen":
+                self.assertEqual(url, "={{ $('Upload prüfen').first().json.upload_url }}")
+            else:
+                self.assertTrue(url.startswith("=https://graph.facebook.com/v"), n["name"])
+            self.assertEqual(n["parameters"]["genericAuthType"], "httpHeaderAuth")
+            self.assertNotIn("access_token", json.dumps(n["parameters"]))
+
+    def test_standard_ist_entwurf(self):
+        werte = {a["name"]: a["value"] for a in self.k["Einstellungen"]["parameters"]["assignments"]["assignments"]}
+        self.assertEqual((werte["video_state"], werte["page_id"]), ("DRAFT", ""))
+        self.assertIn("facebook/freigabe.txt", self.k["Freigabe-Datei"]["parameters"]["fileSelector"])
+
+    def test_nachweis_vor_der_statuspruefung(self):
+        c = self.w["connections"]
+        self.assertEqual(c["gepostet schreiben"]["main"][0][0]["node"], "Verarbeitung abwarten")
+        self.assertEqual(c["Fertig?"]["main"], [[], [{"node": "Verarbeitung abwarten", "type": "main", "index": 0}]])
+
+
+@unittest.skipUnless(NODE, "node fehlt")
+class TestFacebookCode(unittest.TestCase):
+    ENTW = [it(data={"slug": s, "video": f"{s}-reel.mp4", "text": "T", "link": "L"}) for s in ("a", "b")]
+
+    def waehle(self, gepostet=(), **ein):
+        e = {"page_id": "123", "jobs": "/j", "heute": "2026-12-28", **ein}
+        return lauf("facebook_waehlen.js", self.ENTW, {
+            "Einstellungen": [it(**e)], "Freigabe lesen": [it(data="# x\nb\na\n")],
+            "Gepostet lesen": [it(data=d) for d in gepostet] or [it(data={})]})
+
+    def test_reihenfolge_und_einmal_je_tag(self):
+        self.assertEqual(self.waehle()["ok"][0]["json"]["ordner"], "/j/facebook/entwurf/b")
+        self.assertEqual(self.waehle([{"slug": "b", "zeit": "2026-12-27T17:10:00Z"}])["ok"][0]["json"]["slug"], "a")
+        self.assertEqual(self.waehle([{"slug": "b", "zeit": "2026-12-28T17:10:00Z"}])["ok"], [])
+
+    def test_ohne_page_id_abbruch(self):
+        self.assertIn("page_id", self.waehle(page_id="")["fehler"])
+
+    def test_entwurf_ohne_nachweis(self):
+        knoten = {"Einstellungen": [it(video_state="DRAFT", jobs="/j")]}
+        self.assertEqual(lauf("facebook_gepostet.js", knoten=knoten, json_={"success": True})["ok"], [])
 
 
 class TestPinterest(unittest.TestCase):
